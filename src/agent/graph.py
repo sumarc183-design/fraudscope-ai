@@ -22,6 +22,7 @@ from langgraph.graph.message import add_messages
 from langgraph.prebuilt import ToolNode, tools_condition
 
 from src.agent.tools import AGENT_TOOLS
+from src.eval.langfuse_setup import flush_langfuse, get_callback_config, is_langfuse_configured
 
 SYSTEM_PROMPT = """Tu es un assistant d'investigation de fraude en assurance santé, \
 spécialisé sur les remboursements optiques (lunettes et lentilles).
@@ -81,7 +82,17 @@ def run_investigation(claim_id: str, claim_data: dict, claim_summary: str) -> st
             f"Données structurées du dossier: {claim_data}"
         )),
     ]
-    result = app.invoke({"messages": initial_messages})
+
+    # Si aucune clé Langfuse n'est configurée (ex: environnement de dev
+    # rapide), on invoque sans tracing plutôt que de planter sur des
+    # credentials manquants.
+    invoke_config = get_callback_config() if is_langfuse_configured() else {}
+
+    result = app.invoke({"messages": initial_messages}, config=invoke_config)
+
+    if is_langfuse_configured():
+        flush_langfuse()
+
     # le dernier message du LLM (après la dernière boucle d'appel d'outils)
     # contient la synthèse finale en langage naturel
     return result["messages"][-1].content
