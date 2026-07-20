@@ -5,6 +5,7 @@ venv/
 .env
 mlruns/
 mlartifacts/
+mlflow.db
 *.csv
 !docs/**/*.csv
 .streamlit/

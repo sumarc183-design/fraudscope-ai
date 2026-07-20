@@ -91,7 +91,12 @@ def main():
             "lift_at_10": lift_at_k(y_test, test_preds, k=0.10),
         }
         mlflow.log_metrics(metrics)
-        mlflow.sklearn.log_model(final_pipe, "model")
+        # cloudpickle requis : le pipeline contient un transformer custom
+        # que le format par défaut MLflow (skops) refuse de charger.
+        mlflow.sklearn.log_model(
+            final_pipe, "model",
+            serialization_format=mlflow.sklearn.SERIALIZATION_FORMAT_CLOUDPICKLE,
+        )
 
         print("Résultats test:", metrics)
 
