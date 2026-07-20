@@ -22,7 +22,7 @@ load_dotenv()
 CORPUS_DIR = Path(__file__).parent.parent.parent / "docs" / "reglementation"
 QDRANT_LOCAL_PATH = Path(__file__).parent.parent.parent / "data" / "qdrant_local"
 COLLECTION_NAME = os.getenv("QDRANT_COLLECTION", "fraud_reglementation")
-EMBEDDING_MODEL = "BAAI/bge-small-en-v1.5"  # léger, tourne en local sans GPU
+EMBEDDING_MODEL = "sentence-transformers/paraphrase-multilingual-MiniLM-L12-v2"  # multilingue (corpus FR), léger, sans GPU
 
 
 def get_qdrant_client() -> QdrantClient:
