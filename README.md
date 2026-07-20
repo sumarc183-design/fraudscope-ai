@@ -98,7 +98,7 @@ fraudscope-ai/
 
 ## Roadmap (phases de développement — pense à committer à chaque étape pour un historique Git lisible)
 
-- [ ] **Phase 1** — Dataset synthétique + pipeline ML de scoring (reprend la logique du pipeline lunettes/lentilles : feature engineering clinique, split temporel, score robuste pénalisé)
+- [x] **Phase 1** — Dataset synthétique + pipeline ML de scoring (reprend la logique du pipeline lunettes/lentilles : feature engineering clinique, split temporel, score robuste pénalisé)
 - [ ] **Phase 2** — RAG basique sur corpus réglementaire assurance santé + évaluation retrieval (RAGAS)
 - [ ] **Phase 3** — Agent LangGraph avec function calling (scoring + RAG + rapport), premier bout-en-bout
 - [ ] **Phase 4** — Intégration Langfuse (tracing, coûts, latence) + dashboard d'évaluation continue
@@ -137,10 +137,20 @@ streamlit run streamlit_app/app.py
 
 ## Résultats (à compléter au fur et à mesure)
 
+### Phase 1 — scoring ML (dataset synthétique)
+
+Comparaison de 3 modèles candidats, sélection par score robuste pénalisé (`src/ml/train_model.py`). Métriques complètes (10 déciles de lift, Brier score, log loss, FPR/FNR) disponibles dans MLflow.
+
+| Modèle | AUC (test) | Gap train/test AUC | Lift@10% | Précision (test) | Recall (test) |
+|---|---|---|---|---|---|
+| Logistic Regression | 0.759 | 0.007 | 3.71 | 0.310 | 0.653 |
+| Random Forest | 0.764 | 0.048 | 3.96 | 0.378 | 0.595 |
+| **XGBoost (retenu)** | 0.756 | **0.150** | 3.87 | 0.668 | 0.288 |
+
+Le gap train/test montre que XGBoost, bien que sélectionné par le score robuste (meilleur AUC de validation croisée), overfit davantage que la régression logistique — un compromis assumé entre performance et généralisation, typique d'un vrai projet de scoring de fraude.
+
 | Métrique | Valeur |
 |---|---|
-| AUC (test) modèle scoring | — |
-| Lift@10% | — |
 | RAGAS Faithfulness (RAG) | — |
 | RAGAS Answer Relevancy | — |
 | Coût moyen / dossier traité (tokens) | — |
