@@ -46,7 +46,7 @@ class AgentState(TypedDict):
 
 def build_llm():
     return ChatAnthropic(
-        model=os.getenv("LLM_MODEL", "claude-sonnet-4-6"),
+        model=os.getenv("LLM_MODEL", "claude-sonnet-5"),
         temperature=0,
     ).bind_tools(AGENT_TOOLS)
 

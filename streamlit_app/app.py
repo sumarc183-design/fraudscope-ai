@@ -6,6 +6,7 @@ rapport d'investigation généré par l'agent FraudScope AI.
 import streamlit as st
 
 from src.agent.graph import run_investigation
+from src.reporting.pdf_export import generate_report_pdf
 
 st.set_page_config(page_title="FraudScope AI", page_icon="🔍", layout="centered")
 
@@ -50,3 +51,11 @@ if submitted:
     with st.spinner("Analyse du dossier en cours..."):
         report = run_investigation(claim_id, claim_data, claim_summary)
     st.markdown(report)
+
+    pdf_bytes = generate_report_pdf(claim_id, report)
+    st.download_button(
+        label="📄 Télécharger le rapport en PDF",
+        data=pdf_bytes,
+        file_name=f"rapport_investigation_{claim_id}.pdf",
+        mime="application/pdf",
+    )
