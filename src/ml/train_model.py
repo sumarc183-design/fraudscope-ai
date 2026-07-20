@@ -215,10 +215,20 @@ def main():
 
         mlflow.log_param("best_model_name", best_name)
         mlflow.log_metrics({k: v for k, v in best["metrics"].items() if isinstance(v, (int, float))})
-        mlflow.sklearn.log_model(
+        model_info = mlflow.sklearn.log_model(
             best["pipeline"], "model",
             serialization_format=mlflow.sklearn.SERIALIZATION_FORMAT_CLOUDPICKLE,
+            registered_model_name="fraudscope-scoring",
         )
+        # Les "stages" MLflow (ex: /latest) sont dépréciés depuis MLflow 2.9+
+        # au profit des alias. On pointe l'alias "champion" vers la version
+        # tout juste enregistrée, pour que le reste du projet (agent, API)
+        # puisse toujours charger "models:/fraudscope-scoring@champion" sans
+        # connaître le numéro de version exact.
+        client = mlflow.MlflowClient()
+        versions = client.search_model_versions("name='fraudscope-scoring'")
+        registered_version = max(int(v.version) for v in versions)
+        client.set_registered_model_alias("fraudscope-scoring", "champion", registered_version)
 
         print(f"\n=== Modèle retenu : {best_name} (robust_score={best['robust_score']:.4f}) ===")
 

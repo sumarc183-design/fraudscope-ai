@@ -1,7 +1,10 @@
 """API FastAPI exposant l'agent d'investigation de fraude."""
 
+from dotenv import load_dotenv
 from fastapi import FastAPI
 from pydantic import BaseModel
+
+load_dotenv()
 
 from src.agent.graph import run_investigation
 

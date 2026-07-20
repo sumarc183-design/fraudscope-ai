@@ -1,27 +1,46 @@
 """
 Agent d'investigation de fraude, orchestré avec LangGraph.
 
-Flux : réception du dossier -> appel du tool de scoring -> si score
-suspect, recherche RAG sur la réglementation pertinente -> génération
-du rapport final. Chaque étape est tracée via Langfuse (cf. eval/langfuse_setup.py).
+Contrairement à un pipeline déterministe qui appellerait les tools dans un
+ordre fixe, ici c'est le LLM qui décide, via function calling, quels tools
+appeler et dans quel ordre (typiquement : score_claim -> search_regulation
+si le score est suspect -> generate_investigation_report), puis rédige la
+synthèse finale en langage naturel à partir des résultats obtenus.
+
+C'est le point central qui distingue un agent GenAI d'un simple pipeline
+scripté : le raisonnement (quels tools appeler, dans quel ordre, avec
+quels arguments) est délégué au modèle, pas câblé en dur dans le code.
 """
 
 import os
-from typing import TypedDict
+from typing import Annotated, TypedDict
 
 from langchain_anthropic import ChatAnthropic
+from langchain_core.messages import AnyMessage, HumanMessage, SystemMessage
 from langgraph.graph import END, StateGraph
+from langgraph.graph.message import add_messages
+from langgraph.prebuilt import ToolNode, tools_condition
 
 from src.agent.tools import AGENT_TOOLS
 
+SYSTEM_PROMPT = """Tu es un assistant d'investigation de fraude en assurance santé, \
+spécialisé sur les remboursements optiques (lunettes et lentilles).
+
+Pour chaque dossier de sinistre soumis, tu dois :
+1. Calculer le score de fraude du dossier avec l'outil score_claim
+2. Si le score de fraude dépasse 40%, rechercher dans la base réglementaire \
+(outil search_regulation) les règles pertinentes qui justifient une vérification \
+approfondie de ce type de dossier
+3. Produire un rapport de synthèse clair avec l'outil generate_investigation_report, \
+puis reformuler ce rapport en langage naturel professionnel, en citant explicitement \
+les facteurs de risque identifiés et les règles réglementaires applicables
+
+Reste factuel : ne conclus jamais à une fraude avérée, seulement à un niveau de \
+risque nécessitant ou non une investigation humaine complémentaire."""
+
 
 class AgentState(TypedDict):
-    claim_id: str
-    claim_data: dict
-    claim_summary: str
-    score: dict
-    regulation_context: str
-    report: str
+    messages: Annotated[list[AnyMessage], add_messages]
 
 
 def build_llm():
@@ -31,52 +50,38 @@ def build_llm():
     ).bind_tools(AGENT_TOOLS)
 
 
-def score_node(state: AgentState) -> AgentState:
-    from src.agent.tools import score_claim
-    state["score"] = score_claim.invoke({"claim_data": state["claim_data"]})
-    return state
-
-
-def retrieve_node(state: AgentState) -> AgentState:
-    from src.agent.tools import search_regulation
-    if state["score"]["fraud_probability"] > 0.4:
-        query = f"règles de vérification fraude dossier: {state['claim_summary']}"
-        state["regulation_context"] = search_regulation.invoke({"query": query})
-    else:
-        state["regulation_context"] = "N/A — score sous le seuil de vérification approfondie."
-    return state
-
-
-def report_node(state: AgentState) -> AgentState:
-    from src.agent.tools import generate_investigation_report
-    state["report"] = generate_investigation_report.invoke({
-        "claim_id": state["claim_id"],
-        "score": state["score"],
-        "regulation_context": state["regulation_context"],
-        "claim_summary": state["claim_summary"],
-    })
-    return state
+def agent_node(state: AgentState) -> AgentState:
+    llm = build_llm()
+    response = llm.invoke(state["messages"])
+    return {"messages": [response]}
 
 
 def build_graph():
     graph = StateGraph(AgentState)
-    graph.add_node("score", score_node)
-    graph.add_node("retrieve", retrieve_node)
-    graph.add_node("report", report_node)
+    graph.add_node("agent", agent_node)
+    graph.add_node("tools", ToolNode(AGENT_TOOLS))
 
-    graph.set_entry_point("score")
-    graph.add_edge("score", "retrieve")
-    graph.add_edge("retrieve", "report")
-    graph.add_edge("report", END)
+    graph.set_entry_point("agent")
+    # tools_condition route vers "tools" si le dernier message contient des
+    # tool_calls, sinon vers END -> boucle jusqu'à ce que le LLM juge avoir
+    # assez d'informations pour répondre sans appeler de nouvel outil
+    graph.add_conditional_edges("agent", tools_condition, {"tools": "tools", END: END})
+    graph.add_edge("tools", "agent")
 
     return graph.compile()
 
 
 def run_investigation(claim_id: str, claim_data: dict, claim_summary: str) -> str:
     app = build_graph()
-    result = app.invoke({
-        "claim_id": claim_id,
-        "claim_data": claim_data,
-        "claim_summary": claim_summary,
-    })
-    return result["report"]
+    initial_messages = [
+        SystemMessage(content=SYSTEM_PROMPT),
+        HumanMessage(content=(
+            f"Dossier {claim_id}\n\n"
+            f"Résumé: {claim_summary}\n\n"
+            f"Données structurées du dossier: {claim_data}"
+        )),
+    ]
+    result = app.invoke({"messages": initial_messages})
+    # le dernier message du LLM (après la dernière boucle d'appel d'outils)
+    # contient la synthèse finale en langage naturel
+    return result["messages"][-1].content

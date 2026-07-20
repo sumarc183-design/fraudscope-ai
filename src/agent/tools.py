@@ -16,7 +16,9 @@ _retriever = None
 def _get_model():
     global _model
     if _model is None:
-        _model = mlflow.sklearn.load_model("models:/fraudscope-scoring/latest")
+        # Les stages MLflow (/latest) sont dépréciés depuis MLflow 2.9+ ;
+        # on charge le modèle via l'alias "champion" fixé par train_model.py
+        _model = mlflow.sklearn.load_model("models:/fraudscope-scoring@champion")
     return _model
 
 
