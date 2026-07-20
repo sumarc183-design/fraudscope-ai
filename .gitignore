@@ -6,6 +6,7 @@ venv/
 mlruns/
 mlartifacts/
 mlflow.db
+data/qdrant_local/
 *.csv
 !docs/**/*.csv
 .streamlit/
