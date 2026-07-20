@@ -38,17 +38,51 @@ def generate_claims(n: int = N_ROWS) -> pd.DataFrame:
         "is_fraud": is_fraud,
     })
 
-    # injecter un signal réaliste : les cas frauduleux ont des prix plus élevés,
-    # un delta DPEC/RC plus fort, davantage de réclamations le dimanche
+    # Signal volontairement faible et bruité : les fraudeurs ne se distinguent
+    # pas nettement de la population normale, sinon la détection serait triviale.
     fraud_mask = df["is_fraud"] == 1
-    df.loc[fraud_mask, "frame_price"] *= rng.uniform(1.3, 2.2, size=fraud_mask.sum())
-    df.loc[fraud_mask, "lens_price"] *= rng.uniform(1.3, 2.0, size=fraud_mask.sum())
-    df.loc[fraud_mask, "claim_day_of_week"] = rng.choice(
-        [5, 6], size=fraud_mask.sum(), p=[0.3, 0.7]
+    n_fraud = fraud_mask.sum()
+
+    # ~65% des fraudes ont un prix plus élevé (pas toutes, et pas énorme)
+    price_signal = rng.binomial(1, 0.65, size=n_fraud).astype(bool)
+    df.loc[fraud_mask, "frame_price"] = np.where(
+        price_signal,
+        df.loc[fraud_mask, "frame_price"] * rng.uniform(1.10, 1.45, size=n_fraud),
+        df.loc[fraud_mask, "frame_price"],
     )
-    df.loc[fraud_mask, "phone_number_valid"] = rng.binomial(
-        1, 0.6, size=fraud_mask.sum()
+    df.loc[fraud_mask, "lens_price"] = np.where(
+        price_signal,
+        df.loc[fraud_mask, "lens_price"] * rng.uniform(1.10, 1.40, size=n_fraud),
+        df.loc[fraud_mask, "lens_price"],
     )
+
+    # ~48% des fraudes surviennent le week-end (vs ~29% en base rate normale)
+    weekend_signal = rng.binomial(1, 0.48, size=n_fraud).astype(bool)
+    df.loc[fraud_mask, "claim_day_of_week"] = np.where(
+        weekend_signal,
+        rng.choice([5, 6], size=n_fraud),
+        df.loc[fraud_mask, "claim_day_of_week"],
+    )
+
+    # ~30% des fraudes ont un numéro suspect (la plupart des dossiers
+    # frauduleux ont une fiche administrative tout à fait normale)
+    df.loc[fraud_mask, "phone_number_valid"] = np.where(
+        rng.binomial(1, 0.30, size=n_fraud).astype(bool),
+        0,
+        df.loc[fraud_mask, "phone_number_valid"],
+    )
+
+    # ~35% des fraudes ont un prestataire en "burst" de réclamations
+    burst_signal = rng.binomial(1, 0.35, size=n_fraud).astype(bool)
+    df.loc[fraud_mask, "provider_claim_count_30d"] = np.where(
+        burst_signal,
+        df.loc[fraud_mask, "provider_claim_count_30d"] + rng.integers(3, 8, size=n_fraud),
+        df.loc[fraud_mask, "provider_claim_count_30d"],
+    )
+
+    # ~2.5% de labels retournés : aucun dataset de fraude n'a un label parfait.
+    flip_mask = rng.binomial(1, 0.025, size=n).astype(bool)
+    df.loc[flip_mask, "is_fraud"] = 1 - df.loc[flip_mask, "is_fraud"]
 
     return df
 
