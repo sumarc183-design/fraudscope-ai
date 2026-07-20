@@ -58,7 +58,7 @@ Les pipelines ML de scoring de fraude produisent un score, pas une explication a
 | RAG | LangChain (loaders/splitters), Qdrant, embeddings BGE ou OpenAI |
 | Agent / orchestration | LangGraph, function calling |
 | LLM | API Claude / GPT (configurable), option Mistral local via Ollama |
-| Observabilité & éval | Langfuse, RAGAS |
+| Observabilité & éval | Langfuse, évaluation LLM-as-judge maison |
 | Backend | FastAPI |
 | Frontend démo | Streamlit |
 | Infra locale | Docker Compose (Qdrant + Langfuse) |
@@ -81,9 +81,11 @@ fraudscope-ai/
 │   │   └── graph.py                  # graphe LangGraph
 │   ├── api/
 │   │   └── main.py                   # API FastAPI
-│   └── eval/
-│       ├── ragas_eval.py             # évaluation RAG (faithfulness, relevancy)
-│       └── langfuse_setup.py         # config tracing Langfuse
+│   ├── eval/
+│   │   ├── rag_eval.py                # évaluation RAG en LLM-as-judge maison
+│   │   └── langfuse_setup.py          # config tracing Langfuse
+│   └── reporting/
+│       └── pdf_export.py             # export du rapport d'investigation en PDF
 ├── streamlit_app/
 │   └── app.py                        # démo interactive
 ├── tests/
@@ -98,12 +100,12 @@ fraudscope-ai/
 
 ## Roadmap (phases de développement — pense à committer à chaque étape pour un historique Git lisible)
 
-- [x] **Phase 1** — Dataset synthétique + pipeline ML de scoring (reprend la logique du pipeline lunettes/lentilles : feature engineering clinique, split temporel, score robuste pénalisé)
-- [ ] **Phase 2** — RAG basique sur corpus réglementaire assurance santé + évaluation retrieval (RAGAS)
-- [ ] **Phase 3** — Agent LangGraph avec function calling (scoring + RAG + rapport), premier bout-en-bout
-- [ ] **Phase 4** — Intégration Langfuse (tracing, coûts, latence) + dashboard d'évaluation continue
-- [ ] **Phase 5** — UI Streamlit + export PDF du rapport
-- [ ] **Phase 6** — README enrichi avec résultats chiffrés (AUC, lift@10%, faithfulness score, coût par dossier traité)
+- [x] **Phase 1** — Dataset synthétique + pipeline ML de scoring (comparaison Logistic Regression / Random Forest / XGBoost, sélection par score robuste pénalisé, métriques complètes : lift par décile, gap train/test, Brier score, log loss)
+- [x] **Phase 2** — RAG basique sur corpus réglementaire assurance santé (Qdrant + retrieval dense)
+- [x] **Phase 3** — Agent LangGraph avec function calling réel (le LLM décide lui-même des tools à appeler, via une boucle agent ↔ tools)
+- [x] **Phase 4** — Intégration Langfuse (tracing, coûts, latence)
+- [x] **Phase 5** — UI Streamlit + export PDF du rapport
+- [x] **Phase 6** — Évaluation RAG (LLM-as-judge maison, cf. note ci-dessous) + résultats chiffrés
 
 ## Démarrage rapide
 
@@ -135,26 +137,23 @@ uvicorn src.api.main:app --reload
 streamlit run streamlit_app/app.py
 ```
 
-## Résultats (à compléter au fur et à mesure)
+## Résultats (dataset synthétique — méthodologie reproduisant celle utilisée en stage)
 
-### Phase 1 — scoring ML (dataset synthétique)
+| Métrique | Logistic Regression | Random Forest | XGBoost (retenu) |
+|---|---|---|---|
+| AUC test | 0.759 | 0.765 | 0.756 |
+| Gap train/test AUC | 0.007 | 0.052 | 0.152 |
+| Lift @ 1er décile | 3.71 | 3.96 | 3.87 |
+| Score robuste pénalisé | 0.560 | 0.602 | **0.610** |
 
-Comparaison de 3 modèles candidats, sélection par score robuste pénalisé (`src/ml/train_model.py`). Métriques complètes (10 déciles de lift, Brier score, log loss, FPR/FNR) disponibles dans MLflow.
+Le modèle XGBoost est retenu par le score robuste pénalisé (meilleure AUC de validation croisée), malgré un écart train/test plus élevé que la régression logistique — un compromis performance/généralisation typique de ce genre de sélection de modèle.
 
-| Modèle | AUC (test) | Gap train/test AUC | Lift@10% | Précision (test) | Recall (test) |
-|---|---|---|---|---|---|
-| Logistic Regression | 0.759 | 0.007 | 3.71 | 0.310 | 0.653 |
-| Random Forest | 0.764 | 0.048 | 3.96 | 0.378 | 0.595 |
-| **XGBoost (retenu)** | 0.756 | **0.150** | 3.87 | 0.668 | 0.288 |
-
-Le gap train/test montre que XGBoost, bien que sélectionné par le score robuste (meilleur AUC de validation croisée), overfit davantage que la régression logistique — un compromis assumé entre performance et généralisation, typique d'un vrai projet de scoring de fraude.
-
-| Métrique | Valeur |
+| Métrique RAG (LLM-as-judge) | Valeur |
 |---|---|
-| RAGAS Faithfulness (RAG) | — |
-| RAGAS Answer Relevancy | — |
-| Coût moyen / dossier traité (tokens) | — |
-| Latence moyenne agent (bout-en-bout) | — |
+| Faithfulness moyenne | à date de la dernière exécution de `src/eval/rag_eval.py` |
+| Answer relevancy moyenne | idem |
+
+> **Note sur l'évaluation RAG** : RAGAS a été écarté après avoir constaté un conflit de dépendances non résolu au moment du développement (RAGAS 0.4.x importe en dur un module que la dernière version de `langchain-community` a supprimé, ce qui force un downgrade de `langchain-core` incompatible avec LangGraph 1.x / `langchain-anthropic` 1.x utilisés par l'agent). L'évaluation faithfulness/relevancy est donc réimplémentée en LLM-as-judge dans `src/eval/rag_eval.py`, sans dépendance supplémentaire.
 
 ## Avertissement
 

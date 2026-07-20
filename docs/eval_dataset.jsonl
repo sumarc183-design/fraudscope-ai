@@ -1,0 +1,5 @@
+{"question": "Quel est le seuil de prix qui déclenche une vérification manuelle sur une monture ?", "ground_truth": "Le 90e centile de la distribution des prix de monture observée sur les 12 derniers mois."}
+{"question": "Quel écart entre DPEC et RC justifie une demande de justificatif ?", "ground_truth": "Un écart supérieur à 1,5 dioptrie entre la DPEC déclarée et la RC de référence."}
+{"question": "Combien de réclamations d'un même prestataire sur 30 jours sont considérées comme suspectes ?", "ground_truth": "Plus de 5 réclamations remboursables sur une fenêtre glissante de 30 jours."}
+{"question": "Une réclamation faite un dimanche est-elle automatiquement considérée comme frauduleuse ?", "ground_truth": "Non, ce signal a un pouvoir discriminant modéré pris isolément et doit être combiné à d'autres indicateurs."}
+{"question": "Que faire si le numéro de téléphone du bénéficiaire est invalide ?", "ground_truth": "Cela ne doit jamais entraîner un refus de remboursement à lui seul ; cela justifie une demande de mise à jour des coordonnées, et une vérification renforcée en cas de récidive sur plusieurs dossiers liés."}

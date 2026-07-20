@@ -1,0 +1,136 @@
+"""
+Évalue la qualité du RAG avec une approche LLM-as-judge maison, en
+remplacement de RAGAS.
+
+Pourquoi pas RAGAS : au moment de l'écriture, RAGAS (0.4.x) importe en dur
+des modules que la dernière version de langchain-community a supprimés
+(`langchain_community.chat_models.vertexai`), et le forcer à s'installer
+oblige à downgrader langchain-core à une version 0.x incompatible avec
+LangGraph 1.x / langchain-anthropic 1.x utilisés par le reste du projet
+(agent, tools). Plutôt que de fragiliser tout l'environnement pour une
+seule dépendance d'évaluation, ce module réimplémente les deux métriques
+RAGAS les plus utiles ici avec le même LLM que celui déjà utilisé par
+l'agent — pas de nouvelle dépendance, pas de conflit.
+
+Métriques calculées, par question du jeu d'évaluation :
+- faithfulness : la réponse générée est-elle fondée sur le contexte
+  récupéré, sans invention de règle ou de chiffre absent du contexte ?
+- answer_relevancy : la réponse répond-elle réellement à la question posée ?
+
+Nécessite un jeu de questions annotées (docs/eval_dataset.jsonl), au
+format : {"question": ..., "ground_truth": ...}
+"""
+
+import json
+import os
+from pathlib import Path
+
+from dotenv import load_dotenv
+from langchain_anthropic import ChatAnthropic
+from pydantic import BaseModel, Field
+
+from src.rag.retriever import HybridRetriever
+
+load_dotenv()
+
+EVAL_DATASET_PATH = Path(__file__).parent.parent.parent / "docs" / "eval_dataset.jsonl"
+
+
+class FaithfulnessJudgment(BaseModel):
+    score: float = Field(description="Score de 0 (invente des faits) à 1 (entièrement fondé sur le contexte)")
+    unsupported_claims: list[str] = Field(
+        default_factory=list,
+        description="Affirmations de la réponse qui ne sont PAS soutenues par le contexte fourni",
+    )
+
+
+class RelevancyJudgment(BaseModel):
+    score: float = Field(description="Score de 0 (hors-sujet) à 1 (répond précisément à la question)")
+    reasoning: str = Field(description="Justification courte du score")
+
+
+def _build_judge_llm():
+    return ChatAnthropic(model=os.getenv("LLM_MODEL", "claude-sonnet-5"), temperature=0)
+
+
+def judge_faithfulness(question: str, context: str, answer: str) -> FaithfulnessJudgment:
+    llm = _build_judge_llm().with_structured_output(FaithfulnessJudgment)
+    prompt = (
+        "Tu es un évaluateur strict de systèmes RAG. Détermine si la RÉPONSE "
+        "ci-dessous s'appuie uniquement sur le CONTEXTE fourni, sans inventer "
+        "de règle, de seuil ou de chiffre absent du contexte.\n\n"
+        f"QUESTION:\n{question}\n\nCONTEXTE:\n{context}\n\nRÉPONSE:\n{answer}"
+    )
+    return llm.invoke(prompt)
+
+
+def judge_relevancy(question: str, answer: str) -> RelevancyJudgment:
+    llm = _build_judge_llm().with_structured_output(RelevancyJudgment)
+    prompt = (
+        "Tu es un évaluateur strict de systèmes RAG. Détermine si la RÉPONSE "
+        "ci-dessous répond réellement à la QUESTION posée (pertinence), "
+        "indépendamment de son exactitude factuelle.\n\n"
+        f"QUESTION:\n{question}\n\nRÉPONSE:\n{answer}"
+    )
+    return llm.invoke(prompt)
+
+
+def generate_answer(question: str, context: str) -> str:
+    """Génère une réponse à évaluer, à partir du contexte récupéré par le RAG."""
+    llm = _build_judge_llm()
+    prompt = (
+        "Réponds à la question en te basant strictement sur le contexte "
+        "réglementaire fourni. Si le contexte ne permet pas de répondre, dis-le.\n\n"
+        f"QUESTION:\n{question}\n\nCONTEXTE:\n{context}"
+    )
+    return llm.invoke(prompt).content
+
+
+def load_eval_dataset() -> list[dict]:
+    if not EVAL_DATASET_PATH.exists():
+        raise FileNotFoundError(
+            f"Créer un jeu d'évaluation annoté dans {EVAL_DATASET_PATH} "
+            f"(voir docstring pour le format attendu)."
+        )
+    with open(EVAL_DATASET_PATH, encoding="utf-8") as f:
+        return [json.loads(line) for line in f if line.strip()]
+
+
+def run_evaluation() -> list[dict]:
+    retriever = HybridRetriever()
+    examples = load_eval_dataset()
+
+    results = []
+    for ex in examples:
+        question = ex["question"]
+        chunks = retriever.retrieve(question)
+        context = retriever.format_context(chunks)
+
+        answer = generate_answer(question, context)
+        faithfulness = judge_faithfulness(question, context, answer)
+        relevancy = judge_relevancy(question, answer)
+
+        results.append({
+            "question": question,
+            "answer": answer,
+            "faithfulness_score": faithfulness.score,
+            "unsupported_claims": faithfulness.unsupported_claims,
+            "relevancy_score": relevancy.score,
+        })
+
+        print(f"\n[{question[:60]}...]")
+        print(f"  faithfulness={faithfulness.score:.2f} | relevancy={relevancy.score:.2f}")
+        if faithfulness.unsupported_claims:
+            print(f"  ⚠ affirmations non soutenues: {faithfulness.unsupported_claims}")
+
+    avg_faithfulness = sum(r["faithfulness_score"] for r in results) / len(results)
+    avg_relevancy = sum(r["relevancy_score"] for r in results) / len(results)
+    print(f"\n=== Moyennes sur {len(results)} questions ===")
+    print(f"Faithfulness moyenne: {avg_faithfulness:.3f}")
+    print(f"Relevancy moyenne: {avg_relevancy:.3f}")
+
+    return results
+
+
+if __name__ == "__main__":
+    run_evaluation()
