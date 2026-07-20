@@ -159,3 +159,7 @@ Le gap train/test montre que XGBoost, bien que sélectionné par le score robust
 ## Avertissement
 
 Les données utilisées sont **synthétiques**, générées pour ce projet. Aucune donnée personnelle ou confidentielle réelle n'est utilisée.
+
+## Licence
+
+Tous droits réservés. Ce dépôt est public à titre de portfolio (consultation libre) ; aucune licence n'est accordée pour la réutilisation, la copie, la modification ou l'usage commercial du code sans autorisation explicite de l'auteur.
