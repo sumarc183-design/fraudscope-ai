@@ -1,0 +1,31 @@
+# ML classique
+scikit-learn>=1.4
+xgboost>=2.0
+pandas>=2.2
+numpy>=1.26
+mlflow>=2.12
+
+# GenAI / RAG / Agent
+langchain>=0.2
+langchain-community>=0.2
+langgraph>=0.1
+qdrant-client>=1.9
+sentence-transformers>=2.7
+anthropic>=0.28
+openai>=1.30
+rank-bm25>=0.2.2
+
+# Observabilité & évaluation
+langfuse>=2.30
+ragas>=0.1.9
+
+# API & UI
+fastapi>=0.111
+uvicorn>=0.29
+streamlit>=1.35
+pydantic>=2.7
+
+# Utilitaires
+python-dotenv>=1.0
+faker>=25.0
+pytest>=8.2
