@@ -153,8 +153,6 @@ Le modèle XGBoost est retenu par le score robuste pénalisé (meilleure AUC de 
 | Faithfulness moyenne | à date de la dernière exécution de `src/eval/rag_eval.py` |
 | Answer relevancy moyenne | idem |
 
-> **Note sur l'évaluation RAG** : RAGAS a été écarté après avoir constaté un conflit de dépendances non résolu au moment du développement (RAGAS 0.4.x importe en dur un module que la dernière version de `langchain-community` a supprimé, ce qui force un downgrade de `langchain-core` incompatible avec LangGraph 1.x / `langchain-anthropic` 1.x utilisés par l'agent). L'évaluation faithfulness/relevancy est donc réimplémentée en LLM-as-judge dans `src/eval/rag_eval.py`, sans dépendance supplémentaire.
-
 ## Avertissement
 
 Les données utilisées sont **synthétiques**, générées pour ce projet. Aucune donnée personnelle ou confidentielle réelle n'est utilisée.
