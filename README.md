@@ -141,10 +141,10 @@ streamlit run streamlit_app/app.py
 
 | Métrique | Logistic Regression | Random Forest | XGBoost (retenu) |
 |---|---|---|---|
-| AUC test | 0.759 | 0.765 | 0.756 |
-| Gap train/test AUC | 0.007 | 0.052 | 0.152 |
+| AUC test | 0.759 | 0.764 | 0.756 |
+| Gap train/test AUC | 0.007 | 0.048 | 0.150 |
 | Lift @ 1er décile | 3.71 | 3.96 | 3.87 |
-| Score robuste pénalisé | 0.560 | 0.602 | **0.610** |
+| Score robuste pénalisé | 0.560 | 0.580 | **0.668** |
 
 Le modèle XGBoost est retenu par le score robuste pénalisé (meilleure AUC de validation croisée), malgré un écart train/test plus élevé que la régression logistique — un compromis performance/généralisation typique de ce genre de sélection de modèle.
 
