@@ -5,12 +5,15 @@ retrieval dense peut manquer des correspondances exactes de termes.
 """
 
 import os
+import re
 from dataclasses import dataclass
 from pathlib import Path
 
 from qdrant_client import QdrantClient
 from rank_bm25 import BM25Okapi
 from sentence_transformers import SentenceTransformer
+
+from src.rag.ingest import chunk_documents, load_documents
 
 COLLECTION_NAME = os.getenv("QDRANT_COLLECTION", "fraud_reglementation")
 EMBEDDING_MODEL = "sentence-transformers/paraphrase-multilingual-MiniLM-L12-v2"  # multilingue (corpus FR), léger, sans GPU
@@ -36,11 +39,19 @@ class RetrievedChunk:
     score: float
 
 
+def tokenize(text: str) -> list[str]:
+    """Tokenisation simple et robuste pour BM25 sur corpus français court."""
+    return re.findall(r"\w+", text.lower(), flags=re.UNICODE)
+
+
 class HybridRetriever:
     def __init__(self, qdrant_url: str | None = None, top_k: int = 5):
         self.client = get_qdrant_client(qdrant_url)
         self.model = SentenceTransformer(EMBEDDING_MODEL)
         self.top_k = top_k
+        self.bm25_chunks = chunk_documents(load_documents())
+        tokenized_corpus = [tokenize(chunk["text"]) for chunk in self.bm25_chunks]
+        self.bm25 = BM25Okapi(tokenized_corpus) if tokenized_corpus else None
 
     def dense_search(self, query: str) -> list[RetrievedChunk]:
         query_vector = self.model.encode(query).tolist()
@@ -53,14 +64,61 @@ class HybridRetriever:
             for r in response.points
         ]
 
+    def bm25_search(self, query: str) -> list[RetrievedChunk]:
+        if self.bm25 is None:
+            return []
+
+        query_tokens = tokenize(query)
+        scores = self.bm25.get_scores(query_tokens)
+        query_token_set = set(query_tokens)
+        lexical_scores = []
+        for idx, chunk in enumerate(self.bm25_chunks):
+            overlap = len(query_token_set.intersection(tokenize(chunk["text"])))
+            lexical_scores.append(float(scores[idx]) + overlap)
+
+        ranked_indices = sorted(range(len(lexical_scores)), key=lambda i: lexical_scores[i], reverse=True)
+        chunks = []
+        for idx in ranked_indices[: self.top_k]:
+            score = lexical_scores[idx]
+            if score <= 0:
+                continue
+            chunk = self.bm25_chunks[idx]
+            chunks.append(RetrievedChunk(text=chunk["text"], source=chunk["source"], score=score))
+        return chunks
+
+    def reciprocal_rank_fusion(
+        self,
+        dense_chunks: list[RetrievedChunk],
+        bm25_chunks: list[RetrievedChunk],
+        k: int = 60,
+    ) -> list[RetrievedChunk]:
+        fused: dict[tuple[str, str], RetrievedChunk] = {}
+        scores: dict[tuple[str, str], float] = {}
+
+        for result_set in (dense_chunks, bm25_chunks):
+            for rank, chunk in enumerate(result_set, start=1):
+                key = (chunk.source, chunk.text)
+                fused.setdefault(key, chunk)
+                scores[key] = scores.get(key, 0.0) + 1.0 / (k + rank)
+
+        ranked = sorted(scores.items(), key=lambda item: item[1], reverse=True)
+        return [
+            RetrievedChunk(
+                text=fused[key].text,
+                source=fused[key].source,
+                score=score,
+            )
+            for key, score in ranked[: self.top_k]
+        ]
+
     def retrieve(self, query: str) -> list[RetrievedChunk]:
         """
-        Point d'entrée principal. Pour l'instant : retrieval dense seul.
-        TODO: fusionner avec un score BM25 (RRF - Reciprocal Rank Fusion)
-        une fois le corpus indexé côté BM25 (nécessite de garder les chunks
-        bruts en mémoire ou dans un store séparé).
+        Retrieval hybride : recherche dense Qdrant + recherche lexicale BM25,
+        fusionnées par Reciprocal Rank Fusion.
         """
-        return self.dense_search(query)
+        dense_chunks = self.dense_search(query)
+        bm25_chunks = self.bm25_search(query)
+        return self.reciprocal_rank_fusion(dense_chunks, bm25_chunks)
 
     def format_context(self, chunks: list[RetrievedChunk]) -> str:
         return "\n\n".join(

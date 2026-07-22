@@ -10,7 +10,7 @@ Les pipelines ML de scoring de fraude produisent un score, pas une explication a
 - expliquer *pourquoi* un dossier est suspect, en langage naturel
 - citer les règles/contrats/réglementations pertinentes via RAG
 - produire un rapport de synthèse structuré, prêt à être relu par un enquêteur
-- être évalué et monitoré en continu (Langfuse, RAGAS) plutôt que déployé "à l'aveugle"
+- être évalué et monitoré en continu (Langfuse, évaluation LLM-as-judge maison) plutôt que déployé "à l'aveugle"
 
 ## Architecture
 
@@ -46,7 +46,7 @@ Les pipelines ML de scoring de fraude produisent un score, pas une explication a
                             ▼
               ┌─────────────────────────────┐
               │  Langfuse (tracing + éval)   │
-              │  RAGAS (faithfulness, etc.)  │
+              │  LLM-as-judge (faithfulness) │
               └─────────────────────────────┘
 ```
 
@@ -55,7 +55,7 @@ Les pipelines ML de scoring de fraude produisent un score, pas une explication a
 | Couche | Outils |
 |---|---|
 | ML classique | scikit-learn, XGBoost, MLflow |
-| RAG | LangChain (loaders/splitters), Qdrant, embeddings BGE ou OpenAI |
+| RAG | LangChain (splitters), Qdrant, BM25, embeddings multilingues |
 | Agent / orchestration | LangGraph, function calling |
 | LLM | API Claude / GPT (configurable), option Mistral local via Ollama |
 | Observabilité & éval | Langfuse, évaluation LLM-as-judge maison |
@@ -101,7 +101,7 @@ fraudscope-ai/
 ## Roadmap (phases de développement — pense à committer à chaque étape pour un historique Git lisible)
 
 - [x] **Phase 1** — Dataset synthétique + pipeline ML de scoring (comparaison Logistic Regression / Random Forest / XGBoost, sélection par score robuste pénalisé, métriques complètes : lift par décile, gap train/test, Brier score, log loss)
-- [x] **Phase 2** — RAG basique sur corpus réglementaire assurance santé (Qdrant + retrieval dense)
+- [x] **Phase 2** — RAG sur corpus réglementaire assurance santé (Qdrant dense + BM25, fusion RRF)
 - [x] **Phase 3** — Agent LangGraph avec function calling réel (le LLM décide lui-même des tools à appeler, via une boucle agent ↔ tools)
 - [x] **Phase 4** — Intégration Langfuse (tracing, coûts, latence)
 - [x] **Phase 5** — UI Streamlit + export PDF du rapport
@@ -150,8 +150,12 @@ Le modèle XGBoost est retenu par le score robuste pénalisé (meilleure AUC de 
 
 | Métrique RAG (LLM-as-judge) | Valeur |
 |---|---|
-| Faithfulness moyenne | à date de la dernière exécution de `src/eval/rag_eval.py` |
-| Answer relevancy moyenne | idem |
+| Faithfulness moyenne | à recalculer avec `python -m src.eval.rag_eval` après configuration de la clé LLM |
+| Answer relevancy moyenne | à recalculer avec `python -m src.eval.rag_eval` après configuration de la clé LLM |
+
+L'évaluation RAG est implémentée dans `src/eval/rag_eval.py` avec deux jugements structurés :
+faithfulness et answer relevancy. RAGAS a été écarté pour éviter un conflit de dépendances
+avec l'écosystème LangChain/LangGraph utilisé par l'agent.
 
 ## Avertissement
 

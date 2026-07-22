@@ -6,7 +6,7 @@ FraudScope AI combine trois briques qui, prises séparément, sont des projets d
 
 1. **Un modèle de scoring ML classique** (XGBoost) — la brique "boring but reliable"
 2. **Un agent GenAI avec RAG et function calling** — la brique "raisonnement et explicabilité"
-3. **Une couche d'observabilité/évaluation** (Langfuse + RAGAS) — la brique qui montre une maturité MLOps/LLMOps, souvent absente des projets portfolio
+3. **Une couche d'observabilité/évaluation** (Langfuse + LLM-as-judge maison) — la brique qui montre une maturité MLOps/LLMOps, souvent absente des projets portfolio
 
 ## Pourquoi un agent plutôt qu'un simple prompt
 
@@ -19,13 +19,13 @@ LangGraph permet de modéliser explicitement le flux de décision (score -> retr
 - plus facile à étendre (ex: ajouter une boucle de vérification humaine, un nœud de relance si le score est ambigu)
 - plus proche de ce qui se fait en production sur des agents complexes
 
-## Pourquoi évaluer avec RAGAS + Langfuse
+## Pourquoi évaluer avec LLM-as-judge + Langfuse
 
-Un agent GenAI non évalué est un agent qu'on ne peut pas améliorer de façon fiable. RAGAS donne des métriques objectives sur la qualité du RAG (faithfulness, relevancy), et Langfuse donne une vue opérationnelle (coût, latence, traces individuelles pour debug). Ensemble, ils permettent de détecter une régression de qualité après un changement de prompt — exactement comme un score AUC détecte une régression de modèle ML.
+Un agent GenAI non évalué est un agent qu'on ne peut pas améliorer de façon fiable. Le projet implémente une évaluation LLM-as-judge structurée sur deux axes inspirés de RAGAS : faithfulness et answer relevancy. Langfuse apporte la vue opérationnelle (coût, latence, traces individuelles pour debug). Ensemble, ils permettent de détecter une régression de qualité après un changement de prompt — exactement comme un score AUC détecte une régression de modèle ML.
 
 ## Limites connues / axes d'amélioration futurs
 
-- Le retrieval est pour l'instant dense uniquement — la fusion BM25/dense (RRF) reste à implémenter
+- Le retrieval combine désormais recherche dense Qdrant et BM25 via Reciprocal Rank Fusion ; la pondération et les métriques offline restent à calibrer
 - Pas de boucle de feedback humain (human-in-the-loop) pour corriger les rapports générés
 - Le fine-tuning léger (LoRA) sur un modèle open-source n'est pas couvert par ce squelette — piste d'extension possible en V2
 - Le dataset est synthétique ; les performances ne sont pas transposables telles quelles à un cas réel
