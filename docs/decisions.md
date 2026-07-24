@@ -1,0 +1,221 @@
+# Decisions techniques (ADR)
+
+Ce document trace les choix techniques du projet FraudScope AI et explique
+pourquoi ils ont ete pris. L'objectif est de pouvoir justifier l'architecture
+en soutenance, en entretien technique ou lors d'une revue de code.
+
+Mis a jour au fil du projet, dans l'ordre logique des briques construites.
+
+---
+
+## Bloc 1 - Donnees synthetiques et cadrage metier
+
+### Utiliser des donnees synthetiques plutot que des donnees reelles
+
+**Decision** : generer un dataset synthetique de dossiers de remboursement
+optique avec `data/generate_synthetic_data.py`.
+
+**Pourquoi** : le cas d'usage touche a l'assurance sante et a la fraude, donc
+a des donnees sensibles. Pour un projet portfolio public, il est preferable de
+reproduire une logique metier plausible sans exposer de donnees personnelles,
+contractuelles ou confidentielles.
+
+**Alternative ecartee** : utiliser un extrait anonymise de donnees reelles.
+Meme anonymise, ce choix aurait demande une validation juridique/metier et
+aurait rendu le projet difficile a publier.
+
+### Modeliser des signaux metier interpretables
+
+**Decision** : inclure des variables comprehensibles par un enqueteur :
+prix monture, prix verres, DPEC declaree, RC declare, jour de reclamation,
+delai depuis la derniere reclamation, volume prestataire sur 30 jours et
+validite du telephone.
+
+**Pourquoi** : le but n'est pas seulement de maximiser une metrique ML, mais
+de produire une analyse explicable. Des signaux metier simples permettent
+ensuite de relier le score a des controles humains concrets.
+
+**Alternative ecartee** : generer beaucoup de variables abstraites ou
+fortement encodees. Cela aurait pu ameliorer artificiellement le score, mais
+aurait rendu le projet moins credible pour expliquer une investigation.
+
+---
+
+## Bloc 2 - Pipeline Machine Learning
+
+### Comparer plusieurs familles de modeles
+
+**Decision** : comparer Logistic Regression, Random Forest et XGBoost dans
+`src/ml/train_model.py`.
+
+**Pourquoi** : ces trois modeles couvrent plusieurs niveaux de complexite :
+baseline lineaire interpretable, modele ensembliste robuste, et gradient
+boosting performant. La comparaison montre que le choix du modele est fonde
+sur des resultats, pas sur une preference a priori.
+
+**Alternative ecartee** : entrainer directement XGBoost uniquement. Plus
+rapide a coder, mais moins defendable techniquement car aucune baseline ne
+permettrait de savoir si le modele complexe apporte vraiment quelque chose.
+
+### Selectionner le modele avec un score robuste penalise
+
+**Decision** : retenir le modele selon un score qui penalise l'ecart entre
+folds et le risque d'overfitting, au lieu de regarder seulement l'AUC test.
+
+**Pourquoi** : sur un probleme de fraude, un modele tres performant sur un
+split donne peut etre instable. Penaliser la variance et les ecarts permet de
+privilegier un modele plus robuste.
+
+**Alternative ecartee** : choisir le meilleur score test brut. Cette approche
+est fragile et peut favoriser un modele qui a simplement eu de la chance sur
+le split de test.
+
+### Utiliser MLflow et un alias `champion`
+
+**Decision** : tracker les experiences avec MLflow et charger le modele retenu
+via `models:/fraudscope-scoring@champion`.
+
+**Pourquoi** : l'alias evite de coder en dur une version de modele dans
+l'agent ou l'API. Le reste de l'application charge toujours le modele
+operationnel courant.
+
+**Alternative ecartee** : charger un fichier pickle local fixe. Plus simple,
+mais moins propre pour comparer les runs, tracer les metriques et remplacer le
+modele champion.
+
+---
+
+## Bloc 3 - RAG reglementaire
+
+### Ajouter un RAG plutot que laisser le LLM repondre seul
+
+**Decision** : indexer un corpus de regles metier dans Qdrant et obliger
+l'agent a citer le contexte recupere.
+
+**Pourquoi** : un LLM seul peut halluciner une regle, un seuil ou une
+justification. Le RAG sert a ancrer la reponse dans des documents identifies.
+
+**Alternative ecartee** : mettre toutes les regles directement dans le prompt.
+Cela ne passe pas bien a l'echelle et rend la mise a jour documentaire plus
+difficile.
+
+### Combiner recherche dense et BM25
+
+**Decision** : utiliser un retrieval hybride : embeddings/Qdrant pour le sens,
+BM25 pour les correspondances lexicales, puis fusion RRF.
+
+**Pourquoi** : le vocabulaire reglementaire contient des termes precis. La
+recherche dense aide sur les reformulations, tandis que BM25 garde une bonne
+sensibilite aux mots exacts.
+
+**Alternative ecartee** : utiliser uniquement la recherche vectorielle. Elle
+est efficace semantiquement, mais peut rater des expressions courtes ou des
+termes metier exacts.
+
+### Prevoir un fallback Qdrant local
+
+**Decision** : si le serveur Qdrant n'est pas joignable, basculer sur un mode
+local fichier.
+
+**Pourquoi** : le projet doit rester demonstrable sur un poste local sans
+dependre d'une infra Docker deja lancee.
+
+**Alternative ecartee** : faire planter le retrieval si Qdrant n'est pas
+disponible. Cela aurait rendu la demo plus fragile.
+
+---
+
+## Bloc 4 - Agent GenAI
+
+### Utiliser LangGraph pour orchestrer l'agent
+
+**Decision** : construire une boucle agent-outils avec LangGraph dans
+`src/agent/graph.py`.
+
+**Pourquoi** : LangGraph rend explicite le cycle de raisonnement : le LLM
+peut appeler un outil, recevoir le resultat, puis decider s'il doit appeler
+un autre outil ou produire la synthese finale.
+
+**Alternative ecartee** : coder un pipeline fixe `score -> rag -> rapport`.
+Ce serait plus deterministe, mais moins representatif d'un agent outille et
+moins extensible.
+
+### Encadrer fortement le role du LLM
+
+**Decision** : le prompt systeme impose de ne jamais conclure a une fraude
+averee, seulement a un niveau de risque justifiant une verification humaine.
+
+**Pourquoi** : la fraude est un sujet sensible. Le modele doit assister
+l'enqueteur, pas prendre une decision accusatoire.
+
+**Alternative ecartee** : laisser le LLM formuler librement ses conclusions.
+Cela augmente le risque de sur-affirmation ou de formulation juridiquement
+inappropriee.
+
+---
+
+## Bloc 5 - API, UI et reporting
+
+### Exposer le systeme avec FastAPI et Streamlit
+
+**Decision** : fournir a la fois une API FastAPI et une interface Streamlit.
+
+**Pourquoi** : FastAPI montre la capacite d'integration applicative, tandis
+que Streamlit permet une demonstration rapide du parcours utilisateur.
+
+**Alternative ecartee** : ne fournir qu'un notebook. Un notebook est utile
+pour explorer, mais moins convaincant pour montrer un usage produit.
+
+### Ajouter un export PDF
+
+**Decision** : generer un rapport PDF telechargeable apres investigation.
+
+**Pourquoi** : dans un contexte d'enquete, le livrable final doit pouvoir etre
+relu, partage ou archive. Le PDF transforme la reponse de l'agent en support
+operationnel.
+
+**Alternative ecartee** : afficher seulement du texte dans l'interface. C'est
+suffisant pour une demo rapide, mais moins proche d'un vrai workflow metier.
+
+---
+
+## Bloc 6 - Evaluation et observabilite
+
+### Evaluer le RAG avec un LLM-as-judge maison
+
+**Decision** : implementer une evaluation maison dans `src/eval/rag_eval.py`
+sur deux criteres : faithfulness et answer relevancy.
+
+**Pourquoi** : ces deux criteres mesurent si la reponse est fondee sur le
+contexte recupere et si elle repond vraiment a la question. Ils sont plus
+adaptes a un RAG qu'une simple metrique de classification.
+
+**Alternative ecartee** : utiliser RAGAS directement. Le projet signale un
+risque de conflit de dependances avec LangChain/LangGraph ; une evaluation
+maison evite de fragiliser l'environnement.
+
+### Brancher Langfuse sans en faire une dependance bloquante
+
+**Decision** : utiliser Langfuse si la configuration est disponible, sinon
+lancer l'agent sans tracing.
+
+**Pourquoi** : l'observabilite est importante, mais la demo locale ne doit pas
+echouer uniquement parce que les credentials Langfuse ne sont pas renseignes.
+
+**Alternative ecartee** : rendre Langfuse obligatoire. Cela aurait complique
+le demarrage rapide du projet.
+
+---
+
+## Pratiques transverses
+
+### Separer les responsabilites par dossier
+
+**Decision** : structurer le projet en couches distinctes : `data`, `ml`,
+`rag`, `agent`, `api`, `streamlit_app`, `eval`, `reporting`.
+
+**Pourquoi** : cette organisation rend le projet plus lisible et plus simple
+a expliquer. Chaque brique a une responsabilite claire.
+
+**Alternative ecartee** : tout mettre dans un seul script de demonstration.
+Plus rapide au debut, mais difficile a maintenir et a defendre en entretien.
