@@ -23,20 +23,25 @@ Nécessite un jeu de questions annotées (docs/eval_dataset.jsonl), au
 format : {"question": ..., "ground_truth": ..., "expected_sources": [...]}
 """
 
+import argparse
 import json
 import os
 from pathlib import Path
 
 import numpy as np
 from dotenv import load_dotenv
+from rank_bm25 import BM25Okapi
 from pydantic import BaseModel, Field
 
-from src.rag.retriever import HybridRetriever
+from src.rag.ingest import load_documents
+from src.rag.retriever import HybridRetriever, RetrievedChunk, tokenize
 
 load_dotenv()
 
 EVAL_DATASET_PATH = Path(__file__).parent.parent.parent / "docs" / "eval_dataset.jsonl"
-EVAL_RESULTS_PATH = Path(__file__).parent.parent.parent / "reports" / "rag_eval_results.json"
+PROJECT_ROOT = Path(__file__).parent.parent.parent
+EVAL_RESULTS_PATH = Path(os.getenv("RAG_EVAL_RESULTS_PATH", PROJECT_ROOT / "reports" / "rag_eval_results.json"))
+FALLBACK_EVAL_RESULTS_PATH = PROJECT_ROOT / "data" / "rag_eval_results.json"
 
 
 class FaithfulnessJudgment(BaseModel):
@@ -141,8 +146,66 @@ def load_eval_dataset() -> list[dict]:
         return [json.loads(line) for line in f if line.strip()]
 
 
-def run_evaluation() -> list[dict]:
-    retriever = HybridRetriever()
+class LexicalRetriever:
+    """BM25-only retriever for offline evaluation without LLM/Qdrant/embeddings."""
+
+    def __init__(self, top_k: int = 5):
+        self.top_k = top_k
+        self.bm25_chunks = load_documents()
+        tokenized_corpus = [tokenize(chunk["text"]) for chunk in self.bm25_chunks]
+        self.bm25 = BM25Okapi(tokenized_corpus) if tokenized_corpus else None
+
+    def retrieve(self, query: str) -> list[RetrievedChunk]:
+        if self.bm25 is None:
+            return []
+
+        query_tokens = tokenize(query)
+        scores = self.bm25.get_scores(query_tokens)
+        query_token_set = set(query_tokens)
+        lexical_scores = []
+        for idx, chunk in enumerate(self.bm25_chunks):
+            overlap = len(query_token_set.intersection(tokenize(chunk["text"])))
+            lexical_scores.append(float(scores[idx]) + overlap)
+
+        ranked_indices = sorted(range(len(lexical_scores)), key=lambda i: lexical_scores[i], reverse=True)
+        chunks = []
+        for idx in ranked_indices[: self.top_k]:
+            score = lexical_scores[idx]
+            if score <= 0:
+                continue
+            chunk = self.bm25_chunks[idx]
+            chunks.append(RetrievedChunk(text=chunk["text"], source=chunk["source"], score=score))
+        return chunks
+
+    def format_context(self, chunks: list[RetrievedChunk]) -> str:
+        return "\n\n".join(f"[Source: {c.source}]\n{c.text}" for c in chunks)
+
+
+def build_retriever(lexical_only: bool = False, top_k: int = 5):
+    if lexical_only:
+        return LexicalRetriever(top_k=top_k)
+    return HybridRetriever(top_k=top_k)
+
+
+def write_results(results: list[dict]) -> None:
+    for path in (EVAL_RESULTS_PATH, FALLBACK_EVAL_RESULTS_PATH):
+        try:
+            path.parent.mkdir(parents=True, exist_ok=True)
+            with open(path, "w", encoding="utf-8") as f:
+                json.dump(results, f, ensure_ascii=False, indent=2)
+            print(f"Résultats détaillés écrits dans {path}")
+            return
+        except PermissionError:
+            continue
+
+    print(
+        f"Attention: impossible d'écrire les résultats dans {EVAL_RESULTS_PATH} "
+        f"ou {FALLBACK_EVAL_RESULTS_PATH}. Les métriques restent disponibles dans la sortie console."
+    )
+
+
+def run_evaluation(retrieval_only: bool = False, lexical_only: bool = False, top_k: int = 5) -> list[dict]:
+    retriever = build_retriever(lexical_only=lexical_only, top_k=top_k)
     examples = load_eval_dataset()
 
     results = []
@@ -155,6 +218,22 @@ def run_evaluation() -> list[dict]:
             expected_sources=ex.get("expected_sources", []),
             k=retriever.top_k,
         )
+
+        if retrieval_only:
+            results.append({
+                "question": question,
+                "expected_sources": ex.get("expected_sources", []),
+                "retrieved_sources": list(dict.fromkeys([chunk.source for chunk in chunks])),
+                "evaluation_mode": "retrieval_only_lexical" if lexical_only else "retrieval_only_hybrid",
+                **source_metrics,
+            })
+            print(
+                f"\n[{question[:60]}...]\n"
+                f"  precision@{retriever.top_k}={source_metrics[f'precision_at_{retriever.top_k}']} | "
+                f"recall@{retriever.top_k}={source_metrics[f'recall_at_{retriever.top_k}']} | "
+                f"ndcg@{retriever.top_k}={source_metrics[f'ndcg_at_{retriever.top_k}']}"
+            )
+            continue
 
         answer = generate_answer(question, context)
         faithfulness = judge_faithfulness(question, context, answer)
@@ -185,6 +264,20 @@ def run_evaluation() -> list[dict]:
         if faithfulness.unsupported_claims:
             print(f"  ⚠ affirmations non soutenues: {faithfulness.unsupported_claims}")
 
+    if retrieval_only:
+        metric_key = f"precision_at_{retriever.top_k}"
+        avg_precision = sum(r[metric_key] for r in results) / len(results)
+        metric_key = f"recall_at_{retriever.top_k}"
+        avg_recall = sum(r[metric_key] for r in results) / len(results)
+        metric_key = f"ndcg_at_{retriever.top_k}"
+        avg_ndcg = sum(r[metric_key] for r in results) / len(results)
+        print(f"\n=== Moyennes retrieval-only sur {len(results)} questions ===")
+        print(f"Precision@{retriever.top_k} moyenne: {avg_precision:.3f}")
+        print(f"Recall@{retriever.top_k} moyenne: {avg_recall:.3f}")
+        print(f"NDCG@{retriever.top_k} moyen: {avg_ndcg:.3f}")
+        write_results(results)
+        return results
+
     avg_faithfulness = sum(r["faithfulness_score"] for r in results) / len(results)
     avg_relevancy = sum(r["relevancy_score"] for r in results) / len(results)
     avg_correctness = sum(r["correctness_score"] for r in results) / len(results)
@@ -193,13 +286,31 @@ def run_evaluation() -> list[dict]:
     print(f"Relevancy moyenne: {avg_relevancy:.3f}")
     print(f"Correctness moyenne: {avg_correctness:.3f}")
 
-    EVAL_RESULTS_PATH.parent.mkdir(parents=True, exist_ok=True)
-    with open(EVAL_RESULTS_PATH, "w", encoding="utf-8") as f:
-        json.dump(results, f, ensure_ascii=False, indent=2)
-    print(f"Résultats détaillés écrits dans {EVAL_RESULTS_PATH}")
+    write_results(results)
 
     return results
 
 
+def parse_args() -> argparse.Namespace:
+    parser = argparse.ArgumentParser(description="Évalue le RAG FraudScope AI.")
+    parser.add_argument(
+        "--retrieval-only",
+        action="store_true",
+        help="Calcule uniquement Precision@K, Recall@K et NDCG@K, sans appeler de LLM.",
+    )
+    parser.add_argument(
+        "--lexical-only",
+        action="store_true",
+        help="Utilise BM25 uniquement, sans Qdrant ni modèle d'embeddings.",
+    )
+    parser.add_argument("--top-k", type=int, default=5, help="Nombre de sources uniques à évaluer.")
+    return parser.parse_args()
+
+
 if __name__ == "__main__":
-    run_evaluation()
+    args = parse_args()
+    run_evaluation(
+        retrieval_only=args.retrieval_only,
+        lexical_only=args.lexical_only,
+        top_k=args.top_k,
+    )

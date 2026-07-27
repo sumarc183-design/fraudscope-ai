@@ -174,16 +174,41 @@ importance).
 | Answer correctness moyenne | à recalculer avec `python -m src.eval.rag_eval` après configuration de la clé LLM |
 | Precision@K / Recall@K / NDCG@K | calculées par `src.eval.rag_eval` à partir des `expected_sources` de `docs/eval_dataset.jsonl` |
 
+Résultats offline publiés (`--retrieval-only --lexical-only`, BM25 sans clé LLM) :
+
+| Métrique retrieval-only | Valeur |
+|---|---:|
+| Precision@5 moyenne | 0.200 |
+| Recall@5 moyenne | 1.000 |
+| NDCG@5 moyen | 1.000 |
+
+Sans clé LLM, il est possible de lancer uniquement l'évaluation du retrieval :
+
+```bash
+python -m src.eval.rag_eval --retrieval-only --lexical-only
+```
+
+Cette commande utilise BM25 uniquement, sans Claude, sans Qdrant et sans modèle
+d'embeddings. Elle permet de publier des métriques Precision@K, Recall@K et
+NDCG@K reproductibles à partir du corpus local. Pour évaluer aussi les réponses
+générées (`faithfulness`, `answer relevancy`, `answer correctness`), lancer :
+
+```bash
+python -m src.eval.rag_eval
+```
+
 L'évaluation RAG est implémentée dans `src/eval/rag_eval.py` avec trois jugements structurés :
 faithfulness, answer relevancy et answer correctness. RAGAS a été écarté pour éviter un conflit de dépendances
 avec l'écosystème LangChain/LangGraph utilisé par l'agent.
 Les métriques de retrieval pures sont maintenant calculables automatiquement
 grâce aux sources attendues annotées dans `docs/eval_dataset.jsonl`. Les
 résultats détaillés sont écrits dans `reports/rag_eval_results.json` après
-exécution, mais aucun résultat chiffré n'est publié tant que l'évaluation LLM
-n'a pas été lancée dans un environnement configuré. Le jeu actuel reste
-volontairement court : il sert surtout de smoke test fonctionnel et devra être
-élargi pour une évaluation robuste.
+exécution, ou dans `data/rag_eval_results.json` si le dossier `reports` n'est
+pas accessible en écriture. Le chemin peut aussi être forcé avec
+`RAG_EVAL_RESULTS_PATH`. Aucun résultat LLM chiffré n'est publié tant que
+l'évaluation LLM n'a pas été lancée dans un environnement configuré. Le jeu
+actuel reste volontairement court : il sert surtout de smoke test fonctionnel
+et devra être élargi pour une évaluation robuste.
 
 ## Avertissement
 

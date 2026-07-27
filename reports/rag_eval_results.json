@@ -1,0 +1,82 @@
+[
+  {
+    "question": "Quel est le seuil de prix qui déclenche une vérification manuelle sur une monture ?",
+    "expected_sources": [
+      "01_seuils_prix.md"
+    ],
+    "retrieved_sources": [
+      "01_seuils_prix.md",
+      "02_coherence_dpec_rc.md",
+      "03_reclamations_groupees.md",
+      "04_jour_reclamation_coherence.md"
+    ],
+    "precision_at_5": 0.2,
+    "recall_at_5": 1.0,
+    "ndcg_at_5": 1.0,
+    "evaluation_mode": "retrieval_only_lexical"
+  },
+  {
+    "question": "Quel écart entre DPEC et RC justifie une demande de justificatif ?",
+    "expected_sources": [
+      "02_coherence_dpec_rc.md"
+    ],
+    "retrieved_sources": [
+      "02_coherence_dpec_rc.md",
+      "04_jour_reclamation_coherence.md",
+      "03_reclamations_groupees.md",
+      "01_seuils_prix.md"
+    ],
+    "precision_at_5": 0.2,
+    "recall_at_5": 1.0,
+    "ndcg_at_5": 1.0,
+    "evaluation_mode": "retrieval_only_lexical"
+  },
+  {
+    "question": "Combien de réclamations d'un même prestataire sur 30 jours sont considérées comme suspectes ?",
+    "expected_sources": [
+      "03_reclamations_groupees.md"
+    ],
+    "retrieved_sources": [
+      "03_reclamations_groupees.md",
+      "01_seuils_prix.md",
+      "04_jour_reclamation_coherence.md",
+      "02_coherence_dpec_rc.md"
+    ],
+    "precision_at_5": 0.2,
+    "recall_at_5": 1.0,
+    "ndcg_at_5": 1.0,
+    "evaluation_mode": "retrieval_only_lexical"
+  },
+  {
+    "question": "Une réclamation faite un dimanche est-elle automatiquement considérée comme frauduleuse ?",
+    "expected_sources": [
+      "04_jour_reclamation_coherence.md"
+    ],
+    "retrieved_sources": [
+      "04_jour_reclamation_coherence.md",
+      "01_seuils_prix.md",
+      "02_coherence_dpec_rc.md",
+      "03_reclamations_groupees.md"
+    ],
+    "precision_at_5": 0.2,
+    "recall_at_5": 1.0,
+    "ndcg_at_5": 1.0,
+    "evaluation_mode": "retrieval_only_lexical"
+  },
+  {
+    "question": "Que faire si le numéro de téléphone du bénéficiaire est invalide ?",
+    "expected_sources": [
+      "04_jour_reclamation_coherence.md"
+    ],
+    "retrieved_sources": [
+      "04_jour_reclamation_coherence.md",
+      "01_seuils_prix.md",
+      "02_coherence_dpec_rc.md",
+      "03_reclamations_groupees.md"
+    ],
+    "precision_at_5": 0.2,
+    "recall_at_5": 1.0,
+    "ndcg_at_5": 1.0,
+    "evaluation_mode": "retrieval_only_lexical"
+  }
+]
