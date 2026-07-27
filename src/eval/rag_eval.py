@@ -25,8 +25,8 @@ import json
 import os
 from pathlib import Path
 
+import numpy as np
 from dotenv import load_dotenv
-from langchain_anthropic import ChatAnthropic
 from pydantic import BaseModel, Field
 
 from src.rag.retriever import HybridRetriever
@@ -34,6 +34,7 @@ from src.rag.retriever import HybridRetriever
 load_dotenv()
 
 EVAL_DATASET_PATH = Path(__file__).parent.parent.parent / "docs" / "eval_dataset.jsonl"
+EVAL_RESULTS_PATH = Path(__file__).parent.parent.parent / "reports" / "rag_eval_results.json"
 
 
 class FaithfulnessJudgment(BaseModel):
@@ -50,7 +51,30 @@ class RelevancyJudgment(BaseModel):
 
 
 def _build_judge_llm():
+    from langchain_anthropic import ChatAnthropic
+
     return ChatAnthropic(model=os.getenv("LLM_MODEL", "claude-sonnet-5"), temperature=0)
+
+
+def retrieval_metrics(retrieved_sources: list[str], expected_sources: list[str], k: int) -> dict:
+    top_sources = retrieved_sources[:k]
+    expected = set(expected_sources)
+    if not expected:
+        return {f"precision_at_{k}": None, f"recall_at_{k}": None, f"ndcg_at_{k}": None}
+
+    hits = [1 if source in expected else 0 for source in top_sources]
+    precision = sum(hits) / k if k else 0
+    recall = len(set(top_sources).intersection(expected)) / len(expected)
+    dcg = sum(hit / np.log2(rank + 1) for rank, hit in enumerate(hits, start=1))
+    ideal_hits = [1] * min(len(expected), k)
+    idcg = sum(hit / np.log2(rank + 1) for rank, hit in enumerate(ideal_hits, start=1))
+    ndcg = dcg / idcg if idcg else 0
+
+    return {
+        f"precision_at_{k}": round(float(precision), 4),
+        f"recall_at_{k}": round(float(recall), 4),
+        f"ndcg_at_{k}": round(float(ndcg), 4),
+    }
 
 
 def judge_faithfulness(question: str, context: str, answer: str) -> FaithfulnessJudgment:
@@ -105,6 +129,11 @@ def run_evaluation() -> list[dict]:
         question = ex["question"]
         chunks = retriever.retrieve(question)
         context = retriever.format_context(chunks)
+        source_metrics = retrieval_metrics(
+            retrieved_sources=[chunk.source for chunk in chunks],
+            expected_sources=ex.get("expected_sources", []),
+            k=retriever.top_k,
+        )
 
         answer = generate_answer(question, context)
         faithfulness = judge_faithfulness(question, context, answer)
@@ -116,10 +145,16 @@ def run_evaluation() -> list[dict]:
             "faithfulness_score": faithfulness.score,
             "unsupported_claims": faithfulness.unsupported_claims,
             "relevancy_score": relevancy.score,
+            **source_metrics,
         })
 
         print(f"\n[{question[:60]}...]")
         print(f"  faithfulness={faithfulness.score:.2f} | relevancy={relevancy.score:.2f}")
+        print(
+            f"  precision@{retriever.top_k}={source_metrics[f'precision_at_{retriever.top_k}']} | "
+            f"recall@{retriever.top_k}={source_metrics[f'recall_at_{retriever.top_k}']} | "
+            f"ndcg@{retriever.top_k}={source_metrics[f'ndcg_at_{retriever.top_k}']}"
+        )
         if faithfulness.unsupported_claims:
             print(f"  ⚠ affirmations non soutenues: {faithfulness.unsupported_claims}")
 
@@ -128,6 +163,11 @@ def run_evaluation() -> list[dict]:
     print(f"\n=== Moyennes sur {len(results)} questions ===")
     print(f"Faithfulness moyenne: {avg_faithfulness:.3f}")
     print(f"Relevancy moyenne: {avg_relevancy:.3f}")
+
+    EVAL_RESULTS_PATH.parent.mkdir(parents=True, exist_ok=True)
+    with open(EVAL_RESULTS_PATH, "w", encoding="utf-8") as f:
+        json.dump(results, f, ensure_ascii=False, indent=2)
+    print(f"Résultats détaillés écrits dans {EVAL_RESULTS_PATH}")
 
     return results
 

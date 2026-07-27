@@ -4,6 +4,7 @@ import pandas as pd
 from rank_bm25 import BM25Okapi
 
 from src.ml.features import FraudFeatureEngineer
+from src.eval.rag_eval import retrieval_metrics
 from src.rag.retriever import HybridRetriever, RetrievedChunk, tokenize
 
 
@@ -52,3 +53,43 @@ def test_bm25_search_returns_lexical_match():
 
     assert results
     assert results[0].source == "prix.md"
+
+
+def test_bm25_search_ignores_zero_score_results():
+    retriever = HybridRetriever.__new__(HybridRetriever)
+    retriever.top_k = 2
+    retriever.bm25_chunks = [
+        {"source": "prix.md", "text": "Verifier le seuil de prix des montures optiques."},
+        {"source": "jour.md", "text": "Controler les reclamations deposees le dimanche."},
+    ]
+    retriever.bm25 = BM25Okapi([tokenize(chunk["text"]) for chunk in retriever.bm25_chunks])
+
+    results = retriever.bm25_search("terme introuvable")
+
+    assert results == []
+
+
+def test_format_context_keeps_sources_visible():
+    retriever = HybridRetriever.__new__(HybridRetriever)
+    chunks = [
+        RetrievedChunk(text="Verifier le seuil de prix.", source="prix.md", score=0.8),
+        RetrievedChunk(text="Demander un justificatif.", source="dpec.md", score=0.6),
+    ]
+
+    context = retriever.format_context(chunks)
+
+    assert "[Source: prix.md]" in context
+    assert "[Source: dpec.md]" in context
+    assert "Verifier le seuil de prix." in context
+
+
+def test_retrieval_metrics_scores_expected_source_at_top():
+    metrics = retrieval_metrics(
+        retrieved_sources=["prix.md", "jour.md", "dpec.md"],
+        expected_sources=["prix.md"],
+        k=3,
+    )
+
+    assert metrics["precision_at_3"] == 0.3333
+    assert metrics["recall_at_3"] == 1.0
+    assert metrics["ndcg_at_3"] == 1.0

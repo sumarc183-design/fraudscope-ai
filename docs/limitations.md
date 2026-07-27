@@ -35,7 +35,9 @@ dossiers reels.
 
 **Resultat actuel** : XGBoost est retenu via un score robuste penalise. Le
 README indique cependant un gap train/test AUC plus eleve pour XGBoost que
-pour la regression logistique.
+pour la regression logistique et Random Forest. Ce choix est donc defendable
+comme compromis de prototype, mais pas suffisant pour conclure que XGBoost est
+le meilleur modele en conditions reelles.
 
 **Limites connues** :
 - le modele est entraine sur donnees synthetiques ;
@@ -49,6 +51,9 @@ pour la regression logistique.
 - calibrer le seuil avec une matrice de cout metier ;
 - ajouter SHAP pour expliquer chaque prediction ;
 - verifier la calibration des probabilites ;
+- relancer la comparaison sur plusieurs splits et challenger XGBoost face a
+  Random Forest, dont l'AUC test et le lift sont legerement meilleurs sur le
+  tableau actuel ;
 - suivre la derive des features et des scores dans le temps.
 
 ## Bloc 3 - RAG reglementaire
@@ -71,7 +76,9 @@ pour la regression logistique.
 - fallback local si le serveur Qdrant n'est pas disponible.
 
 **A faire avant usage reel** :
-- evaluer Precision@K, Recall@K et NDCG sur un jeu de questions annotees ;
+- elargir le jeu de questions annotees utilise pour Precision@K, Recall@K et
+  NDCG ; le calcul est implemente, mais le jeu actuel reste trop court pour
+  conclure solidement ;
 - versionner les documents reglementaires ;
 - signaler explicitement quand aucun passage fiable n'est recupere ;
 - ajouter des tests sur les reformulations et les synonymes metier.

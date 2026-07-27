@@ -9,19 +9,17 @@ import re
 from dataclasses import dataclass
 from pathlib import Path
 
-from qdrant_client import QdrantClient
 from rank_bm25 import BM25Okapi
-from sentence_transformers import SentenceTransformer
-
-from src.rag.ingest import chunk_documents, load_documents
 
 COLLECTION_NAME = os.getenv("QDRANT_COLLECTION", "fraud_reglementation")
 EMBEDDING_MODEL = "sentence-transformers/paraphrase-multilingual-MiniLM-L12-v2"  # multilingue (corpus FR), léger, sans GPU
 QDRANT_LOCAL_PATH = Path(__file__).parent.parent.parent / "data" / "qdrant_local"
 
 
-def get_qdrant_client(url: str | None = None) -> QdrantClient:
+def get_qdrant_client(url: str | None = None):
     # bascule en mode local (fichier) si aucun serveur Qdrant n'est joignable.
+    from qdrant_client import QdrantClient
+
     url = url or os.getenv("QDRANT_URL", "http://localhost:6333")
     try:
         client = QdrantClient(url=url, timeout=2)
@@ -46,6 +44,9 @@ def tokenize(text: str) -> list[str]:
 
 class HybridRetriever:
     def __init__(self, qdrant_url: str | None = None, top_k: int = 5):
+        from sentence_transformers import SentenceTransformer
+        from src.rag.ingest import chunk_documents, load_documents
+
         self.client = get_qdrant_client(qdrant_url)
         self.model = SentenceTransformer(EMBEDDING_MODEL)
         self.top_k = top_k

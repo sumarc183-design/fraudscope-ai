@@ -12,10 +12,6 @@ import uuid
 from pathlib import Path
 
 from dotenv import load_dotenv
-from langchain_text_splitters import RecursiveCharacterTextSplitter
-from qdrant_client import QdrantClient
-from qdrant_client.models import Distance, PointStruct, VectorParams
-from sentence_transformers import SentenceTransformer
 
 load_dotenv()
 
@@ -25,8 +21,10 @@ COLLECTION_NAME = os.getenv("QDRANT_COLLECTION", "fraud_reglementation")
 EMBEDDING_MODEL = "sentence-transformers/paraphrase-multilingual-MiniLM-L12-v2"  # multilingue (corpus FR), léger, sans GPU
 
 
-def get_qdrant_client() -> QdrantClient:
+def get_qdrant_client():
     # bascule en mode local (fichier) si aucun serveur Qdrant n'est joignable.
+    from qdrant_client import QdrantClient
+
     url = os.getenv("QDRANT_URL", "http://localhost:6333")
     try:
         client = QdrantClient(url=url, timeout=2)
@@ -46,6 +44,8 @@ def load_documents() -> list[dict]:
 
 
 def chunk_documents(docs: list[dict]) -> list[dict]:
+    from langchain_text_splitters import RecursiveCharacterTextSplitter
+
     splitter = RecursiveCharacterTextSplitter(chunk_size=500, chunk_overlap=80)
     chunks = []
     for doc in docs:
@@ -55,6 +55,9 @@ def chunk_documents(docs: list[dict]) -> list[dict]:
 
 
 def main():
+    from qdrant_client.models import Distance, PointStruct, VectorParams
+    from sentence_transformers import SentenceTransformer
+
     client = get_qdrant_client()
     model = SentenceTransformer(EMBEDDING_MODEL)
 

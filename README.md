@@ -137,6 +137,17 @@ uvicorn src.api.main:app --reload
 streamlit run streamlit_app/app.py
 ```
 
+## Tests
+
+```bash
+pytest -q
+```
+
+La suite couvre actuellement le feature engineering, la recherche BM25, la
+fusion RRF, le formatage des sources RAG et le calcul des métriques de
+retrieval. Elle reste volontairement ciblée et devra être élargie sur l'API,
+l'agent LangGraph et les cas d'erreur.
+
 ## Résultats (dataset synthétique — méthodologie reproduisant celle utilisée en stage)
 
 | Métrique | Logistic Regression | Random Forest | XGBoost (retenu) |
@@ -146,16 +157,30 @@ streamlit run streamlit_app/app.py
 | Lift @ 1er décile | 3.71 | 3.96 | 3.87 |
 | Score robuste pénalisé | 0.560 | 0.580 | **0.668** |
 
-Le modèle XGBoost est retenu par le score robuste pénalisé (meilleure AUC de validation croisée), malgré un écart train/test plus élevé que la régression logistique — un compromis performance/généralisation typique de ce genre de sélection de modèle.
+Le modèle XGBoost est retenu car il obtient le meilleur score robuste pénalisé
+sur validation croisée. Ce choix doit toutefois être lu comme un compromis de
+prototype, pas comme une preuve que XGBoost est intrinsèquement supérieur sur ce
+cas d'usage : son AUC test est légèrement inférieure à celle de Random Forest et
+son gap train/test AUC (0.150) est nettement plus élevé. Avant un usage plus
+sérieux, il faudrait donc confirmer ce choix par une validation sur d'autres
+splits, une calibration des probabilités, une matrice de coûts faux positifs /
+faux négatifs et une analyse d'explicabilité locale (SHAP ou permutation
+importance).
 
 | Métrique RAG (LLM-as-judge) | Valeur |
 |---|---|
 | Faithfulness moyenne | à recalculer avec `python -m src.eval.rag_eval` après configuration de la clé LLM |
 | Answer relevancy moyenne | à recalculer avec `python -m src.eval.rag_eval` après configuration de la clé LLM |
+| Precision@K / Recall@K / NDCG@K | calculées par `src.eval.rag_eval` à partir des `expected_sources` de `docs/eval_dataset.jsonl` |
 
 L'évaluation RAG est implémentée dans `src/eval/rag_eval.py` avec deux jugements structurés :
 faithfulness et answer relevancy. RAGAS a été écarté pour éviter un conflit de dépendances
 avec l'écosystème LangChain/LangGraph utilisé par l'agent.
+Les métriques de retrieval pures sont maintenant calculables automatiquement
+grâce aux sources attendues annotées dans `docs/eval_dataset.jsonl`. Les
+résultats détaillés sont écrits dans `reports/rag_eval_results.json` après
+exécution. Le jeu actuel reste volontairement court : il sert surtout de smoke
+test fonctionnel et devra être élargi pour une évaluation robuste.
 
 ## Avertissement
 
