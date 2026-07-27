@@ -5,9 +5,8 @@ Regression, Random Forest, XGBoost) avec tracking MLflow.
 Reproduit la méthodologie utilisée sur un vrai projet de détection de
 fraude en assurance santé (stage), appliquée ici à un dataset SYNTHÉTIQUE :
 - sélection de modèle par score robuste pénalisé (AUC de validation croisée
-  pénalisé par l'écart train/CV et la variance inter-folds — évite de
-  sélectionner un modèle qui overfit juste parce qu'il a l'AUC train la
-  plus haute)
+  pénalisée par l'amplitude entre folds et la variance inter-folds — évite
+  de sélectionner un modèle instable sur la validation croisée)
 - métriques complètes sur train ET test : AUC, F1, precision, recall,
   accuracy, taux de faux positifs/négatifs, Brier score, log loss
 - lift par décile complet (1er au 10e décile), pas seulement lift@10%,

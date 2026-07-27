@@ -83,9 +83,9 @@ def test_format_context_keeps_sources_visible():
     assert "Verifier le seuil de prix." in context
 
 
-def test_retrieval_metrics_scores_expected_source_at_top():
+def test_retrieval_metrics_scores_unique_expected_source_at_top():
     metrics = retrieval_metrics(
-        retrieved_sources=["prix.md", "jour.md", "dpec.md"],
+        retrieved_sources=["prix.md", "prix.md", "jour.md", "dpec.md"],
         expected_sources=["prix.md"],
         k=3,
     )
@@ -93,3 +93,15 @@ def test_retrieval_metrics_scores_expected_source_at_top():
     assert metrics["precision_at_3"] == 0.3333
     assert metrics["recall_at_3"] == 1.0
     assert metrics["ndcg_at_3"] == 1.0
+
+
+def test_retrieval_metrics_does_not_reward_duplicate_sources():
+    metrics = retrieval_metrics(
+        retrieved_sources=["prix.md", "prix.md", "prix.md"],
+        expected_sources=["prix.md", "dpec.md"],
+        k=3,
+    )
+
+    assert metrics["precision_at_3"] == 0.3333
+    assert metrics["recall_at_3"] == 0.5
+    assert metrics["ndcg_at_3"] == 0.6131

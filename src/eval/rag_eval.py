@@ -16,9 +16,11 @@ Métriques calculées, par question du jeu d'évaluation :
 - faithfulness : la réponse générée est-elle fondée sur le contexte
   récupéré, sans invention de règle ou de chiffre absent du contexte ?
 - answer_relevancy : la réponse répond-elle réellement à la question posée ?
+- answer_correctness : la réponse correspond-elle à la réponse attendue ?
+- Precision@K, Recall@K, NDCG@K : les sources attendues sont-elles retrouvées ?
 
 Nécessite un jeu de questions annotées (docs/eval_dataset.jsonl), au
-format : {"question": ..., "ground_truth": ...}
+format : {"question": ..., "ground_truth": ..., "expected_sources": [...]}
 """
 
 import json
@@ -50,6 +52,11 @@ class RelevancyJudgment(BaseModel):
     reasoning: str = Field(description="Justification courte du score")
 
 
+class CorrectnessJudgment(BaseModel):
+    score: float = Field(description="Score de 0 (incorrect) à 1 (équivalent à la réponse attendue)")
+    reasoning: str = Field(description="Justification courte du score")
+
+
 def _build_judge_llm():
     from langchain_anthropic import ChatAnthropic
 
@@ -57,7 +64,8 @@ def _build_judge_llm():
 
 
 def retrieval_metrics(retrieved_sources: list[str], expected_sources: list[str], k: int) -> dict:
-    top_sources = retrieved_sources[:k]
+    unique_sources = list(dict.fromkeys(retrieved_sources))
+    top_sources = unique_sources[:k]
     expected = set(expected_sources)
     if not expected:
         return {f"precision_at_{k}": None, f"recall_at_{k}": None, f"ndcg_at_{k}": None}
@@ -95,6 +103,19 @@ def judge_relevancy(question: str, answer: str) -> RelevancyJudgment:
         "ci-dessous répond réellement à la QUESTION posée (pertinence), "
         "indépendamment de son exactitude factuelle.\n\n"
         f"QUESTION:\n{question}\n\nRÉPONSE:\n{answer}"
+    )
+    return llm.invoke(prompt)
+
+
+def judge_correctness(question: str, ground_truth: str, answer: str) -> CorrectnessJudgment:
+    llm = _build_judge_llm().with_structured_output(CorrectnessJudgment)
+    prompt = (
+        "Tu es un évaluateur strict de systèmes RAG. Compare la RÉPONSE "
+        "à la RÉPONSE ATTENDUE pour la QUESTION posée. Donne un score de "
+        "1 si la réponse est sémantiquement équivalente, même formulée "
+        "différemment ; donne un score bas si elle omet un élément important "
+        "ou affirme quelque chose de contradictoire.\n\n"
+        f"QUESTION:\n{question}\n\nRÉPONSE ATTENDUE:\n{ground_truth}\n\nRÉPONSE:\n{answer}"
     )
     return llm.invoke(prompt)
 
@@ -138,6 +159,7 @@ def run_evaluation() -> list[dict]:
         answer = generate_answer(question, context)
         faithfulness = judge_faithfulness(question, context, answer)
         relevancy = judge_relevancy(question, answer)
+        correctness = judge_correctness(question, ex["ground_truth"], answer)
 
         results.append({
             "question": question,
@@ -145,11 +167,16 @@ def run_evaluation() -> list[dict]:
             "faithfulness_score": faithfulness.score,
             "unsupported_claims": faithfulness.unsupported_claims,
             "relevancy_score": relevancy.score,
+            "correctness_score": correctness.score,
+            "correctness_reasoning": correctness.reasoning,
             **source_metrics,
         })
 
         print(f"\n[{question[:60]}...]")
-        print(f"  faithfulness={faithfulness.score:.2f} | relevancy={relevancy.score:.2f}")
+        print(
+            f"  faithfulness={faithfulness.score:.2f} | "
+            f"relevancy={relevancy.score:.2f} | correctness={correctness.score:.2f}"
+        )
         print(
             f"  precision@{retriever.top_k}={source_metrics[f'precision_at_{retriever.top_k}']} | "
             f"recall@{retriever.top_k}={source_metrics[f'recall_at_{retriever.top_k}']} | "
@@ -160,9 +187,11 @@ def run_evaluation() -> list[dict]:
 
     avg_faithfulness = sum(r["faithfulness_score"] for r in results) / len(results)
     avg_relevancy = sum(r["relevancy_score"] for r in results) / len(results)
+    avg_correctness = sum(r["correctness_score"] for r in results) / len(results)
     print(f"\n=== Moyennes sur {len(results)} questions ===")
     print(f"Faithfulness moyenne: {avg_faithfulness:.3f}")
     print(f"Relevancy moyenne: {avg_relevancy:.3f}")
+    print(f"Correctness moyenne: {avg_correctness:.3f}")
 
     EVAL_RESULTS_PATH.parent.mkdir(parents=True, exist_ok=True)
     with open(EVAL_RESULTS_PATH, "w", encoding="utf-8") as f:

@@ -122,8 +122,9 @@ le meilleur modele en conditions reelles.
 
 ## Bloc 6 - Evaluation et observabilite
 
-**Evaluation actuelle** : LLM-as-judge maison avec faithfulness et answer
-relevancy.
+**Evaluation actuelle** : LLM-as-judge maison avec faithfulness, answer
+relevancy et answer correctness, complété par Precision@K, Recall@K et NDCG@K
+sur les sources attendues.
 
 **Limites connues** :
 - un LLM juge peut lui-meme se tromper ;

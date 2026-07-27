@@ -105,7 +105,7 @@ fraudscope-ai/
 - [x] **Phase 3** — Agent LangGraph avec function calling réel (le LLM décide lui-même des tools à appeler, via une boucle agent ↔ tools)
 - [x] **Phase 4** — Intégration Langfuse (tracing, coûts, latence)
 - [x] **Phase 5** — UI Streamlit + export PDF du rapport
-- [x] **Phase 6** — Évaluation RAG (LLM-as-judge maison, cf. note ci-dessous) + résultats chiffrés
+- [x] **Phase 6** — Pipeline d'évaluation RAG implémenté (LLM-as-judge maison + métriques de retrieval, cf. note ci-dessous)
 
 ## Démarrage rapide
 
@@ -171,16 +171,19 @@ importance).
 |---|---|
 | Faithfulness moyenne | à recalculer avec `python -m src.eval.rag_eval` après configuration de la clé LLM |
 | Answer relevancy moyenne | à recalculer avec `python -m src.eval.rag_eval` après configuration de la clé LLM |
+| Answer correctness moyenne | à recalculer avec `python -m src.eval.rag_eval` après configuration de la clé LLM |
 | Precision@K / Recall@K / NDCG@K | calculées par `src.eval.rag_eval` à partir des `expected_sources` de `docs/eval_dataset.jsonl` |
 
-L'évaluation RAG est implémentée dans `src/eval/rag_eval.py` avec deux jugements structurés :
-faithfulness et answer relevancy. RAGAS a été écarté pour éviter un conflit de dépendances
+L'évaluation RAG est implémentée dans `src/eval/rag_eval.py` avec trois jugements structurés :
+faithfulness, answer relevancy et answer correctness. RAGAS a été écarté pour éviter un conflit de dépendances
 avec l'écosystème LangChain/LangGraph utilisé par l'agent.
 Les métriques de retrieval pures sont maintenant calculables automatiquement
 grâce aux sources attendues annotées dans `docs/eval_dataset.jsonl`. Les
 résultats détaillés sont écrits dans `reports/rag_eval_results.json` après
-exécution. Le jeu actuel reste volontairement court : il sert surtout de smoke
-test fonctionnel et devra être élargi pour une évaluation robuste.
+exécution, mais aucun résultat chiffré n'est publié tant que l'évaluation LLM
+n'a pas été lancée dans un environnement configuré. Le jeu actuel reste
+volontairement court : il sert surtout de smoke test fonctionnel et devra être
+élargi pour une évaluation robuste.
 
 ## Avertissement
 
