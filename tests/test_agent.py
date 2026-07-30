@@ -40,6 +40,12 @@ def test_reciprocal_rank_fusion_prioritizes_repeated_chunks():
     assert len(results) == 2
 
 
+def test_tokenize_normalizes_case_and_french_accents():
+    tokens = tokenize("VÉRIFICATION élevée à l'hôpital")
+
+    assert tokens == ["verification", "elevee", "a", "l", "hopital"]
+
+
 def test_bm25_search_returns_lexical_match():
     retriever = HybridRetriever.__new__(HybridRetriever)
     retriever.top_k = 2
@@ -53,6 +59,21 @@ def test_bm25_search_returns_lexical_match():
 
     assert results
     assert results[0].source == "prix.md"
+
+
+def test_bm25_search_matches_query_without_accents():
+    retriever = HybridRetriever.__new__(HybridRetriever)
+    retriever.top_k = 2
+    retriever.bm25_chunks = [
+        {"source": "controle.md", "text": "Vérification d'un montant élevé."},
+        {"source": "jour.md", "text": "Contrôle des demandes du dimanche."},
+    ]
+    retriever.bm25 = BM25Okapi([tokenize(chunk["text"]) for chunk in retriever.bm25_chunks])
+
+    results = retriever.bm25_search("verification montant eleve")
+
+    assert results
+    assert results[0].source == "controle.md"
 
 
 def test_bm25_search_ignores_zero_score_results():

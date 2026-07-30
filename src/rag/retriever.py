@@ -6,6 +6,7 @@ retrieval dense peut manquer des correspondances exactes de termes.
 
 import os
 import re
+import unicodedata
 from dataclasses import dataclass
 from pathlib import Path
 
@@ -38,8 +39,10 @@ class RetrievedChunk:
 
 
 def tokenize(text: str) -> list[str]:
-    """Tokenisation simple et robuste pour BM25 sur corpus français court."""
-    return re.findall(r"\w+", text.lower(), flags=re.UNICODE)
+    """Tokenise le texte pour BM25 sans distinguer les accents ni la casse."""
+    normalized = unicodedata.normalize("NFKD", text.casefold())
+    normalized = "".join(char for char in normalized if not unicodedata.combining(char))
+    return re.findall(r"\w+", normalized, flags=re.UNICODE)
 
 
 class HybridRetriever:
