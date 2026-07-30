@@ -14,6 +14,22 @@ Les pipelines ML de scoring de fraude produisent un score, pas une explication a
 - produire un rapport de synthèse structuré, prêt à être relu par un enquêteur
 - être évalué et monitoré en continu (Langfuse, évaluation LLM-as-judge maison) plutôt que déployé "à l'aveugle"
 
+## Aperçu de la démo offline
+
+Le parcours local produit un indicateur explicable, expose les signaux détectés
+et cite les documents réglementaires retrouvés par BM25.
+
+![Indicateur de risque et signaux détectés](docs/screenshots/offline-risk-report.png)
+
+![Sources réglementaires et conclusion](docs/screenshots/offline-sources-report.png)
+
+<details>
+<summary>Voir le formulaire de saisie Streamlit</summary>
+
+![Formulaire Streamlit en mode offline](docs/screenshots/offline-form.png)
+
+</details>
+
 ## Architecture
 
 Voir aussi la fiche courte [Project Card](docs/project_card.md), pensée pour présenter rapidement le projet dans un portfolio ou en entretien.
