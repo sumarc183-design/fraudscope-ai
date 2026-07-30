@@ -14,6 +14,8 @@ Les pipelines ML de scoring de fraude produisent un score, pas une explication a
 
 ## Architecture
 
+Voir aussi la fiche courte [Project Card](docs/project_card.md), pensée pour présenter rapidement le projet dans un portfolio ou en entretien.
+
 ```
 ┌─────────────────────────────────────────────────────────────────┐
 │                         Streamlit UI                             │
@@ -143,10 +145,17 @@ streamlit run streamlit_app/app.py
 pytest -q
 ```
 
-La suite couvre actuellement le feature engineering, la recherche BM25, la
-fusion RRF, le formatage des sources RAG et le calcul des métriques de
-retrieval. Elle reste volontairement ciblée et devra être élargie sur l'API,
-l'agent LangGraph et les cas d'erreur.
+La suite couvre actuellement :
+- le feature engineering du scoring fraude ;
+- la recherche BM25, la fusion RRF et le formatage des sources RAG ;
+- le calcul des métriques de retrieval ;
+- le contrat FastAPI (`/health` et `/investigate`, avec agent mocké pour éviter les appels LLM en CI) ;
+- la génération du rapport PDF et la normalisation des caractères Unicode.
+
+Elle reste volontairement légère afin de tourner sans clé LLM, sans Qdrant et
+sans Langfuse dans GitHub Actions. Les prochains tests à ajouter porteraient
+sur l'agent LangGraph complet dans un environnement configuré, puis sur des cas
+d'erreur API plus réalistes.
 
 ## Résultats (dataset synthétique — méthodologie reproduisant celle utilisée en stage)
 
