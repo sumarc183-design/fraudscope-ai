@@ -148,11 +148,12 @@ Le corpus documentaire se trouve dans `docs/reglementation`. Il contient des gui
 - les seuils de prix optique ;
 - la coherence entre DPEC et RC ;
 - les reclamations groupees par prestataire ;
-- les reclamations hors jours ouvres et la coherence administrative.
+- les reclamations hors jours ouvres et la coherence administrative ;
+- deux domaines distracteurs hors perimetre optique : soins dentaires et hospitalisation.
 
 Le module d'ingestion decoupe ces documents en chunks, calcule des embeddings multilingues avec `sentence-transformers/paraphrase-multilingual-MiniLM-L12-v2`, puis les stocke dans Qdrant. Si le serveur Qdrant local n'est pas disponible, le projet prevoit un mode fichier local.
 
-Le retrieval est annonce comme hybride dans l'intention d'architecture, avec une base dense deja operationnelle. Le code indique que la fusion BM25/dense par Reciprocal Rank Fusion reste un axe d'amelioration. Cette transparence est importante : elle distingue ce qui est implemente de ce qui est prevu.
+Le retrieval hybride est operationnel dans `HybridRetriever` : les resultats de la recherche dense Qdrant et de la recherche lexicale BM25 sont combines par `reciprocal_rank_fusion`. Le mode `--lexical-only` permet en complement d'evaluer BM25 hors ligne dans la CI, sans cle LLM, sans serveur Qdrant et sans modele d'embeddings. Le corpus compte desormais six documents, dont deux documents distracteurs hors perimetre optique pour verifier que le retrieval classe les sources pertinentes avant les contenus voisins mais non applicables.
 
 # Agent GenAI
 
@@ -218,7 +219,7 @@ Le projet mentionne que RAGAS a ete ecarte pour eviter des conflits de dependanc
 Le projet reste un prototype portfolio. Ses principales limites sont :
 
 - donnees synthetiques, donc performances non transposables directement a un environnement reel ;
-- retrieval principalement dense, avec fusion BM25 encore a finaliser ;
+- corpus reglementaire encore modeste, limite a six documents ;
 - pas de boucle human-in-the-loop pour corriger ou valider les rapports ;
 - explicabilite locale du modele encore limitee dans l'outil `score_claim` ;
 - evaluation RAG dependante du LLM juge ;
@@ -229,7 +230,7 @@ Le projet reste un prototype portfolio. Ses principales limites sont :
 Les ameliorations prioritaires seraient :
 
 - ajouter une vraie explicabilite locale des predictions, par exemple SHAP ;
-- finaliser le retrieval hybride dense plus BM25 avec RRF ;
+- continuer a elargir le corpus et le jeu d'evaluation annote ;
 - ajouter une file de validation humaine des rapports ;
 - enrichir les tests sur l'agent, le retrieval et l'API ;
 - produire un tableau de bord de monitoring des scores, couts, latences et erreurs ;
