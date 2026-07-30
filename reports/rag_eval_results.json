@@ -7,9 +7,9 @@
     "retrieved_sources": [
       "02_coherence_dpec_rc.md",
       "01_seuils_prix.md",
+      "06_hospitalisation_duree_sejour.md",
       "05_seuils_prix_dentaire.md",
-      "03_reclamations_groupees.md",
-      "06_hospitalisation_duree_sejour.md"
+      "03_reclamations_groupees.md"
     ],
     "evaluation_mode": "retrieval_only_lexical",
     "precision_at_5": 0.2,
@@ -25,8 +25,8 @@
       "02_coherence_dpec_rc.md",
       "04_jour_reclamation_coherence.md",
       "03_reclamations_groupees.md",
-      "01_seuils_prix.md",
-      "05_seuils_prix_dentaire.md"
+      "05_seuils_prix_dentaire.md",
+      "01_seuils_prix.md"
     ],
     "evaluation_mode": "retrieval_only_lexical",
     "precision_at_5": 0.2,
@@ -57,10 +57,10 @@
     ],
     "retrieved_sources": [
       "04_jour_reclamation_coherence.md",
-      "01_seuils_prix.md",
       "02_coherence_dpec_rc.md",
-      "03_reclamations_groupees.md",
-      "06_hospitalisation_duree_sejour.md"
+      "06_hospitalisation_duree_sejour.md",
+      "01_seuils_prix.md",
+      "03_reclamations_groupees.md"
     ],
     "evaluation_mode": "retrieval_only_lexical",
     "precision_at_5": 0.2,
@@ -75,9 +75,9 @@
     "retrieved_sources": [
       "04_jour_reclamation_coherence.md",
       "01_seuils_prix.md",
-      "02_coherence_dpec_rc.md",
       "03_reclamations_groupees.md",
-      "06_hospitalisation_duree_sejour.md"
+      "06_hospitalisation_duree_sejour.md",
+      "02_coherence_dpec_rc.md"
     ],
     "evaluation_mode": "retrieval_only_lexical",
     "precision_at_5": 0.2,
@@ -93,8 +93,8 @@
       "05_seuils_prix_dentaire.md",
       "02_coherence_dpec_rc.md",
       "01_seuils_prix.md",
-      "03_reclamations_groupees.md",
-      "06_hospitalisation_duree_sejour.md"
+      "06_hospitalisation_duree_sejour.md",
+      "03_reclamations_groupees.md"
     ],
     "evaluation_mode": "retrieval_only_lexical",
     "precision_at_5": 0.2,
@@ -108,9 +108,9 @@
     ],
     "retrieved_sources": [
       "05_seuils_prix_dentaire.md",
-      "06_hospitalisation_duree_sejour.md",
       "01_seuils_prix.md",
       "03_reclamations_groupees.md",
+      "06_hospitalisation_duree_sejour.md",
       "04_jour_reclamation_coherence.md"
     ],
     "evaluation_mode": "retrieval_only_lexical",
@@ -126,9 +126,9 @@
     "retrieved_sources": [
       "05_seuils_prix_dentaire.md",
       "01_seuils_prix.md",
-      "06_hospitalisation_duree_sejour.md",
       "04_jour_reclamation_coherence.md",
-      "03_reclamations_groupees.md"
+      "03_reclamations_groupees.md",
+      "02_coherence_dpec_rc.md"
     ],
     "evaluation_mode": "retrieval_only_lexical",
     "precision_at_5": 0.2,
