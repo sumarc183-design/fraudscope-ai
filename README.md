@@ -1,5 +1,7 @@
 # FraudScope AI
 
+[![Tests](https://github.com/sumarc183-design/fraudscope-ai/actions/workflows/tests.yml/badge.svg)](https://github.com/sumarc183-design/fraudscope-ai/actions/workflows/tests.yml)
+
 Assistant d'investigation de fraude assurance santé augmenté par LLM — combine un pipeline ML classique (XGBoost/Random Forest) avec un agent GenAI (RAG + function calling) pour aider un enquêteur à instruire un dossier suspect, expliquer un score de fraude et citer les règles réglementaires pertinentes.
 
 Projet portfolio construit en lien avec une expérience réelle de détection de fraude optique (lunettes/lentilles) en assurance santé.
@@ -183,13 +185,23 @@ importance).
 | Answer correctness moyenne | à recalculer avec `python -m src.eval.rag_eval` après configuration de la clé LLM |
 | Precision@K / Recall@K / NDCG@K | calculées par `src.eval.rag_eval` à partir des `expected_sources` de `docs/eval_dataset.jsonl` |
 
-Résultats offline publiés (`--retrieval-only --lexical-only`, BM25 sans clé LLM) :
+Résultats offline publiés (`--retrieval-only --lexical-only`, BM25 sans clé LLM), sur un corpus de
+6 documents réglementaires (4 documents métier optique + 2 documents distracteurs hors périmètre —
+dentaire et hospitalisation — ajoutés pour vérifier que le retrieval écarte bien les documents non
+pertinents plutôt que de toujours renvoyer tout le corpus) et 11 questions annotées :
 
 | Métrique retrieval-only | Valeur |
 |---|---:|
 | Precision@5 moyenne | 0.200 |
 | Recall@5 moyenne | 1.000 |
-| NDCG@5 moyen | 1.000 |
+| NDCG@5 moyen | 0.966 |
+
+Le score Precision@5 reste mécaniquement bas car chaque question n'a qu'un seul document
+pertinent attendu sur 5 emplacements retournés ; Recall@5 = 1.000 montre que ce document est
+systématiquement retrouvé, et NDCG@5 = 0.966 confirme qu'il est presque toujours classé en tête.
+Avec `--top-k 3` (moins d'emplacements que de documents), Precision@3 monte logiquement à 0.333
+tout en gardant Recall@3 = 1.000 : le retrieval continue de trouver le bon document même sous un
+budget plus contraint.
 
 Sans clé LLM, il est possible de lancer uniquement l'évaluation du retrieval :
 

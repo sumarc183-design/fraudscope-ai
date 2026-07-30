@@ -5,15 +5,16 @@
       "01_seuils_prix.md"
     ],
     "retrieved_sources": [
-      "01_seuils_prix.md",
       "02_coherence_dpec_rc.md",
+      "01_seuils_prix.md",
+      "05_seuils_prix_dentaire.md",
       "03_reclamations_groupees.md",
-      "04_jour_reclamation_coherence.md"
+      "06_hospitalisation_duree_sejour.md"
     ],
+    "evaluation_mode": "retrieval_only_lexical",
     "precision_at_5": 0.2,
     "recall_at_5": 1.0,
-    "ndcg_at_5": 1.0,
-    "evaluation_mode": "retrieval_only_lexical"
+    "ndcg_at_5": 0.6309
   },
   {
     "question": "Quel écart entre DPEC et RC justifie une demande de justificatif ?",
@@ -24,12 +25,13 @@
       "02_coherence_dpec_rc.md",
       "04_jour_reclamation_coherence.md",
       "03_reclamations_groupees.md",
-      "01_seuils_prix.md"
+      "01_seuils_prix.md",
+      "05_seuils_prix_dentaire.md"
     ],
+    "evaluation_mode": "retrieval_only_lexical",
     "precision_at_5": 0.2,
     "recall_at_5": 1.0,
-    "ndcg_at_5": 1.0,
-    "evaluation_mode": "retrieval_only_lexical"
+    "ndcg_at_5": 1.0
   },
   {
     "question": "Combien de réclamations d'un même prestataire sur 30 jours sont considérées comme suspectes ?",
@@ -38,14 +40,15 @@
     ],
     "retrieved_sources": [
       "03_reclamations_groupees.md",
-      "01_seuils_prix.md",
       "04_jour_reclamation_coherence.md",
-      "02_coherence_dpec_rc.md"
+      "01_seuils_prix.md",
+      "06_hospitalisation_duree_sejour.md",
+      "05_seuils_prix_dentaire.md"
     ],
+    "evaluation_mode": "retrieval_only_lexical",
     "precision_at_5": 0.2,
     "recall_at_5": 1.0,
-    "ndcg_at_5": 1.0,
-    "evaluation_mode": "retrieval_only_lexical"
+    "ndcg_at_5": 1.0
   },
   {
     "question": "Une réclamation faite un dimanche est-elle automatiquement considérée comme frauduleuse ?",
@@ -56,12 +59,13 @@
       "04_jour_reclamation_coherence.md",
       "01_seuils_prix.md",
       "02_coherence_dpec_rc.md",
-      "03_reclamations_groupees.md"
+      "03_reclamations_groupees.md",
+      "06_hospitalisation_duree_sejour.md"
     ],
+    "evaluation_mode": "retrieval_only_lexical",
     "precision_at_5": 0.2,
     "recall_at_5": 1.0,
-    "ndcg_at_5": 1.0,
-    "evaluation_mode": "retrieval_only_lexical"
+    "ndcg_at_5": 1.0
   },
   {
     "question": "Que faire si le numéro de téléphone du bénéficiaire est invalide ?",
@@ -72,11 +76,114 @@
       "04_jour_reclamation_coherence.md",
       "01_seuils_prix.md",
       "02_coherence_dpec_rc.md",
-      "03_reclamations_groupees.md"
+      "03_reclamations_groupees.md",
+      "06_hospitalisation_duree_sejour.md"
     ],
+    "evaluation_mode": "retrieval_only_lexical",
     "precision_at_5": 0.2,
     "recall_at_5": 1.0,
-    "ndcg_at_5": 1.0,
-    "evaluation_mode": "retrieval_only_lexical"
+    "ndcg_at_5": 1.0
+  },
+  {
+    "question": "Quel est le seuil de prix qui déclenche une vérification manuelle sur une couronne céramique ?",
+    "expected_sources": [
+      "05_seuils_prix_dentaire.md"
+    ],
+    "retrieved_sources": [
+      "05_seuils_prix_dentaire.md",
+      "02_coherence_dpec_rc.md",
+      "01_seuils_prix.md",
+      "03_reclamations_groupees.md",
+      "06_hospitalisation_duree_sejour.md"
+    ],
+    "evaluation_mode": "retrieval_only_lexical",
+    "precision_at_5": 0.2,
+    "recall_at_5": 1.0,
+    "ndcg_at_5": 1.0
+  },
+  {
+    "question": "Combien d'implants dentaires posés lors d'une même séance déclenchent un signalement ?",
+    "expected_sources": [
+      "05_seuils_prix_dentaire.md"
+    ],
+    "retrieved_sources": [
+      "05_seuils_prix_dentaire.md",
+      "06_hospitalisation_duree_sejour.md",
+      "01_seuils_prix.md",
+      "03_reclamations_groupees.md",
+      "04_jour_reclamation_coherence.md"
+    ],
+    "evaluation_mode": "retrieval_only_lexical",
+    "precision_at_5": 0.2,
+    "recall_at_5": 1.0,
+    "ndcg_at_5": 1.0
+  },
+  {
+    "question": "Quel écart entre un devis dentaire et la facture finale doit être signalé ?",
+    "expected_sources": [
+      "05_seuils_prix_dentaire.md"
+    ],
+    "retrieved_sources": [
+      "05_seuils_prix_dentaire.md",
+      "01_seuils_prix.md",
+      "06_hospitalisation_duree_sejour.md",
+      "04_jour_reclamation_coherence.md",
+      "03_reclamations_groupees.md"
+    ],
+    "evaluation_mode": "retrieval_only_lexical",
+    "precision_at_5": 0.2,
+    "recall_at_5": 1.0,
+    "ndcg_at_5": 1.0
+  },
+  {
+    "question": "Quand une durée de séjour hospitalier doit-elle être vérifiée ?",
+    "expected_sources": [
+      "06_hospitalisation_duree_sejour.md"
+    ],
+    "retrieved_sources": [
+      "06_hospitalisation_duree_sejour.md",
+      "01_seuils_prix.md",
+      "04_jour_reclamation_coherence.md",
+      "05_seuils_prix_dentaire.md",
+      "03_reclamations_groupees.md"
+    ],
+    "evaluation_mode": "retrieval_only_lexical",
+    "precision_at_5": 0.2,
+    "recall_at_5": 1.0,
+    "ndcg_at_5": 1.0
+  },
+  {
+    "question": "Dans quel cas la facturation d'une chambre particulière doit-elle être signalée ?",
+    "expected_sources": [
+      "06_hospitalisation_duree_sejour.md"
+    ],
+    "retrieved_sources": [
+      "06_hospitalisation_duree_sejour.md",
+      "01_seuils_prix.md",
+      "04_jour_reclamation_coherence.md",
+      "03_reclamations_groupees.md",
+      "05_seuils_prix_dentaire.md"
+    ],
+    "evaluation_mode": "retrieval_only_lexical",
+    "precision_at_5": 0.2,
+    "recall_at_5": 1.0,
+    "ndcg_at_5": 1.0
+  },
+  {
+    "question": "Quel prestataire de soins optiques dépassant combien de réclamations sur 30 jours doit être vérifié pour risque de fraude en réseau ?",
+    "expected_sources": [
+      "03_reclamations_groupees.md"
+    ],
+    "retrieved_sources": [
+      "03_reclamations_groupees.md",
+      "01_seuils_prix.md",
+      "04_jour_reclamation_coherence.md",
+      "06_hospitalisation_duree_sejour.md",
+      "02_coherence_dpec_rc.md"
+    ],
+    "evaluation_mode": "retrieval_only_lexical",
+    "precision_at_5": 0.2,
+    "recall_at_5": 1.0,
+    "ndcg_at_5": 1.0
   }
 ]
