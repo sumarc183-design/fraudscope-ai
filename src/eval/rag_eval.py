@@ -30,11 +30,9 @@ from pathlib import Path
 
 import numpy as np
 from dotenv import load_dotenv
-from rank_bm25 import BM25Okapi
 from pydantic import BaseModel, Field
 
-from src.rag.ingest import load_documents
-from src.rag.retriever import HybridRetriever, RetrievedChunk, tokenize
+from src.rag.retriever import HybridRetriever, LexicalRetriever
 
 load_dotenv()
 
@@ -144,41 +142,6 @@ def load_eval_dataset() -> list[dict]:
         )
     with open(EVAL_DATASET_PATH, encoding="utf-8") as f:
         return [json.loads(line) for line in f if line.strip()]
-
-
-class LexicalRetriever:
-    """BM25-only retriever for offline evaluation without LLM/Qdrant/embeddings."""
-
-    def __init__(self, top_k: int = 5):
-        self.top_k = top_k
-        self.bm25_chunks = load_documents()
-        tokenized_corpus = [tokenize(chunk["text"]) for chunk in self.bm25_chunks]
-        self.bm25 = BM25Okapi(tokenized_corpus) if tokenized_corpus else None
-
-    def retrieve(self, query: str) -> list[RetrievedChunk]:
-        if self.bm25 is None:
-            return []
-
-        query_tokens = tokenize(query)
-        scores = self.bm25.get_scores(query_tokens)
-        query_token_set = set(query_tokens)
-        lexical_scores = []
-        for idx, chunk in enumerate(self.bm25_chunks):
-            overlap = len(query_token_set.intersection(tokenize(chunk["text"])))
-            lexical_scores.append(float(scores[idx]) + overlap)
-
-        ranked_indices = sorted(range(len(lexical_scores)), key=lambda i: lexical_scores[i], reverse=True)
-        chunks = []
-        for idx in ranked_indices[: self.top_k]:
-            score = lexical_scores[idx]
-            if score <= 0:
-                continue
-            chunk = self.bm25_chunks[idx]
-            chunks.append(RetrievedChunk(text=chunk["text"], source=chunk["source"], score=score))
-        return chunks
-
-    def format_context(self, chunks: list[RetrievedChunk]) -> str:
-        return "\n\n".join(f"[Source: {c.source}]\n{c.text}" for c in chunks)
 
 
 def build_retriever(lexical_only: bool = False, top_k: int = 5):

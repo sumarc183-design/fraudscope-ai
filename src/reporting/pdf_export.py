@@ -12,6 +12,7 @@ import re
 from datetime import datetime
 
 from fpdf import FPDF
+from fpdf.enums import XPos, YPos
 
 # Les polices standard de fpdf2 (Helvetica, non-Unicode) n'acceptent que le
 # latin-1. Les caractères français accentués (é, è, à...) sont couverts,
@@ -42,10 +43,24 @@ def _sanitize_for_pdf(text: str) -> str:
 class InvestigationReportPDF(FPDF):
     def header(self):
         self.set_font("Helvetica", "B", 14)
-        self.cell(0, 10, _sanitize_for_pdf("FraudScope AI — Rapport d'investigation"), ln=True, align="C")
+        self.cell(
+            0,
+            10,
+            _sanitize_for_pdf("FraudScope AI — Rapport d'investigation"),
+            new_x=XPos.LMARGIN,
+            new_y=YPos.NEXT,
+            align="C",
+        )
         self.set_font("Helvetica", "", 8)
         self.set_text_color(120, 120, 120)
-        self.cell(0, 6, _sanitize_for_pdf(f"Généré le {datetime.now().strftime('%d/%m/%Y à %H:%M')}"), ln=True, align="C")
+        self.cell(
+            0,
+            6,
+            _sanitize_for_pdf(f"Généré le {datetime.now().strftime('%d/%m/%Y à %H:%M')}"),
+            new_x=XPos.LMARGIN,
+            new_y=YPos.NEXT,
+            align="C",
+        )
         self.set_text_color(0, 0, 0)
         self.ln(4)
 
@@ -65,8 +80,11 @@ def _strip_markdown(text: str) -> list[tuple[str, str]]:
     lines = []
     for raw_line in text.split("\n"):
         line = _sanitize_for_pdf(raw_line.strip())
+        if line.startswith("> "):
+            line = line[2:]
         if line.startswith("### "):
-            lines.append(("h3", line[4:]))
+            clean = re.sub(r"`([^`]+)`", r"\1", line[4:])
+            lines.append(("h3", clean))
         elif line.startswith("## "):
             lines.append(("h2", line[3:]))
         elif line.startswith("# "):
@@ -79,6 +97,7 @@ def _strip_markdown(text: str) -> list[tuple[str, str]]:
             # retire le gras/italique markdown résiduel (**texte**, *texte*)
             clean = re.sub(r"\*\*(.+?)\*\*", r"\1", line)
             clean = re.sub(r"\*(.+?)\*", r"\1", clean)
+            clean = re.sub(r"`([^`]+)`", r"\1", clean)
             lines.append(("text", clean))
     return lines
 
@@ -89,7 +108,13 @@ def generate_report_pdf(claim_id: str, report_text: str) -> bytes:
     pdf.add_page()
 
     pdf.set_font("Helvetica", "B", 11)
-    pdf.cell(0, 8, _sanitize_for_pdf(f"Dossier : {claim_id}"), ln=True)
+    pdf.cell(
+        0,
+        8,
+        _sanitize_for_pdf(f"Dossier : {claim_id}"),
+        new_x=XPos.LMARGIN,
+        new_y=YPos.NEXT,
+    )
     pdf.ln(2)
 
     for kind, content in _strip_markdown(report_text):
@@ -103,6 +128,8 @@ def generate_report_pdf(claim_id: str, report_text: str) -> bytes:
             pdf.ln(1)
             pdf.multi_cell(0, 7, content)
         elif kind == "h3":
+            if pdf.get_y() + 55 > pdf.h - pdf.b_margin:
+                pdf.add_page()
             pdf.set_font("Helvetica", "B", 10)
             pdf.multi_cell(0, 6, content)
         elif kind == "bullet":

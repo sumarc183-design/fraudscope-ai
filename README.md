@@ -110,6 +110,52 @@ fraudscope-ai/
 - [x] **Phase 4** — Intégration Langfuse (tracing, coûts, latence)
 - [x] **Phase 5** — UI Streamlit + export PDF du rapport
 - [x] **Phase 6** — Pipeline d'évaluation RAG implémenté (LLM-as-judge maison + métriques de retrieval, cf. note ci-dessous)
+- [x] **Phase 7** — Mode démo offline sans clé LLM, MLflow, Qdrant ni Langfuse
+
+## Démo offline sans clé LLM
+
+Le mode offline utilise un score heuristique explicable et le retrieval BM25
+sur le corpus local. Il est destiné à la démonstration et indique explicitement
+que son score ne provient pas du modèle MLflow.
+
+```powershell
+$env:FRAUDSCOPE_MODE="offline"
+streamlit run streamlit_app/app.py
+```
+
+Pour tester la même démonstration via l'API :
+
+```powershell
+$env:FRAUDSCOPE_MODE="offline"
+uvicorn src.api.main:app --reload
+```
+
+Puis, dans un second terminal PowerShell :
+
+```powershell
+$body = @{
+    claim_id = "CLAIM-DEMO"
+    claim_summary = "Monture élevée, réclamation un dimanche et prestataire très actif."
+    offline = $true
+    claim_data = @{
+        age = 35
+        frame_price = 320
+        lens_price = 280
+        dpec_declared = 1.8
+        rc_declared = 1.2
+        claim_day_of_week = 6
+        days_since_last_claim = 15
+        provider_claim_count_30d = 6
+        phone_number_valid = 1
+    }
+} | ConvertTo-Json
+
+Invoke-RestMethod -Method Post -Uri http://127.0.0.1:8000/investigate `
+    -ContentType "application/json" -Body $body
+```
+
+Avec `FRAUDSCOPE_MODE=auto` (valeur par défaut), l'application sélectionne
+automatiquement le mode offline si `ANTHROPIC_API_KEY` est absente.
 
 ## Démarrage rapide
 

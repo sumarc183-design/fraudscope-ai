@@ -25,6 +25,7 @@ The project adds a GenAI investigation layer on top of a classical ML scoring pi
 - Reproducible checks: pytest suite and GitHub Actions CI.
 - Documented engineering choices: architecture, limitations and technical decisions are separated in `docs/`.
 - Explicit risk framing: the system supports human investigation and never concludes that fraud is proven.
+- Instant offline demo: the UI and API can generate a deterministic, source-backed report without external services.
 
 ## Current evidence
 
@@ -48,4 +49,3 @@ python -m src.eval.rag_eval --retrieval-only --lexical-only
 - Expand the annotated RAG evaluation dataset.
 - Add stricter Pydantic validation for `claim_data`.
 - Add screenshots of the Streamlit demo to the README.
-- Add an end-to-end demo mode that runs without external LLM services.

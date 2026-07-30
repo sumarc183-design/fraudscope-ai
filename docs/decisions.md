@@ -152,6 +152,19 @@ l'enqueteur, pas prendre une decision accusatoire.
 Cela augmente le risque de sur-affirmation ou de formulation juridiquement
 inappropriee.
 
+### Fournir un mode de demonstration offline
+
+**Decision** : proposer un parcours deterministe combinant un score heuristique
+explicable, BM25 sur le corpus local et un rapport structure, sans LLM, MLflow,
+Qdrant ni Langfuse.
+
+**Pourquoi** : un projet portfolio doit pouvoir etre lance immediatement. Le
+rapport distingue clairement ce score de demonstration du modele entraine et
+conserve une conclusion prudente soumise a verification humaine.
+
+**Alternative ecartee** : simuler une reponse LLM statique. Elle serait plus
+simple, mais ne demontrerait ni le scoring explicable ni le retrieval reel.
+
 ---
 
 ## Bloc 5 - API, UI et reporting

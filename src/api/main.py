@@ -15,6 +15,7 @@ class ClaimRequest(BaseModel):
     claim_id: str
     claim_data: dict
     claim_summary: str
+    offline: bool | None = None
 
 
 class ReportResponse(BaseModel):
@@ -33,5 +34,6 @@ def investigate(request: ClaimRequest):
         claim_id=request.claim_id,
         claim_data=request.claim_data,
         claim_summary=request.claim_summary,
+        offline=request.offline,
     )
     return ReportResponse(claim_id=request.claim_id, report=report)

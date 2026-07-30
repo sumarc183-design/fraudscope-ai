@@ -45,6 +45,40 @@ def tokenize(text: str) -> list[str]:
     return re.findall(r"\w+", normalized, flags=re.UNICODE)
 
 
+def _rank_bm25(
+    query: str,
+    bm25: BM25Okapi | None,
+    chunks: list[dict],
+    top_k: int,
+) -> list[RetrievedChunk]:
+    if bm25 is None:
+        return []
+
+    query_tokens = tokenize(query)
+    scores = bm25.get_scores(query_tokens)
+    query_token_set = set(query_tokens)
+    lexical_scores = []
+    for idx, chunk in enumerate(chunks):
+        overlap = len(query_token_set.intersection(tokenize(chunk["text"])))
+        lexical_scores.append(float(scores[idx]) + overlap)
+
+    ranked_indices = sorted(
+        range(len(lexical_scores)),
+        key=lambda idx: lexical_scores[idx],
+        reverse=True,
+    )
+    results = []
+    for idx in ranked_indices[:top_k]:
+        score = lexical_scores[idx]
+        if score <= 0:
+            continue
+        chunk = chunks[idx]
+        results.append(
+            RetrievedChunk(text=chunk["text"], source=chunk["source"], score=score)
+        )
+    return results
+
+
 class HybridRetriever:
     def __init__(self, qdrant_url: str | None = None, top_k: int = 5):
         from sentence_transformers import SentenceTransformer
@@ -69,26 +103,7 @@ class HybridRetriever:
         ]
 
     def bm25_search(self, query: str) -> list[RetrievedChunk]:
-        if self.bm25 is None:
-            return []
-
-        query_tokens = tokenize(query)
-        scores = self.bm25.get_scores(query_tokens)
-        query_token_set = set(query_tokens)
-        lexical_scores = []
-        for idx, chunk in enumerate(self.bm25_chunks):
-            overlap = len(query_token_set.intersection(tokenize(chunk["text"])))
-            lexical_scores.append(float(scores[idx]) + overlap)
-
-        ranked_indices = sorted(range(len(lexical_scores)), key=lambda i: lexical_scores[i], reverse=True)
-        chunks = []
-        for idx in ranked_indices[: self.top_k]:
-            score = lexical_scores[idx]
-            if score <= 0:
-                continue
-            chunk = self.bm25_chunks[idx]
-            chunks.append(RetrievedChunk(text=chunk["text"], source=chunk["source"], score=score))
-        return chunks
+        return _rank_bm25(query, self.bm25, self.bm25_chunks, self.top_k)
 
     def reciprocal_rank_fusion(
         self,
@@ -127,4 +142,25 @@ class HybridRetriever:
     def format_context(self, chunks: list[RetrievedChunk]) -> str:
         return "\n\n".join(
             f"[Source: {c.source}]\n{c.text}" for c in chunks
+        )
+
+
+class LexicalRetriever:
+    """Retriever BM25 local, sans LLM, Qdrant ni modèle d'embeddings."""
+
+    def __init__(self, top_k: int = 5):
+        from src.rag.ingest import load_documents
+
+        self.top_k = top_k
+        self.bm25_chunks = load_documents()
+        tokenized_corpus = [tokenize(chunk["text"]) for chunk in self.bm25_chunks]
+        self.bm25 = BM25Okapi(tokenized_corpus) if tokenized_corpus else None
+
+    def retrieve(self, query: str) -> list[RetrievedChunk]:
+        return _rank_bm25(query, self.bm25, self.bm25_chunks, self.top_k)
+
+    @staticmethod
+    def format_context(chunks: list[RetrievedChunk]) -> str:
+        return "\n\n".join(
+            f"[Source: {chunk.source}]\n{chunk.text}" for chunk in chunks
         )

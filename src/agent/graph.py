@@ -72,7 +72,27 @@ def build_graph():
     return graph.compile()
 
 
-def run_investigation(claim_id: str, claim_data: dict, claim_summary: str) -> str:
+def should_use_offline_mode(offline: bool | None = None) -> bool:
+    if offline is not None:
+        return offline
+
+    mode = os.getenv("FRAUDSCOPE_MODE", "auto").strip().lower()
+    if mode not in {"auto", "offline", "online"}:
+        raise ValueError("FRAUDSCOPE_MODE doit valoir auto, offline ou online.")
+    return mode == "offline" or (mode == "auto" and not os.getenv("ANTHROPIC_API_KEY"))
+
+
+def run_investigation(
+    claim_id: str,
+    claim_data: dict,
+    claim_summary: str,
+    offline: bool | None = None,
+) -> str:
+    if should_use_offline_mode(offline):
+        from src.agent.offline import run_offline_investigation
+
+        return run_offline_investigation(claim_id, claim_data, claim_summary)
+
     app = build_graph()
     initial_messages = [
         SystemMessage(content=SYSTEM_PROMPT),
