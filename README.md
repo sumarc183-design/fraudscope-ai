@@ -57,8 +57,8 @@ Voir aussi la fiche courte [Project Card](docs/project_card.md), pensée pour pr
 └──────────┼──────────────────┼──────────────────────┼───────────────┘
            ▼                  ▼                      ▼
    ┌───────────────┐  ┌───────────────┐   ┌───────────────────┐
-   │ Modèle sklearn │  │  Qdrant       │   │   LLM (Claude/    │
-   │ /XGBoost       │  │  (vector DB)  │   │   GPT / Mistral)  │
+   │ Modèle sklearn │  │  Qdrant       │   │   LLM (Claude)    │
+   │ /XGBoost       │  │  (vector DB)  │   │                    │
    │ + MLflow       │  │               │   │                    │
    └───────────────┘  └───────────────┘   └───────────────────┘
 
@@ -77,7 +77,7 @@ Voir aussi la fiche courte [Project Card](docs/project_card.md), pensée pour pr
 | ML classique | scikit-learn, XGBoost, MLflow |
 | RAG | LangChain (splitters), Qdrant, BM25, embeddings multilingues |
 | Agent / orchestration | LangGraph, function calling |
-| LLM | API Claude / GPT (configurable), option Mistral local via Ollama |
+| LLM | API Claude (Anthropic) |
 | Observabilité & éval | Langfuse, évaluation LLM-as-judge maison |
 | Backend | FastAPI |
 | Frontend démo | Streamlit |
@@ -182,7 +182,7 @@ pip install -r requirements.txt
 
 # 2. Copier et remplir les variables d'environnement
 cp .env.example .env
-# renseigner ANTHROPIC_API_KEY ou OPENAI_API_KEY, LANGFUSE_*, etc.
+# renseigner ANTHROPIC_API_KEY, LANGFUSE_*, etc.
 
 # 3. Lancer l'infra locale (Qdrant + Langfuse)
 docker compose up -d

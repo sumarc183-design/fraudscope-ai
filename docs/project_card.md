@@ -48,4 +48,3 @@ python -m src.eval.rag_eval --retrieval-only --lexical-only
 - Add SHAP or permutation-based local explanations for the scoring model.
 - Expand the annotated RAG evaluation dataset.
 - Add stricter Pydantic validation for `claim_data`.
-- Add screenshots of the Streamlit demo to the README.

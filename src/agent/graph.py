@@ -103,12 +103,9 @@ def run_investigation(
         )),
     ]
 
-    # Si aucune clé Langfuse n'est configurée (ex: environnement de dev
-    # rapide), on invoque sans tracing plutôt que de planter sur des
-    # credentials manquants.
-    invoke_config = get_callback_config() if is_langfuse_configured() else {}
-
-    result = app.invoke({"messages": initial_messages}, config=invoke_config)
+    # get_callback_config() renvoie {} si aucune clé Langfuse n'est
+    # configurée, plutôt que de planter sur des credentials manquants.
+    result = app.invoke({"messages": initial_messages}, config=get_callback_config())
 
     if is_langfuse_configured():
         flush_langfuse()

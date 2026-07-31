@@ -220,6 +220,47 @@ le demarrage rapide du projet.
 
 ---
 
+## Corrections post-revue
+
+### Construire le CallbackHandler Langfuse a la demande, pas au chargement du module
+
+**Decision** : `get_callback_config()` ne construit `CallbackHandler()` que si
+`is_langfuse_configured()` est vrai, au lieu d'instancier un handler global
+des l'import de `langfuse_setup.py`.
+
+**Pourquoi** : l'instanciation au niveau module s'executait des que
+`src/agent/graph.py` etait importe, meme en mode offline sans aucune cle
+Langfuse. Cela declenchait systematiquement un warning d'authentification
+Langfuse ("Client initialized without public_key"), ce qui contredisait la
+decision du Bloc 6 de ne pas faire de Langfuse une dependance bloquante.
+Detecte lors d'une revue de code en testant reellement le mode offline.
+
+**Alternative ecartee** : laisser le warning tel quel en le documentant comme
+"attendu". Cela aurait laisse un signal de bruit permanent dans les logs,
+potentiellement confondu avec une vraie erreur de configuration.
+
+### Assumer un LLM Claude uniquement plutot que promettre un multi-fournisseur non implemente
+
+**Decision** : retirer les mentions GPT/OpenAI/Mistral-Ollama du README, du
+`.env.example` (variables `OPENAI_API_KEY`, `USE_LOCAL_LLM`, `LOCAL_LLM_MODEL`)
+et la dependance `openai` de `requirements.txt`.
+
+**Pourquoi** : le README et `.env.example` annoncaient un choix de LLM
+configurable (Claude/GPT/Mistral local), mais aucune de ces variables n'etait
+lue dans le code : `src/agent/graph.py` et `src/eval/rag_eval.py` sont cables
+en dur sur `ChatAnthropic`. Publier une fonctionnalite documentee mais absente
+est plus risque en entretien (question directe -> ecart constate) que
+d'assumer honnetement un perimetre Claude uniquement.
+
+**Alternative ecartee** : implementer reellement le switch de fournisseur
+(ChatOpenAI + Ollama local). Plus fidele a l'ambition initiale, mais aurait
+ajoute du code non teste sous delai contraint, pour un gain limite sur un
+projet portfolio dont l'agent complet n'est deja teste qu'en mock (cf. tests
+`/investigate` avec agent mocke). A reconsiderer si le projet depasse le
+cadre portfolio.
+
+---
+
 ## Pratiques transverses
 
 ### Separer les responsabilites par dossier

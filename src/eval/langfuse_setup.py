@@ -23,14 +23,14 @@ from langfuse.langchain import CallbackHandler
 
 load_dotenv()
 
-# Le client Langfuse global lit automatiquement LANGFUSE_PUBLIC_KEY,
-# LANGFUSE_SECRET_KEY et LANGFUSE_HOST depuis l'environnement.
-langfuse_handler = CallbackHandler()
-
 
 def get_callback_config() -> dict:
     """Config prête à l'emploi pour app.invoke(state, config=get_callback_config())."""
-    return {"callbacks": [langfuse_handler]}
+    if not is_langfuse_configured():
+        return {}
+    # Construit ici (pas au niveau module) pour ne jamais initialiser le
+    # client Langfuse tant qu'on n'a pas verifie que les credentials existent.
+    return {"callbacks": [CallbackHandler()]}
 
 
 def flush_langfuse() -> None:
