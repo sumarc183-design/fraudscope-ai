@@ -323,6 +323,28 @@ lockfile comme simple reference. Un lockfile que la CI n'utilise pas ne
 protege contre rien ; c'est le meme probleme que la promesse multi-fournisseur
 non implementee corrigee plus haut dans ce document.
 
+### Corriger le marqueur d'environnement manquant sur pywin32 dans le lockfile
+
+**Decision** : ajouter manuellement `; sys_platform == "win32"` a la ligne
+`pywin32` de `requirements.lock.txt`.
+
+**Pourquoi** : premiere execution de la CI avec le lockfile en echec des
+l'etape d'installation — `pip-compile` (pip-tools 7.6.0, sans option
+`--universal`) a ete lance sous Windows et a fige `pywin32` sans le marqueur
+`sys_platform == "win32"` present dans sa declaration d'origine (dependance
+conditionnelle de `docker`, verifie via les metadonnees PyPI du paquet
+`docker==7.2.0`). `pywin32` n'existe pas sous Linux : l'installation
+echouait donc systematiquement sur le runner `ubuntu-latest` de GitHub
+Actions, alors qu'elle fonctionnait en local. Un `grep` sur tout le fichier
+confirme que `pywin32` est le seul paquet du lockfile a la fois
+Windows-uniquement et sans marqueur d'origine.
+
+**Alternative ecartee** : regenerer le lockfile depuis un environnement
+Linux (WSL/Docker) pour eviter le probleme a la source. Non disponible sur
+ce poste au moment du correctif ; a envisager si le lockfile est regenere
+depuis Windows a l'avenir, sinon verifier a nouveau ce marqueur apres
+regeneration.
+
 ---
 
 ## Pratiques transverses
