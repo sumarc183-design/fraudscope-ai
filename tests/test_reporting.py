@@ -2,7 +2,11 @@ import pytest
 
 pytest.importorskip("fpdf")
 
-from src.reporting.pdf_export import _sanitize_for_pdf, _strip_markdown, generate_report_pdf
+from src.reporting.pdf_export import (
+    _sanitize_for_pdf,
+    _strip_markdown,
+    generate_report_pdf,
+)
 
 
 def test_sanitize_for_pdf_replaces_common_typographic_characters():

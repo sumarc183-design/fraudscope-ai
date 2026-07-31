@@ -5,7 +5,6 @@ Transformers sklearn-compatibles, dans l'esprit du pipeline lunettes/lentilles
 (indicateurs de prix, delta DPEC/RC, flags cliniques, classes d'âge).
 """
 
-import numpy as np
 import pandas as pd
 from sklearn.base import BaseEstimator, TransformerMixin
 

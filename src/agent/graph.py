@@ -22,7 +22,11 @@ from langgraph.graph.message import add_messages
 from langgraph.prebuilt import ToolNode, tools_condition
 
 from src.agent.tools import AGENT_TOOLS
-from src.eval.langfuse_setup import flush_langfuse, get_callback_config, is_langfuse_configured
+from src.eval.langfuse_setup import (
+    flush_langfuse,
+    get_callback_config,
+    is_langfuse_configured,
+)
 
 SYSTEM_PROMPT = """Tu es un assistant d'investigation de fraude en assurance santé, \
 spécialisé sur les remboursements optiques (lunettes et lentilles).

@@ -8,10 +8,11 @@ delta DPEC/RC, flags cliniques, etc.), mais entièrement rejoué sur des
 valeurs synthétiques — aucune donnée réelle n'est utilisée.
 """
 
+from pathlib import Path
+
 import numpy as np
 import pandas as pd
 from faker import Faker
-from pathlib import Path
 
 fake = Faker("fr_FR")
 rng = np.random.default_rng(42)

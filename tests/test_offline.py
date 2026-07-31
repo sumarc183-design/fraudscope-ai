@@ -1,7 +1,6 @@
 from src.agent.graph import should_use_offline_mode
 from src.agent.offline import run_offline_investigation, score_claim_offline
 
-
 DEMO_CLAIM = {
     "age": 35,
     "frame_price": 320,

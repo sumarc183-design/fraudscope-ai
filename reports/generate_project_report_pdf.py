@@ -1,11 +1,10 @@
 from __future__ import annotations
 
 import re
-from datetime import datetime
+from datetime import datetime, timezone
 from pathlib import Path
 
 from fpdf import FPDF
-
 
 ROOT = Path(__file__).resolve().parent
 SOURCE = ROOT / "rapport_fraudscope_ai.md"
@@ -144,7 +143,7 @@ def cover(pdf: ProjectReportPDF) -> None:
     pdf.set_x(24)
     pdf.cell(0, 7, "Type : Data Science, Machine Learning, GenAI, MLOps/LLMOps", ln=1)
     pdf.set_x(24)
-    pdf.cell(0, 7, f"Genere le : {datetime.now().strftime('%d/%m/%Y a %H:%M')}", ln=1)
+    pdf.cell(0, 7, f"Genere le : {datetime.now(timezone.utc).astimezone().strftime('%d/%m/%Y a %H:%M')}", ln=1)
 
 
 def render_table(pdf: ProjectReportPDF, rows: list[str]) -> None:
@@ -202,9 +201,7 @@ def render(pdf: ProjectReportPDF, markdown: str) -> None:
         if kind != "table":
             flush_table()
         if kind == "h1":
-            if pdf.page_no() == 1:
-                pdf.add_page()
-            elif pdf.get_y() > 220:
+            if pdf.page_no() == 1 or pdf.get_y() > 220:
                 pdf.add_page()
             pdf.set_font("Helvetica", "B", 16)
             pdf.set_text_color(31, 58, 79)

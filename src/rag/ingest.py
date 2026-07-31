@@ -30,8 +30,8 @@ def get_qdrant_client():
         client = QdrantClient(url=url, timeout=2)
         client.get_collections()
         return client
-    except Exception:
-        print(f"Qdrant serveur injoignable ({url}), bascule en mode local : {QDRANT_LOCAL_PATH}")
+    except Exception as exc:  # noqa: BLE001 — fallback volontaire quel que soit le type d'erreur réseau/gRPC
+        print(f"Qdrant serveur injoignable ({url}) [{exc}], bascule en mode local : {QDRANT_LOCAL_PATH}")
         return QdrantClient(path=str(QDRANT_LOCAL_PATH))
 
 

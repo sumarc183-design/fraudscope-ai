@@ -19,16 +19,22 @@ est généré par data/generate_synthetic_data.py avec un signal volontairement
 bruité pour rester dans une fourchette d'AUC réaliste (~0.75-0.85).
 """
 
+from pathlib import Path
+
+import mlflow
 import numpy as np
 import pandas as pd
-import mlflow
-from pathlib import Path
 from sklearn.compose import ColumnTransformer
 from sklearn.ensemble import RandomForestClassifier
 from sklearn.linear_model import LogisticRegression
 from sklearn.metrics import (
-    accuracy_score, brier_score_loss, f1_score, log_loss,
-    precision_score, recall_score, roc_auc_score,
+    accuracy_score,
+    brier_score_loss,
+    f1_score,
+    log_loss,
+    precision_score,
+    recall_score,
+    roc_auc_score,
 )
 from sklearn.model_selection import StratifiedKFold, train_test_split
 from sklearn.pipeline import Pipeline
@@ -36,7 +42,10 @@ from sklearn.preprocessing import OneHotEncoder, StandardScaler
 from xgboost import XGBClassifier
 
 from src.ml.features import (
-    FraudFeatureEngineer, NUMERIC_FEATURES, BINARY_FEATURES, CATEGORICAL_FEATURES,
+    BINARY_FEATURES,
+    CATEGORICAL_FEATURES,
+    NUMERIC_FEATURES,
+    FraudFeatureEngineer,
 )
 
 DATA_PATH = Path(__file__).parent.parent.parent / "data" / "synthetic_claims.csv"
@@ -214,7 +223,7 @@ def main():
 
         mlflow.log_param("best_model_name", best_name)
         mlflow.log_metrics({k: v for k, v in best["metrics"].items() if isinstance(v, (int, float))})
-        model_info = mlflow.sklearn.log_model(
+        mlflow.sklearn.log_model(
             best["pipeline"], "model",
             serialization_format=mlflow.sklearn.SERIALIZATION_FORMAT_CLOUDPICKLE,
             registered_model_name="fraudscope-scoring",

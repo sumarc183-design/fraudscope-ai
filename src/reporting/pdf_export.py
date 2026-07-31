@@ -9,7 +9,7 @@ mise en page complexe.
 """
 
 import re
-from datetime import datetime
+from datetime import datetime, timezone
 
 from fpdf import FPDF
 from fpdf.enums import XPos, YPos
@@ -56,7 +56,9 @@ class InvestigationReportPDF(FPDF):
         self.cell(
             0,
             6,
-            _sanitize_for_pdf(f"Généré le {datetime.now().strftime('%d/%m/%Y à %H:%M')}"),
+            _sanitize_for_pdf(
+                f"Généré le {datetime.now(timezone.utc).astimezone().strftime('%d/%m/%Y à %H:%M')}"
+            ),
             new_x=XPos.LMARGIN,
             new_y=YPos.NEXT,
             align="C",
@@ -80,8 +82,7 @@ def _strip_markdown(text: str) -> list[tuple[str, str]]:
     lines = []
     for raw_line in text.split("\n"):
         line = _sanitize_for_pdf(raw_line.strip())
-        if line.startswith("> "):
-            line = line[2:]
+        line = line.removeprefix("> ")
         if line.startswith("### "):
             clean = re.sub(r"`([^`]+)`", r"\1", line[4:])
             lines.append(("h3", clean))
@@ -89,7 +90,7 @@ def _strip_markdown(text: str) -> list[tuple[str, str]]:
             lines.append(("h2", line[3:]))
         elif line.startswith("# "):
             lines.append(("h1", line[2:]))
-        elif line.startswith("- ") or line.startswith("* "):
+        elif line.startswith(("- ", "* ")):
             lines.append(("bullet", line[2:]))
         elif line == "":
             lines.append(("blank", ""))

@@ -2,7 +2,7 @@ version: "3.8"
 
 services:
   qdrant:
-    image: qdrant/qdrant:latest
+    image: qdrant/qdrant:v1.18.3
     ports:
       - "6333:6333"
       - "6334:6334"
@@ -21,8 +21,12 @@ services:
     volumes:
       - langfuse_db_data:/var/lib/postgresql/data
 
+  # Épinglé sur la lignée 2.x : Langfuse v3+ exige ClickHouse, Redis et un
+  # stockage S3/blob en plus de Postgres (cf. docs/decisions.md). Le
+  # docker-compose ci-dessous reste volontairement minimal (Postgres
+  # uniquement) ; pour la dernière version, utiliser Langfuse Cloud.
   langfuse:
-    image: langfuse/langfuse:latest
+    image: langfuse/langfuse:2.95.11
     depends_on:
       - langfuse-db
     ports:

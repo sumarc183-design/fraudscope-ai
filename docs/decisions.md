@@ -259,6 +259,70 @@ projet portfolio dont l'agent complet n'est deja teste qu'en mock (cf. tests
 `/investigate` avec agent mocke). A reconsiderer si le projet depasse le
 cadre portfolio.
 
+### Figer les versions des images Docker locales
+
+**Decision** : remplacer `qdrant/qdrant:latest` et `langfuse/langfuse:latest`
+par des tags fixes (`v1.18.3` et `2.95.11`) dans `docker-compose.yml`.
+
+**Pourquoi** : `:latest` rend le build non reproductible dans le temps — un
+`docker compose up` a six mois d'intervalle peut tirer des versions
+differentes sans avertissement. Le tag Langfuse est volontairement reste sur
+la lignee 2.x : Langfuse v3+ (server) ajoute ClickHouse, Redis et un stockage
+S3/blob comme dependances obligatoires au self-hosting, ce que ce
+docker-compose minimal (Postgres uniquement) ne fournit pas. Passer sur v3+
+casserait donc le stack local sans refonte du compose ; pour beneficier des
+dernieres fonctionnalites Langfuse, l'alternative documentee reste
+Langfuse Cloud (`LANGFUSE_HOST=https://cloud.langfuse.com`).
+
+**Alternative ecartee** : pointer directement sur `langfuse/langfuse:latest`
+(= v4 au moment de l'ecriture). Plus a jour, mais aurait necessite d'ajouter
+ClickHouse/Redis/stockage objet au compose pour un service dont l'usage
+reste optionnel dans le projet.
+
+### Ajouter lint et scan de securite a la CI
+
+**Decision** : ajouter deux etapes a `.github/workflows/tests.yml` : `ruff
+check .` puis `pip-audit -r requirements.lock.txt`, avant l'execution des
+tests.
+
+**Pourquoi** : la CI ne verifiait jusque-la que les tests fonctionnels, sans
+controle de style/qualite ni de vulnerabilites connues dans les dependances
+— un ecart avec l'image de maturite MLOps que le projet revendique par
+ailleurs. `ruff check .` (config par defaut, sans fichier de config dedie) a
+releve 18 erreurs reelles au premier passage (imports non tries, except trop
+larges, `datetime.now()` sans fuseau horaire, variable inutilisee) ; toutes
+ont ete corrigees avant d'activer l'etape en CI, pour ne pas merger un
+pipeline rouge des le depart.
+
+**Alternative ecartee** : choisir un sous-ensemble de regles ruff plus
+restreint (E/F uniquement) pour limiter le bruit. Le jeu de regles par
+defaut de la version installee n'a remonte que 18 erreurs legitimes sur tout
+le projet, ce qui rendait ce compromis inutile.
+
+### Ajouter un lockfile de dependances et aligner la CI dessus
+
+**Decision** : generer `requirements.lock.txt` via `pip-compile
+requirements.txt` (versions exactes, resolues avec Python 3.13) et faire
+installer la CI depuis ce fichier plutot que depuis `requirements.txt`.
+Version Python de la CI relevee de 3.11 a 3.13 pour correspondre a
+l'environnement dans lequel le lockfile a ete genere et teste (l'ensemble de
+la suite de tests a ete rejoue avec succes dans un venv installe uniquement
+depuis le lockfile, sous Python 3.13).
+
+**Pourquoi** : `requirements.txt` n'utilise que des bornes `>=`, donc deux
+installations a des dates differentes peuvent resoudre des versions
+differentes de tout l'arbre de dependances transitives — risque deja
+materialise par les commentaires presents dans le code sur des API
+depreciees rencontrees (MLflow stages, Qdrant `.search()`). Le lockfile fixe
+un etat de dependances connu-fonctionnel ; `requirements.txt` reste la
+source humaine (bornes larges, intentions), a regenerer en lockfile via
+`pip-compile requirements.txt -o requirements.lock.txt` a chaque changement.
+
+**Alternative ecartee** : garder la CI sur `requirements.txt` et publier le
+lockfile comme simple reference. Un lockfile que la CI n'utilise pas ne
+protege contre rien ; c'est le meme probleme que la promesse multi-fournisseur
+non implementee corrigee plus haut dans ce document.
+
 ---
 
 ## Pratiques transverses
