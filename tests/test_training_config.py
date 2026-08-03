@@ -2,7 +2,6 @@ from pathlib import Path
 
 from src.ml.train_model import candidate_models, resolve_mlflow_tracking_uri
 
-
 PROJECT_ROOT = Path("test-project-root")
 
 
