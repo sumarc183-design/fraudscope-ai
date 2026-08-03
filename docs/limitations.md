@@ -41,6 +41,9 @@ le meilleur modele en conditions reelles.
 
 **Limites connues** :
 - le modele est entraine sur donnees synthetiques ;
+- le score robuste penalise amplifie les faibles variations d'AUC entre folds ;
+  les versions sont epinglees, les seeds fixees et XGBoost utilise un seul
+  thread, mais les valeurs exactes peuvent encore varier selon la plateforme ;
 - le seuil de risque faible/moyen/eleve reste heuristique ;
 - l'explicabilite locale de la prediction n'est pas encore complete ;
 - les facteurs contributifs annonces dans la doc doivent etre renforces par

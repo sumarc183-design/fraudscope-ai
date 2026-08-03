@@ -19,11 +19,13 @@ est généré par data/generate_synthetic_data.py avec un signal volontairement
 bruité pour rester dans une fourchette d'AUC réaliste (~0.75-0.85).
 """
 
+import os
 from pathlib import Path
 
 import mlflow
 import numpy as np
 import pandas as pd
+from dotenv import load_dotenv
 from sklearn.compose import ColumnTransformer
 from sklearn.ensemble import RandomForestClassifier
 from sklearn.linear_model import LogisticRegression
@@ -48,9 +50,31 @@ from src.ml.features import (
     FraudFeatureEngineer,
 )
 
-DATA_PATH = Path(__file__).parent.parent.parent / "data" / "synthetic_claims.csv"
+PROJECT_ROOT = Path(__file__).resolve().parents[2]
+DATA_PATH = PROJECT_ROOT / "data" / "synthetic_claims.csv"
 ALPHA, BETA = 5, 1.5  # pénalités du score robuste : écart train/CV, variance inter-folds
 N_DECILES = 10
+LEGACY_FILE_TRACKING_URIS = {"mlruns", "./mlruns"}
+
+
+def resolve_mlflow_tracking_uri(
+    configured_uri: str | None = None,
+    project_root: Path = PROJECT_ROOT,
+) -> str:
+    """Retourne un backend MLflow compatible avec le Model Registry."""
+    uri = configured_uri if configured_uri is not None else os.getenv("MLFLOW_TRACKING_URI")
+    if uri and uri.strip() not in LEGACY_FILE_TRACKING_URIS:
+        return uri.strip()
+    database_path = (project_root / "mlflow.db").resolve().as_posix()
+    return f"sqlite:///{database_path}"
+
+
+def configure_mlflow() -> str:
+    """Charge .env puis configure le tracking avant toute opération MLflow."""
+    load_dotenv(PROJECT_ROOT / ".env")
+    tracking_uri = resolve_mlflow_tracking_uri()
+    mlflow.set_tracking_uri(tracking_uri)
+    return tracking_uri
 
 
 # ---------------------------------------------------------------------------
@@ -145,7 +169,7 @@ def candidate_models() -> dict:
         "xgboost": XGBClassifier(
             n_estimators=300, max_depth=5, learning_rate=0.05,
             subsample=0.8, colsample_bytree=0.8, eval_metric="auc",
-            random_state=42,
+            random_state=42, n_jobs=1,
         ),
     }
 
@@ -174,6 +198,7 @@ def cross_validate_model(model, X_train, y_train, n_splits: int = 5) -> list:
 
 
 def main():
+    tracking_uri = configure_mlflow()
     df = pd.read_csv(DATA_PATH)
     y = df["is_fraud"]
     X = df.drop(columns=["is_fraud"])
@@ -183,6 +208,7 @@ def main():
     )
 
     mlflow.set_experiment("fraudscope-ai-scoring")
+    print(f"Backend MLflow : {tracking_uri}")
 
     results = {}
     with mlflow.start_run(run_name="model_comparison"):
@@ -224,7 +250,7 @@ def main():
         mlflow.log_param("best_model_name", best_name)
         mlflow.log_metrics({k: v for k, v in best["metrics"].items() if isinstance(v, (int, float))})
         mlflow.sklearn.log_model(
-            best["pipeline"], "model",
+            best["pipeline"], name="model",
             serialization_format=mlflow.sklearn.SERIALIZATION_FORMAT_CLOUDPICKLE,
             registered_model_name="fraudscope-scoring",
         )

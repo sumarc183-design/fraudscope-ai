@@ -79,6 +79,11 @@ via `models:/fraudscope-scoring@champion`.
 l'agent ou l'API. Le reste de l'application charge toujours le modele
 operationnel courant.
 
+Le backend local par defaut est SQLite (`sqlite:///mlflow.db`), car le backend
+fichier historique `./mlruns` ne prend pas en charge le Model Registry utilise
+par l'alias `champion` avec la version MLflow epinglee. Le script charge `.env`
+et accepte toujours une URI de serveur MLflow explicite.
+
 **Alternative ecartee** : charger un fichier pickle local fixe. Plus simple,
 mais moins propre pour comparer les runs, tracer les metriques et remplacer le
 modele champion.

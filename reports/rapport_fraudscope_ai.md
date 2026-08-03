@@ -137,7 +137,12 @@ Le README indique les resultats suivants sur le dataset synthetique :
 |---|---:|---:|---:|---:|
 | Logistic Regression | 0.759 | 0.007 | 3.71 | 0.560 |
 | Random Forest | 0.764 | 0.048 | 3.96 | 0.580 |
-| XGBoost | 0.756 | 0.150 | 3.87 | 0.668 |
+| XGBoost | 0.756 | 0.151 | 3.89 | 0.649 |
+
+Ces chiffres ont ete reproduits a l'identique sur deux executions successives
+avec les versions epinglees, les seeds fixees et XGBoost limite a un thread. Le
+score robuste penalise amplifie toutefois les faibles variations d'AUC entre
+folds : une stricte identite bit a bit entre plateformes n'est pas garantie.
 
 XGBoost est retenu car il obtient le meilleur score robuste penalise. Le projet signale cependant son gap train/test plus eleve, ce qui montre une lecture prudente des resultats.
 

@@ -191,7 +191,7 @@ docker compose up -d
 python data/generate_synthetic_data.py
 
 # 5. Entraîner le modèle de scoring
-python src/ml/train_model.py
+python -m src.ml.train_model
 
 # 6. Ingérer le corpus réglementaire dans Qdrant
 python src/rag/ingest.py
@@ -202,6 +202,18 @@ uvicorn src.api.main:app --reload
 # 8. Lancer la démo Streamlit
 streamlit run streamlit_app/app.py
 ```
+
+L'entraînement utilise par défaut le backend SQLite `sqlite:///mlflow.db`,
+compatible avec le Model Registry de la version MLflow épinglée. Le fichier
+`.env` est chargé automatiquement par le script. Pour consulter les runs :
+
+```bash
+python -m mlflow ui --backend-store-uri sqlite:///mlflow.db
+```
+
+`docker compose up -d` démarre Qdrant et Langfuse ; MLflow reste local dans
+`mlflow.db`. Un serveur MLflow distant peut être utilisé en remplaçant
+`MLFLOW_TRACKING_URI` dans `.env`.
 
 ## Tests
 
@@ -226,15 +238,20 @@ d'erreur API plus réalistes.
 | Métrique | Logistic Regression | Random Forest | XGBoost (retenu) |
 |---|---|---|---|
 | AUC test | 0.759 | 0.764 | 0.756 |
-| Gap train/test AUC | 0.007 | 0.048 | 0.150 |
-| Lift @ 1er décile | 3.71 | 3.96 | 3.87 |
-| Score robuste pénalisé | 0.560 | 0.580 | **0.668** |
+| Gap train/test AUC | 0.007 | 0.048 | 0.151 |
+| Lift @ 1er décile | 3.71 | 3.96 | 3.89 |
+| Score robuste pénalisé | 0.560 | 0.580 | **0.649** |
+
+Ces valeurs ont été reproduites à l'identique sur deux exécutions successives
+avec le lockfile, les seeds fixées et `n_jobs=1` pour XGBoost. Le score robuste
+reste sensible à de faibles variations entre folds : une identité bit-à-bit
+entre systèmes et bibliothèques natives différents n'est pas garantie.
 
 Le modèle XGBoost est retenu car il obtient le meilleur score robuste pénalisé
 sur validation croisée. Ce choix doit toutefois être lu comme un compromis de
 prototype, pas comme une preuve que XGBoost est intrinsèquement supérieur sur ce
 cas d'usage : son AUC test est légèrement inférieure à celle de Random Forest et
-son gap train/test AUC (0.150) est nettement plus élevé. Avant un usage plus
+son gap train/test AUC (0.151) est nettement plus élevé. Avant un usage plus
 sérieux, il faudrait donc confirmer ce choix par une validation sur d'autres
 splits, une calibration des probabilités, une matrice de coûts faux positifs /
 faux négatifs et une analyse d'explicabilité locale (SHAP ou permutation
