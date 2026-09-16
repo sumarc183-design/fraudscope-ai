@@ -12,6 +12,11 @@ Le format s'inspire de [Keep a Changelog](https://keepachangelog.com/fr/1.1.0/) 
 - README restructuré : usage responsable, démo offline, parcours complet, résultats et conditions de reproduction.
 - Changelog de maintenance.
 
+### Sécurité
+
+- Lockfile régénéré avec les correctifs disponibles : MLflow 3.16.0, Cryptography 50.0.1, GitPython 3.1.62, h2 4.4.1 et sqlparse 0.6.0.
+- Audit `pip-audit` du lockfile validé sans vulnérabilité connue.
+
 ### Validé
 
 - Démo offline, tests automatisés, lint Ruff et audit de dépendances intégrés à la chaîne CI.

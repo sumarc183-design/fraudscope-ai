@@ -31,6 +31,7 @@ anyio==4.14.2
     #   anthropic
     #   httpx
     #   langsmith
+    #   mlflow-skinny
     #   starlette
     #   streamlit
 attrs==26.1.0
@@ -74,7 +75,7 @@ colorama==0.4.6
     #   typer
 contourpy==1.3.3
     # via matplotlib
-cryptography==49.0.0
+cryptography==50.0.1
     # via
     #   google-auth
     #   mlflow
@@ -126,7 +127,7 @@ fsspec==2026.7.0
     #   torch
 gitdb==4.0.12
     # via gitpython
-gitpython==3.1.57
+gitpython==3.1.62
     # via
     #   mlflow-skinny
     #   streamlit
@@ -150,7 +151,7 @@ h11==0.16.0
     # via
     #   httpcore
     #   uvicorn
-h2==4.4.0
+h2==4.4.1
     # via httpx
 hf-xet==1.5.2
     # via huggingface-hub
@@ -273,11 +274,11 @@ matplotlib==3.11.1
     # via mlflow
 mdurl==0.1.2
     # via markdown-it-py
-mlflow==3.15.0
+mlflow==3.16.0
     # via -r requirements.txt
-mlflow-skinny==3.15.0
+mlflow-skinny==3.16.0
     # via mlflow
-mlflow-tracing==3.15.0
+mlflow-tracing==3.16.0
     # via mlflow
 mpmath==1.3.0
     # via sympy
@@ -514,7 +515,7 @@ sqlalchemy==2.0.51
     #   langchain-classic
     #   langchain-community
     #   mlflow
-sqlparse==0.5.5
+sqlparse==0.6.0
     # via mlflow-skinny
 starlette==1.3.1
     # via
