@@ -50,7 +50,7 @@ le meilleur modele en conditions reelles.
   une vraie methode comme SHAP ou permutation importance locale ;
 - le cout metier des faux positifs et faux negatifs n'est pas encore formalise.
 
-**A faire avant version finale** :
+**À traiter avant un usage opérationnel** :
 - calibrer le seuil avec une matrice de cout metier ;
 - ajouter SHAP pour expliquer chaque prediction ;
 - verifier la calibration des probabilites ;
@@ -135,7 +135,7 @@ sur les sources attendues.
 - les scores RAG ne remplacent pas une revue humaine ;
 - Langfuse depend de variables d'environnement correctement configurees.
 
-**A faire avant version finale** :
+**À traiter avant un usage opérationnel** :
 - enrichir le jeu d'evaluation ;
 - ajouter des cas pieges ou le systeme doit refuser de repondre ;
 - suivre les couts, latences, erreurs et taux d'appels outils ;
