@@ -8,11 +8,20 @@ Transformers sklearn-compatibles, dans l'esprit du pipeline lunettes/lentilles
 import pandas as pd
 from sklearn.base import BaseEstimator, TransformerMixin
 
+PRICE_COLUMNS = ["frame_price", "lens_price"]
+
 
 class FraudFeatureEngineer(BaseEstimator, TransformerMixin):
-    """Ajoute les indicateurs dérivés utilisés par le modèle de scoring."""
+    """Ajoute les indicateurs dérivés utilisés par le modèle de scoring.
+
+    Les seuils de prix « hors norme » (90e centile) sont appris dans `fit`, sur les
+    données d'entraînement. Les recalculer dans `transform` faisait dépendre un
+    dossier des autres dossiers du lot : pour un dossier scoré seul (agent, API),
+    le 90e centile valait son propre prix et l'indicateur restait toujours à 0.
+    """
 
     def fit(self, X: pd.DataFrame, y=None):
+        self.price_q90_ = {col: float(X[col].quantile(0.90)) for col in PRICE_COLUMNS}
         return self
 
     def transform(self, X: pd.DataFrame) -> pd.DataFrame:
@@ -24,10 +33,9 @@ class FraudFeatureEngineer(BaseEstimator, TransformerMixin):
         # Flag dimanche (jour à risque, dans l'esprit de Flag_dimanche)
         X["flag_dimanche"] = (X["claim_day_of_week"] == 6).astype(int)
 
-        # Indicateur de prix hors norme (quantile-based)
-        for col in ["frame_price", "lens_price"]:
-            q90 = X[col].quantile(0.90)
-            X[f"{col}_above_q90"] = (X[col] > q90).astype(int)
+        # Indicateur de prix hors norme : seuil appris à l'entraînement (fit)
+        for col in PRICE_COLUMNS:
+            X[f"{col}_above_q90"] = (X[col] > self.price_q90_[col]).astype(int)
 
         # Classe d'âge
         X["age_class"] = pd.cut(
