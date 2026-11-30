@@ -1,7 +1,7 @@
 from __future__ import annotations
 
 import re
-from datetime import datetime, timezone
+from datetime import UTC, datetime
 from pathlib import Path
 
 from fpdf import FPDF
@@ -143,7 +143,7 @@ def cover(pdf: ProjectReportPDF) -> None:
     pdf.set_x(24)
     pdf.cell(0, 7, "Type : Data Science, Machine Learning, GenAI, MLOps/LLMOps", ln=1)
     pdf.set_x(24)
-    pdf.cell(0, 7, f"Genere le : {datetime.now(timezone.utc).astimezone().strftime('%d/%m/%Y a %H:%M')}", ln=1)
+    pdf.cell(0, 7, f"Genere le : {datetime.now(UTC).astimezone().strftime('%d/%m/%Y a %H:%M')}", ln=1)
 
 
 def render_table(pdf: ProjectReportPDF, rows: list[str]) -> None:

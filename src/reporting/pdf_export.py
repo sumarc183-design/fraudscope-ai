@@ -9,7 +9,7 @@ mise en page complexe.
 """
 
 import re
-from datetime import datetime, timezone
+from datetime import UTC, datetime
 
 from fpdf import FPDF
 from fpdf.enums import XPos, YPos
@@ -57,7 +57,7 @@ class InvestigationReportPDF(FPDF):
             0,
             6,
             _sanitize_for_pdf(
-                f"Généré le {datetime.now(timezone.utc).astimezone().strftime('%d/%m/%Y à %H:%M')}"
+                f"Généré le {datetime.now(UTC).astimezone().strftime('%d/%m/%Y à %H:%M')}"
             ),
             new_x=XPos.LMARGIN,
             new_y=YPos.NEXT,
