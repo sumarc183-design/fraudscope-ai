@@ -23,6 +23,101 @@
       "ci95_low": 24.79,
       "ci95_high": 33.68,
       "n_boot": 1000
+    },
+    "ci95": {
+      "roc_auc": {
+        "value": 0.7558,
+        "ci95_low": 0.7291,
+        "ci95_high": 0.7807,
+        "n_boot": 1000
+      },
+      "lift_first_decile": {
+        "value": 3.906,
+        "ci95_low": 3.5466,
+        "ci95_high": 4.2496,
+        "n_boot": 1000
+      },
+      "brier": {
+        "value": 0.0944,
+        "ci95_low": 0.087,
+        "ci95_high": 0.1018,
+        "n_boot": 1000
+      }
+    },
+    "calibration": {
+      "bins": [
+        {
+          "n": 400,
+          "score_min": 0.0093,
+          "score_max": 0.0376,
+          "mean_score": 0.0302,
+          "fraud_rate": 0.0575
+        },
+        {
+          "n": 400,
+          "score_min": 0.0376,
+          "score_max": 0.0464,
+          "mean_score": 0.0421,
+          "fraud_rate": 0.0625
+        },
+        {
+          "n": 400,
+          "score_min": 0.0464,
+          "score_max": 0.0538,
+          "mean_score": 0.05,
+          "fraud_rate": 0.0625
+        },
+        {
+          "n": 400,
+          "score_min": 0.0538,
+          "score_max": 0.0619,
+          "mean_score": 0.0578,
+          "fraud_rate": 0.07
+        },
+        {
+          "n": 400,
+          "score_min": 0.0619,
+          "score_max": 0.0716,
+          "mean_score": 0.0666,
+          "fraud_rate": 0.055
+        },
+        {
+          "n": 400,
+          "score_min": 0.0716,
+          "score_max": 0.0874,
+          "mean_score": 0.079,
+          "fraud_rate": 0.085
+        },
+        {
+          "n": 400,
+          "score_min": 0.0874,
+          "score_max": 0.111,
+          "mean_score": 0.0978,
+          "fraud_rate": 0.1025
+        },
+        {
+          "n": 400,
+          "score_min": 0.111,
+          "score_max": 0.1626,
+          "mean_score": 0.1331,
+          "fraud_rate": 0.12
+        },
+        {
+          "n": 400,
+          "score_min": 0.1627,
+          "score_max": 0.3052,
+          "mean_score": 0.2175,
+          "fraud_rate": 0.2275
+        },
+        {
+          "n": 400,
+          "score_min": 0.3061,
+          "score_max": 0.9818,
+          "mean_score": 0.5949,
+          "fraud_rate": 0.54
+        }
+      ],
+      "ece": 0.0173
     }
   },
   "permutation_importance_test": [

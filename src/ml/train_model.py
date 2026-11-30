@@ -44,6 +44,7 @@ from sklearn.pipeline import Pipeline
 from sklearn.preprocessing import OneHotEncoder, StandardScaler
 from xgboost import XGBClassifier
 
+from src.ml.evaluation import evaluate_test_scores, save_calibration_plot
 from src.ml.explain import (
     bootstrap_saving_ci,
     cost_optimal_threshold,
@@ -60,6 +61,7 @@ from src.ml.features import (
 PROJECT_ROOT = Path(__file__).resolve().parents[2]
 DATA_PATH = PROJECT_ROOT / "data" / "synthetic_claims.csv"
 POLICY_REPORT_PATH = PROJECT_ROOT / "reports" / "decision_policy.json"
+CALIBRATION_FIGURE_PATH = PROJECT_ROOT / "reports" / "figures" / "calibration.png"
 ALPHA, BETA = 5, 1.5  # pénalités du score robuste : écart train/CV, variance inter-folds
 N_DECILES = 10
 LEGACY_FILE_TRACKING_URIS = {"mlruns", "./mlruns"}
@@ -251,6 +253,7 @@ def decision_policy(best_name: str, best_pipeline, X_train, y_train, X_test, y_t
                 "investigate_all": per_claim(0.0),
             },
             "saving_vs_no_investigation": bootstrap_saving_ci(y_test, test_scores, amounts, threshold),
+            **evaluate_test_scores(y_test, test_scores),
         },
         "permutation_importance_test": global_permutation_importance(best_pipeline, X_test, y_test),
     }
@@ -337,6 +340,12 @@ def main():
         })
         POLICY_REPORT_PATH.write_text(json.dumps(report, ensure_ascii=False, indent=2) + "\n",
                                       encoding="utf-8")
+        CALIBRATION_FIGURE_PATH.parent.mkdir(parents=True, exist_ok=True)
+        save_calibration_plot(report["test"]["calibration"]["bins"], CALIBRATION_FIGURE_PATH)
+        mlflow.log_artifact(str(CALIBRATION_FIGURE_PATH))
+        ci = report["test"]["ci95"]
+        print(f"AUC test : {ci['roc_auc']['value']} [IC95 {ci['roc_auc']['ci95_low']} ; "
+              f"{ci['roc_auc']['ci95_high']}] | ECE : {report['test']['calibration']['ece']}")
         saving = report["test"]["saving_vs_no_investigation"]
         print(f"Seuil coût-optimal : {report['threshold']} | dossiers à enquêter : "
               f"{report['test']['share_investigated']:.1%} | rappel : {report['test']['recall']:.1%}")

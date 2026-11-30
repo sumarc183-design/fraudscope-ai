@@ -107,6 +107,18 @@ Sur le dataset synthétique, XGBoost est le modèle retenu par le score robuste 
 | Lift — premier décile | 3,73 | 3,98 | 3,91 |
 | Score robuste pénalisé | 0,560 | 0,578 | **0,648** |
 
+Incertitude du modèle retenu sur le test (4 000 dossiers, IC 95 % par bootstrap, 1 000 tirages) :
+
+| Métrique | Valeur | IC 95 % |
+|---|---:|---|
+| AUC | 0,756 | [0,729 ; 0,781] |
+| Lift — premier décile | 3,91 | [3,55 ; 4,25] |
+| Brier | 0,094 | [0,087 ; 0,102] |
+
+Les scores sont proches de vraies probabilités : l'écart moyen entre le score et la part réelle de fraudes, par décile de score (ECE), vaut **0,017**. Le modèle sous-estime légèrement le risque des dossiers les mieux notés (5,8 % de fraudes pour un score moyen de 3 %) et le surestime un peu en haut de l'échelle (54 % pour 59 %). Une validation temporelle n'est pas possible : les données synthétiques ne portent pas de date.
+
+![Diagramme de calibration du modèle retenu sur le jeu de test](reports/figures/calibration.png)
+
 ### Seuil de décision fondé sur les coûts et explicabilité
 
 Le seuil « on enquête si score ≥ seuil » minimise un coût attendu, avec des **hypothèses de démonstration** : une enquête coûte 50 € ; une fraude non détectée coûte le montant du dossier (monture + verres). Le seuil est choisi sur les prédictions *out-of-fold* de la validation croisée (jamais sur le test), puis évalué sur le test (`reports/decision_policy.json`, régénéré par `python -m src.ml.train_model`).
