@@ -21,6 +21,10 @@ Un score de fraude seul est insuffisant pour un enquêteur : il faut pouvoir com
 
 ## Aperçu de la démo offline
 
+**Démo en ligne : [fraudscope-ai.streamlit.app](https://fraudscope-ai.streamlit.app/)** (mode offline,
+données synthétiques). L'application peut mettre une trentaine de secondes à se réveiller après une
+période d'inactivité.
+
 | Indicateur de risque | Sources et conclusion |
 |---|---|
 | ![Indicateur de risque et signaux détectés](docs/screenshots/offline-risk-report.png) | ![Sources réglementaires et conclusion](docs/screenshots/offline-sources-report.png) |
