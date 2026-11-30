@@ -27,7 +27,7 @@ La v1.0 démontre une chaîne complète sur données synthétiques. Les thèmes 
 | Haute | Explicabilité et seuils | Ajouter SHAP ou permutation importance et calibrer les seuils selon les coûts métier | **Fait le 30/11/2026 sur hypothèses de démonstration** (`src/ml/explain.py`, `reports/decision_policy.json`) ; reste à faire valider la matrice de coûts et la procédure de revue par le métier |
 | Haute | Sécurité applicative | Ajouter authentification, rôles, journalisation et protection des secrets | Modèle de menace, contrôle d'accès et audit trail validés |
 | Moyenne | Évaluation RAG | Élargir le jeu annoté et tester les refus quand les sources sont insuffisantes | **En partie fait le 30/11/2026** : 44 questions dont 10 hors périmètre, IC bootstrap, diagnostic de refus (0/10 refus, AUC de séparation 0,95). Restent : un second annotateur, un seuil de refus choisi sur un jeu distinct, l'évaluation des réponses générées |
-| Moyenne | Validation API | Imposer un schéma Pydantic strict pour les dossiers et gérer les cas d'erreur | Contrats API, erreurs documentées et tests de robustesse ajoutés |
+| Moyenne | Validation API | Imposer un schéma Pydantic strict pour les dossiers et gérer les cas d'erreur | **Fait le 30/11/2026** (`src/api/schemas.py`) : 9 champs obligatoires et bornés, champs inconnus et conversions refusés (422), pannes externes en 503 explicite, 8 tests de robustesse |
 | Moyenne | Observabilité | Suivre coûts, latence, erreurs et dérive des scores / prompts | Tableaux de bord, seuils d'alerte et politique de rétention documentés |
 | Basse | Cas management | Ajouter commentaires enquêteur, pièces et historique de révision | Workflow human-in-the-loop validé avec des utilisateurs métier |
 

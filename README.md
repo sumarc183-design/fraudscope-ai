@@ -65,6 +65,8 @@ $env:FRAUDSCOPE_MODE="offline"
 uvicorn src.api.main:app --reload
 ```
 
+`POST /investigate` applique un contrat strict (`src/api/schemas.py`) : les 9 champs du dossier sont obligatoires et bornés (par exemple `claim_day_of_week` de 0 à 6, prix de 0 à 5 000 €), un champ inconnu ou un nombre envoyé sous forme de texte est refusé, et `claim_id` n'accepte que lettres, chiffres, `-` et `_`. Un dossier mal formé reçoit une **422** qui nomme le champ en cause ; une panne du LLM, du modèle MLflow ou de Qdrant renvoie une **503** explicite au lieu d'une erreur 500. Le schéma complet est documenté sur `http://localhost:8000/docs`.
+
 Avec `FRAUDSCOPE_MODE=auto` (valeur par défaut), l'application bascule automatiquement en offline si aucun LLM n'est configuré (ni `ANTHROPIC_API_KEY`, ni `LLM_PROVIDER=ollama`).
 
 ## Parcours complet avec services externes
