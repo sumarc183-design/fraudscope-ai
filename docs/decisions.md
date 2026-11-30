@@ -170,6 +170,26 @@ conserve une conclusion prudente soumise a verification humaine.
 **Alternative ecartee** : simuler une reponse LLM statique. Elle serait plus
 simple, mais ne demontrerait ni le scoring explicable ni le retrieval reel.
 
+### Ajouter un LLM local avec Ollama (30 novembre 2026)
+
+**Decision** : la variable `LLM_PROVIDER` choisit le LLM de l'agent : `anthropic`
+(defaut, inchange) ou `ollama`, avec `qwen2.5:7b` par defaut. Le choix du mode
+et du fournisseur vit dans `src/agent/mode.py`, sans dependance lourde, pour
+que la demo en ligne demarre sans LangChain ni MLflow.
+
+**Pourquoi** : le parcours agent complet exigeait une cle payante. Avec Ollama,
+il se rejoue gratuitement et hors ligne, avec le meme graphe LangGraph, les
+memes outils et le meme prompt systeme. Essai du 30 novembre 2026 sur CPU
+(i9-13900H, sans GPU) : les trois outils sont appeles dans l'ordre et la
+synthese reste prudente, en 2 a 3 minutes.
+
+**Limite** : un modele de 7 milliards de parametres suit moins surement les
+consignes que Claude. Sa synthese doit etre relue comme celle de Claude, et
+la qualite des deux fournisseurs n'a pas ete comparee sur un jeu annote.
+
+**Alternative ecartee** : remplacer Claude par Ollama. Claude reste le
+fournisseur par defaut, plus fiable pour le function calling.
+
 ---
 
 ## Bloc 5 - API, UI et reporting

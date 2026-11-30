@@ -69,7 +69,12 @@ Avec `FRAUDSCOPE_MODE=auto` (valeur par défaut), l'application bascule automati
 
 ## Parcours complet avec services externes
 
-Le parcours agent complet est optionnel et demande une clé Anthropic, Qdrant, Langfuse et Docker. Ne renseignez jamais de secrets dans Git ; partez de `.env.example`.
+Le parcours agent complet est optionnel et demande un LLM, Qdrant et Docker (Langfuse est facultatif). Deux fournisseurs de LLM sont possibles :
+
+- **Claude** (par défaut) : renseigner `ANTHROPIC_API_KEY` ;
+- **LLM local avec [Ollama](https://ollama.com)**, sans clé ni coût : `ollama pull qwen2.5:7b`, puis `LLM_PROVIDER=ollama`. Testé le 30 novembre 2026 sur un processeur i9 sans GPU : l'agent appelle les trois outils dans l'ordre (score, sources, rapport) et rend sa synthèse en 2 à 3 minutes.
+
+Ne renseignez jamais de secrets dans Git ; partez de `.env.example`.
 
 ```bash
 cp .env.example .env
