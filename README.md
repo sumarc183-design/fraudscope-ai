@@ -65,7 +65,7 @@ $env:FRAUDSCOPE_MODE="offline"
 uvicorn src.api.main:app --reload
 ```
 
-Avec `FRAUDSCOPE_MODE=auto` (valeur par défaut), l'application bascule automatiquement en offline si `ANTHROPIC_API_KEY` est absente.
+Avec `FRAUDSCOPE_MODE=auto` (valeur par défaut), l'application bascule automatiquement en offline si aucun LLM n'est configuré (ni `ANTHROPIC_API_KEY`, ni `LLM_PROVIDER=ollama`).
 
 ## Parcours complet avec services externes
 
@@ -86,6 +86,10 @@ python src/rag/ingest.py
 uvicorn src.api.main:app --reload
 streamlit run streamlit_app/app.py
 ```
+
+`docker compose up -d` démarre Qdrant et **Langfuse v4 auto-hébergé** (web, worker, Postgres, ClickHouse, Redis, MinIO ; environ 3 Go de RAM), uniquement sur `127.0.0.1`. Un projet Langfuse est créé au premier démarrage, avec des clés de démonstration locales (`pk-lf-fraudscope-local` / `sk-lf-fraudscope-local`, voir `.env.example`). Les traces de l'agent (graphe LangGraph, appels au LLM et aux trois outils) apparaissent sur [http://localhost:3000](http://localhost:3000), avec le compte `demo@fraudscope.local` / `fraudscope-demo`.
+
+![Trace Langfuse de l'agent sous Ollama : boucle LangGraph, appels ChatOllama, puis score_claim, search_regulation et generate_investigation_report, avec durées et jetons](docs/screenshots/langfuse-agent-trace.png)
 
 MLflow utilise par défaut la base SQLite locale `mlflow.db`. Pour consulter les runs :
 
