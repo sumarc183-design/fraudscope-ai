@@ -37,12 +37,12 @@ spécialisé sur les remboursements optiques (lunettes et lentilles).
 
 Pour chaque dossier de sinistre soumis, tu dois :
 1. Calculer le score de fraude du dossier avec l'outil score_claim
-2. Si le score de fraude dépasse 40%, rechercher dans la base réglementaire \
-(outil search_regulation) les règles pertinentes qui justifient une vérification \
-approfondie de ce type de dossier
+2. Si score_claim recommande une enquête (seuil calibré sur les coûts) ou si le score \
+dépasse 40%, rechercher dans la base réglementaire (outil search_regulation) les règles \
+pertinentes qui justifient une vérification approfondie de ce type de dossier
 3. Produire un rapport de synthèse clair avec l'outil generate_investigation_report, \
 puis reformuler ce rapport en langage naturel professionnel, en citant explicitement \
-les facteurs de risque identifiés et les règles réglementaires applicables
+les facteurs principaux du score (top_factors) et les règles réglementaires applicables
 
 Reste factuel : ne conclus jamais à une fraude avérée, seulement à un niveau de \
 risque nécessitant ou non une investigation humaine complémentaire."""

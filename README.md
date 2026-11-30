@@ -103,9 +103,24 @@ Sur le dataset synthétique, XGBoost est le modèle retenu par le score robuste 
 
 | Métrique | Logistic Regression | Random Forest | XGBoost retenu |
 |---|---:|---:|---:|
-| AUC test | 0,759 | 0,764 | 0,756 |
-| Lift — premier décile | 3,71 | 3,96 | 3,89 |
-| Score robuste pénalisé | 0,560 | 0,580 | **0,649** |
+| AUC test | 0,758 | 0,764 | 0,756 |
+| Lift — premier décile | 3,73 | 3,98 | 3,91 |
+| Score robuste pénalisé | 0,560 | 0,578 | **0,648** |
+
+### Seuil de décision fondé sur les coûts et explicabilité
+
+Le seuil « on enquête si score ≥ seuil » minimise un coût attendu, avec des **hypothèses de démonstration** : une enquête coûte 50 € ; une fraude non détectée coûte le montant du dossier (monture + verres). Le seuil est choisi sur les prédictions *out-of-fold* de la validation croisée (jamais sur le test), puis évalué sur le test (`reports/decision_policy.json`, régénéré par `python -m src.ml.train_model`).
+
+| Politique (test, 4 000 dossiers) | Coût moyen par dossier |
+|---|---:|
+| Aucune enquête | 62,79 € |
+| Enquêter sur tout | 50,00 € |
+| Seuil fixe 0,5 | 44,31 € |
+| **Seuil coût-optimal 0,13** | **33,62 €** |
+
+Avec ce seuil, 25 % des dossiers partent en enquête, 62 % des fraudes sont détectées (précision 34 %), et l'économie par rapport à « aucune enquête » est de **29,17 € par dossier, IC 95 % [24,79 ; 33,68]** (bootstrap, 1 000 tirages). Ces montants dépendent entièrement des hypothèses de coût et des données synthétiques.
+
+L'outil `score_claim` de l'agent renvoie la recommandation d'enquête selon ce seuil et les **trois facteurs qui pèsent le plus sur le score du dossier** : contributions SHAP exactes calculées par XGBoost (`pred_contribs`), sans dépendance supplémentaire. L'importance globale est mesurée par permutation sur le test : le numéro de téléphone valide et le nombre de réclamations du prestataire sur 30 jours dominent (perte d'AUC d'environ 0,065 chacun).
 
 L'évaluation retrieval offline (BM25, 11 questions annotées, 6 documents dont 2 distracteurs) est reproductible sans LLM :
 

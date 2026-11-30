@@ -24,7 +24,7 @@ La v1.0 démontre une chaîne complète sur données synthétiques. Les thèmes 
 | Priorité | Sujet | Objectif | Critère de complétion |
 |---|---|---|---|
 | Haute | Gouvernance et données | Valider le cas d'usage sur données anonymisées, avec expertise métier et juridique | Autorisations, dictionnaire de données, protocole de biais et validation humaine documentés |
-| Haute | Explicabilité et seuils | Ajouter SHAP ou permutation importance et calibrer les seuils selon les coûts métier | Explication locale testée ; matrice de coûts et procédure de revue définies |
+| Haute | Explicabilité et seuils | Ajouter SHAP ou permutation importance et calibrer les seuils selon les coûts métier | **Fait le 30/11/2026 sur hypothèses de démonstration** (`src/ml/explain.py`, `reports/decision_policy.json`) ; reste à faire valider la matrice de coûts et la procédure de revue par le métier |
 | Haute | Sécurité applicative | Ajouter authentification, rôles, journalisation et protection des secrets | Modèle de menace, contrôle d'accès et audit trail validés |
 | Moyenne | Évaluation RAG | Élargir le jeu annoté et tester les refus quand les sources sont insuffisantes | Jeu versionné, accord inter-annotateur et métriques sur un échantillon représentatif |
 | Moyenne | Validation API | Imposer un schéma Pydantic strict pour les dossiers et gérer les cas d'erreur | Contrats API, erreurs documentées et tests de robustesse ajoutés |

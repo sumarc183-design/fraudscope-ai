@@ -19,6 +19,7 @@ est généré par data/generate_synthetic_data.py avec un signal volontairement
 bruité pour rester dans une fourchette d'AUC réaliste (~0.75-0.85).
 """
 
+import json
 import os
 from pathlib import Path
 
@@ -38,11 +39,17 @@ from sklearn.metrics import (
     recall_score,
     roc_auc_score,
 )
-from sklearn.model_selection import StratifiedKFold, train_test_split
+from sklearn.model_selection import StratifiedKFold, cross_val_predict, train_test_split
 from sklearn.pipeline import Pipeline
 from sklearn.preprocessing import OneHotEncoder, StandardScaler
 from xgboost import XGBClassifier
 
+from src.ml.explain import (
+    bootstrap_saving_ci,
+    cost_optimal_threshold,
+    global_permutation_importance,
+    policy_cost,
+)
 from src.ml.features import (
     BINARY_FEATURES,
     CATEGORICAL_FEATURES,
@@ -52,6 +59,7 @@ from src.ml.features import (
 
 PROJECT_ROOT = Path(__file__).resolve().parents[2]
 DATA_PATH = PROJECT_ROOT / "data" / "synthetic_claims.csv"
+POLICY_REPORT_PATH = PROJECT_ROOT / "reports" / "decision_policy.json"
 ALPHA, BETA = 5, 1.5  # pénalités du score robuste : écart train/CV, variance inter-folds
 N_DECILES = 10
 LEGACY_FILE_TRACKING_URIS = {"mlruns", "./mlruns"}
@@ -197,6 +205,57 @@ def cross_validate_model(model, X_train, y_train, n_splits: int = 5) -> list:
     return aucs
 
 
+def claim_amounts(X: pd.DataFrame) -> np.ndarray:
+    """Montant d'un dossier (monture + verres), perdu si une fraude n'est pas détectée."""
+    return (X["frame_price"] + X["lens_price"]).to_numpy(dtype=float)
+
+
+def decision_policy(best_name: str, best_pipeline, X_train, y_train, X_test, y_test) -> dict:
+    """Seuil fondé sur les coûts, choisi hors échantillon sur l'entraînement, évalué sur le test.
+
+    Le seuil est appris sur les prédictions out-of-fold de la validation croisée (jamais
+    sur le test) ; le test ne sert qu'à mesurer le coût et l'économie, avec un IC bootstrap.
+    """
+    skf = StratifiedKFold(n_splits=5, shuffle=True, random_state=42)
+    oof = cross_val_predict(build_pipeline(candidate_models()[best_name]), X_train, y_train,
+                            cv=skf, method="predict_proba")[:, 1]
+    policy = cost_optimal_threshold(y_train, oof, claim_amounts(X_train))
+    threshold = policy["threshold"]
+
+    test_scores = best_pipeline.predict_proba(X_test)[:, 1]
+    amounts = claim_amounts(X_test)
+    n_test = len(y_test)
+    flagged = test_scores >= threshold
+
+    def per_claim(t):
+        return round(policy_cost(y_test, test_scores, amounts, t) / n_test, 2)
+
+    return {
+        "model": best_name,
+        "hypotheses": {
+            "investigation_cost_eur": policy["investigation_cost"],
+            "missed_fraud_cost": "montant du dossier (monture + verres)",
+            "data": "synthétiques (data/generate_synthetic_data.py, graine fixe)",
+        },
+        "threshold": threshold,
+        "threshold_selected_on": "prédictions out-of-fold, validation croisée 5 plis sur l'entraînement",
+        "test": {
+            "n_claims": n_test,
+            "share_investigated": round(float(flagged.mean()), 4),
+            "recall": round(float(flagged[np.asarray(y_test) == 1].mean()), 4),
+            "precision": round(float(np.asarray(y_test)[flagged].mean()), 4) if flagged.any() else None,
+            "cost_per_claim": {
+                "policy": per_claim(threshold),
+                "threshold_0_5": per_claim(0.5),
+                "no_investigation": per_claim(1.01),
+                "investigate_all": per_claim(0.0),
+            },
+            "saving_vs_no_investigation": bootstrap_saving_ci(y_test, test_scores, amounts, threshold),
+        },
+        "permutation_importance_test": global_permutation_importance(best_pipeline, X_test, y_test),
+    }
+
+
 def main():
     tracking_uri = configure_mlflow()
     df = pd.read_csv(DATA_PATH)
@@ -265,6 +324,24 @@ def main():
         client.set_registered_model_alias("fraudscope-scoring", "champion", registered_version)
 
         print(f"\n=== Modèle retenu : {best_name} (robust_score={best['robust_score']:.4f}) ===")
+
+        # Seuil de décision fondé sur les coûts + importance des variables
+        report = decision_policy(best_name, best["pipeline"], X_train, y_train, X_test, y_test)
+        client.set_model_version_tag("fraudscope-scoring", registered_version,
+                                     "decision_threshold", str(report["threshold"]))
+        mlflow.log_dict(report, "decision_policy.json")
+        mlflow.log_metrics({
+            "decision_threshold": report["threshold"],
+            "test_cost_per_claim_policy": report["test"]["cost_per_claim"]["policy"],
+            "test_saving_per_claim": report["test"]["saving_vs_no_investigation"]["saving_per_claim"],
+        })
+        POLICY_REPORT_PATH.write_text(json.dumps(report, ensure_ascii=False, indent=2) + "\n",
+                                      encoding="utf-8")
+        saving = report["test"]["saving_vs_no_investigation"]
+        print(f"Seuil coût-optimal : {report['threshold']} | dossiers à enquêter : "
+              f"{report['test']['share_investigated']:.1%} | rappel : {report['test']['recall']:.1%}")
+        print(f"Économie par dossier vs aucune enquête : {saving['saving_per_claim']} € "
+              f"[IC95 {saving['ci95_low']} ; {saving['ci95_high']}]")
 
     return results
 

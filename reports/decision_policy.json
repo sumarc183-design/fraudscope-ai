@@ -1,0 +1,84 @@
+{
+  "model": "xgboost",
+  "hypotheses": {
+    "investigation_cost_eur": 50.0,
+    "missed_fraud_cost": "montant du dossier (monture + verres)",
+    "data": "synthétiques (data/generate_synthetic_data.py, graine fixe)"
+  },
+  "threshold": 0.13,
+  "threshold_selected_on": "prédictions out-of-fold, validation croisée 5 plis sur l'entraînement",
+  "test": {
+    "n_claims": 4000,
+    "share_investigated": 0.2507,
+    "recall": 0.6203,
+    "precision": 0.342,
+    "cost_per_claim": {
+      "policy": 33.62,
+      "threshold_0_5": 44.31,
+      "no_investigation": 62.79,
+      "investigate_all": 50.0
+    },
+    "saving_vs_no_investigation": {
+      "saving_per_claim": 29.17,
+      "ci95_low": 24.79,
+      "ci95_high": 33.68,
+      "n_boot": 1000
+    }
+  },
+  "permutation_importance_test": [
+    {
+      "feature": "phone_number_valid",
+      "label": "numéro de téléphone valide",
+      "auc_drop_mean": 0.0653,
+      "auc_drop_std": 0.0041
+    },
+    {
+      "feature": "provider_claim_count_30d",
+      "label": "réclamations du prestataire sur 30 jours",
+      "auc_drop_mean": 0.0644,
+      "auc_drop_std": 0.0024
+    },
+    {
+      "feature": "frame_price",
+      "label": "prix de la monture",
+      "auc_drop_mean": 0.0314,
+      "auc_drop_std": 0.0035
+    },
+    {
+      "feature": "lens_price",
+      "label": "prix des verres",
+      "auc_drop_mean": 0.0223,
+      "auc_drop_std": 0.0018
+    },
+    {
+      "feature": "claim_day_of_week",
+      "label": "jour de la réclamation",
+      "auc_drop_mean": 0.0161,
+      "auc_drop_std": 0.0032
+    },
+    {
+      "feature": "dpec_declared",
+      "label": "DPEC déclaré",
+      "auc_drop_mean": 0.0039,
+      "auc_drop_std": 0.0038
+    },
+    {
+      "feature": "days_since_last_claim",
+      "label": "jours depuis la dernière réclamation",
+      "auc_drop_mean": 0.0001,
+      "auc_drop_std": 0.0014
+    },
+    {
+      "feature": "rc_declared",
+      "label": "RC déclaré",
+      "auc_drop_mean": -0.0014,
+      "auc_drop_std": 0.0032
+    },
+    {
+      "feature": "age",
+      "label": "âge de l'assuré",
+      "auc_drop_mean": -0.0034,
+      "auc_drop_std": 0.0032
+    }
+  ]
+}

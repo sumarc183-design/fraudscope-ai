@@ -88,6 +88,39 @@ et accepte toujours une URI de serveur MLflow explicite.
 mais moins propre pour comparer les runs, tracer les metriques et remplacer le
 modele champion.
 
+### Choisir le seuil de decision selon les couts (30 novembre 2026)
+
+**Decision** : le seuil d'enquete minimise un cout attendu (enquete : 50 EUR,
+hypothese ; fraude non detectee : montant du dossier). Il est choisi sur les
+predictions out-of-fold de la validation croisee de l'entrainement, stocke dans
+le tag `decision_threshold` de la version champion, et evalue une seule fois
+sur le test avec un IC bootstrap (`reports/decision_policy.json`).
+
+**Pourquoi** : les seuils fixes (0,5 pour les metriques, 0,4 / 0,7 pour les
+niveaux de risque) ne tenaient compte ni de l'asymetrie des erreurs ni du
+montant en jeu. Sur le test, le seuil 0,13 coute 33,62 EUR par dossier contre
+44,31 EUR au seuil 0,5. Choisir le seuil sur le test aurait surestime ce gain.
+
+**Limite** : les couts sont des hypotheses de demonstration sur donnees
+synthetiques ; une vraie matrice de couts et une capacite d'enquete doivent
+etre definies avec le metier.
+
+### Expliquer chaque score avec les contributions SHAP natives de XGBoost (30 novembre 2026)
+
+**Decision** : `score_claim` renvoie les trois facteurs qui pesent le plus sur
+le score du dossier, calcules par `booster.predict(..., pred_contribs=True)`
+(TreeSHAP exact) puis regroupes par variable lisible. L'importance globale est
+mesuree par permutation (perte d'AUC sur le test).
+
+**Pourquoi** : la description de l'outil promettait deja ces facteurs sans les
+fournir. Les contributions natives evitent d'ajouter la bibliotheque `shap` ;
+un test verifie leur additivite (somme + biais = marge du modele).
+
+**Correction associee** : les seuils de prix au 90e centile etaient recalcules
+dans `transform`, donc sur le lot score. Pour un dossier seul (agent, API), ils
+valaient son propre prix et les indicateurs restaient a 0. Ils sont desormais
+appris dans `fit`.
+
 ---
 
 ## Bloc 3 - RAG reglementaire
