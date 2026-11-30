@@ -304,6 +304,19 @@ Langfuse Cloud (`LANGFUSE_HOST=https://cloud.langfuse.com`).
 ClickHouse/Redis/stockage objet au compose pour un service dont l'usage
 reste optionnel dans le projet.
 
+**Revision du 30 novembre 2026 : passage a Langfuse v4 auto-heberge.** Un
+essai a montre que le SDK Python `langfuse` 4.x du lockfile ne fonctionne pas
+avec le serveur 2.95.11 : la verification d'authentification echoue et aucune
+trace n'arrive. Le stack local etait donc casse. `docker-compose.yml` reprend
+desormais le compose officiel de Langfuse, reduit a l'essentiel : web et
+worker `4.89.0`, Postgres 17, ClickHouse, Redis et MinIO, tous lies a
+`127.0.0.1`. Un projet et ses cles de demonstration sont crees au premier
+demarrage (`LANGFUSE_INIT_*`), sans passer par l'interface. Essai du
+30 novembre 2026 avec l'agent sous Ollama : 19 evenements recus (graphe
+LangGraph, 4 appels `ChatOllama`, les 3 outils). Cout : environ 3 Go de RAM.
+Les images viennent de Docker Hub (`docker.io/langfuse/...`) : le miroir
+`docker.langfuse.com` a renvoye des erreurs lors de l'essai.
+
 ### Ajouter lint et scan de securite a la CI
 
 **Decision** : ajouter deux etapes a `.github/workflows/tests.yml` : `ruff

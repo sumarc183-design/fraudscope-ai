@@ -1,42 +1,163 @@
-version: "3.8"
+# Chaîne locale complète de FraudScope AI : Qdrant (RAG) et Langfuse v4 auto-hébergé
+# (observabilité de l'agent), d'après le docker-compose officiel de Langfuse.
+#
+# Tout est lié à 127.0.0.1 : rien n'est exposé hors de la machine. Les mots de passe
+# et les clés ci-dessous sont des valeurs de DÉMONSTRATION LOCALE, connues de tous :
+# ne réutilisez jamais ce fichier tel quel sur un serveur accessible.
+#
+# Démarrage : docker compose up -d   (environ 3 Go de RAM)
+# Interface Langfuse : http://localhost:3000  (demo@fraudscope.local / fraudscope-demo)
+
+x-langfuse-env: &langfuse-env
+  NEXTAUTH_URL: http://localhost:3000
+  DATABASE_URL: postgresql://postgres:postgres@postgres:5432/postgres
+  SALT: fraudscope-local-salt
+  ENCRYPTION_KEY: "0000000000000000000000000000000000000000000000000000000000000000"
+  TELEMETRY_ENABLED: "false"
+  CLICKHOUSE_MIGRATION_URL: clickhouse://clickhouse:9000
+  CLICKHOUSE_URL: http://clickhouse:8123
+  CLICKHOUSE_USER: clickhouse
+  CLICKHOUSE_PASSWORD: clickhouse
+  CLICKHOUSE_CLUSTER_ENABLED: "false"
+  LANGFUSE_S3_EVENT_UPLOAD_BUCKET: langfuse
+  LANGFUSE_S3_EVENT_UPLOAD_REGION: auto
+  LANGFUSE_S3_EVENT_UPLOAD_ACCESS_KEY_ID: minio
+  LANGFUSE_S3_EVENT_UPLOAD_SECRET_ACCESS_KEY: miniosecret
+  LANGFUSE_S3_EVENT_UPLOAD_ENDPOINT: http://minio:9000
+  LANGFUSE_S3_EVENT_UPLOAD_FORCE_PATH_STYLE: "true"
+  LANGFUSE_S3_EVENT_UPLOAD_PREFIX: events/
+  LANGFUSE_S3_MEDIA_UPLOAD_BUCKET: langfuse
+  LANGFUSE_S3_MEDIA_UPLOAD_REGION: auto
+  LANGFUSE_S3_MEDIA_UPLOAD_ACCESS_KEY_ID: minio
+  LANGFUSE_S3_MEDIA_UPLOAD_SECRET_ACCESS_KEY: miniosecret
+  LANGFUSE_S3_MEDIA_UPLOAD_ENDPOINT: http://minio:9000
+  LANGFUSE_S3_MEDIA_UPLOAD_FORCE_PATH_STYLE: "true"
+  LANGFUSE_S3_MEDIA_UPLOAD_PREFIX: media/
+  REDIS_HOST: redis
+  REDIS_PORT: "6379"
+  REDIS_AUTH: myredissecret
+
+x-langfuse-depends-on: &langfuse-depends-on
+  postgres:
+    condition: service_healthy
+  minio:
+    condition: service_healthy
+  redis:
+    condition: service_healthy
+  clickhouse:
+    condition: service_healthy
 
 services:
   qdrant:
     image: qdrant/qdrant:v1.18.3
     ports:
-      - "6333:6333"
-      - "6334:6334"
+      - 127.0.0.1:6333:6333
+      - 127.0.0.1:6334:6334
     volumes:
       - qdrant_data:/qdrant/storage
 
-  # Langfuse peut aussi être utilisé en cloud (gratuit pour un projet perso) :
-  # https://cloud.langfuse.com — dans ce cas, inutile de lancer ce service,
-  # il suffit de renseigner LANGFUSE_HOST=https://cloud.langfuse.com dans .env
-  langfuse-db:
-    image: postgres:15
-    environment:
-      POSTGRES_USER: langfuse
-      POSTGRES_PASSWORD: langfuse
-      POSTGRES_DB: langfuse
-    volumes:
-      - langfuse_db_data:/var/lib/postgresql/data
+  langfuse-worker:
+    image: docker.io/langfuse/langfuse-worker:4.89.0
+    restart: unless-stopped
+    depends_on: *langfuse-depends-on
+    environment: *langfuse-env
 
-  # Épinglé sur la lignée 2.x : Langfuse v3+ exige ClickHouse, Redis et un
-  # stockage S3/blob en plus de Postgres (cf. docs/decisions.md). Le
-  # docker-compose ci-dessous reste volontairement minimal (Postgres
-  # uniquement) ; pour la dernière version, utiliser Langfuse Cloud.
-  langfuse:
-    image: langfuse/langfuse:2.95.11
-    depends_on:
-      - langfuse-db
+  langfuse-web:
+    image: docker.io/langfuse/langfuse:4.89.0
+    restart: unless-stopped
+    depends_on: *langfuse-depends-on
     ports:
-      - "3000:3000"
+      - 127.0.0.1:3000:3000
     environment:
-      DATABASE_URL: postgresql://langfuse:langfuse@langfuse-db:5432/langfuse
-      NEXTAUTH_SECRET: changeme
-      NEXTAUTH_URL: http://localhost:3000
-      SALT: changeme
+      <<: *langfuse-env
+      NEXTAUTH_SECRET: fraudscope-local-nextauth
+      LANGFUSE_S3_MEDIA_UPLOAD_ENDPOINT: http://localhost:9090
+      LANGFUSE_S3_MEDIA_UPLOAD_INTERNAL_ENDPOINT: http://minio:9000
+      # Projet créé au premier démarrage, sans passer par l'interface :
+      # les clés correspondent à celles de .env.example.
+      LANGFUSE_INIT_ORG_ID: fraudscope
+      LANGFUSE_INIT_ORG_NAME: FraudScope
+      LANGFUSE_INIT_PROJECT_ID: fraudscope-ai
+      LANGFUSE_INIT_PROJECT_NAME: fraudscope-ai
+      LANGFUSE_INIT_PROJECT_PUBLIC_KEY: pk-lf-fraudscope-local
+      LANGFUSE_INIT_PROJECT_SECRET_KEY: sk-lf-fraudscope-local
+      LANGFUSE_INIT_USER_EMAIL: demo@fraudscope.local
+      LANGFUSE_INIT_USER_NAME: Demo
+      LANGFUSE_INIT_USER_PASSWORD: fraudscope-demo
+
+  clickhouse:
+    image: docker.io/clickhouse/clickhouse-server:26.3.62.3
+    restart: unless-stopped
+    user: "101:101"
+    environment:
+      CLICKHOUSE_DB: default
+      CLICKHOUSE_USER: clickhouse
+      CLICKHOUSE_PASSWORD: clickhouse
+    volumes:
+      - langfuse_clickhouse_data:/var/lib/clickhouse
+      - langfuse_clickhouse_logs:/var/log/clickhouse-server
+    healthcheck:
+      test: wget --no-verbose --tries=1 --spider http://localhost:8123/ping || exit 1
+      interval: 5s
+      timeout: 5s
+      retries: 10
+      start_period: 1s
+
+  minio:
+    image: cgr.dev/chainguard/minio
+    restart: unless-stopped
+    entrypoint: sh
+    # crée le bucket 'langfuse' avant de démarrer le service
+    command: -c 'mkdir -p /data/langfuse && minio server --address ":9000" --console-address ":9001" /data'
+    environment:
+      MINIO_ROOT_USER: minio
+      MINIO_ROOT_PASSWORD: miniosecret
+    ports:
+      - 127.0.0.1:9090:9000
+    volumes:
+      - langfuse_minio_data:/data
+    healthcheck:
+      test: ["CMD", "mc", "ready", "local"]
+      interval: 1s
+      timeout: 5s
+      retries: 5
+      start_period: 1s
+
+  redis:
+    image: docker.io/redis:7
+    restart: unless-stopped
+    command: >
+      --requirepass myredissecret
+      --maxmemory-policy noeviction
+    volumes:
+      - langfuse_redis_data:/data
+    healthcheck:
+      test: ["CMD", "redis-cli", "-a", "myredissecret", "ping"]
+      interval: 3s
+      timeout: 10s
+      retries: 10
+
+  postgres:
+    image: docker.io/postgres:17
+    restart: unless-stopped
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U postgres"]
+      interval: 3s
+      timeout: 3s
+      retries: 10
+    environment:
+      POSTGRES_USER: postgres
+      POSTGRES_PASSWORD: postgres
+      POSTGRES_DB: postgres
+      TZ: UTC
+      PGTZ: UTC
+    volumes:
+      - langfuse_postgres_data:/var/lib/postgresql/data
 
 volumes:
   qdrant_data:
-  langfuse_db_data:
+  langfuse_postgres_data:
+  langfuse_clickhouse_data:
+  langfuse_clickhouse_logs:
+  langfuse_minio_data:
+  langfuse_redis_data:
