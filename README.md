@@ -134,19 +134,25 @@ Avec ce seuil, 25 % des dossiers partent en enquête, 62 % des fraudes sont dét
 
 L'outil `score_claim` de l'agent renvoie la recommandation d'enquête selon ce seuil et les **trois facteurs qui pèsent le plus sur le score du dossier** : contributions SHAP exactes calculées par XGBoost (`pred_contribs`), sans dépendance supplémentaire. L'importance globale est mesurée par permutation sur le test : le numéro de téléphone valide et le nombre de réclamations du prestataire sur 30 jours dominent (perte d'AUC d'environ 0,065 chacun).
 
-L'évaluation retrieval offline (BM25, 11 questions annotées, 6 documents dont 2 distracteurs) est reproductible sans LLM :
+### Évaluation du RAG
+
+Le jeu annoté (`docs/eval_dataset.jsonl`) compte **44 questions** sur un corpus de 6 documents dont 2 distracteurs (dentaire, hospitalisation) : 34 dans le périmètre, souvent reformulées sans les mots exacts du texte, et **10 hors périmètre** (kinésithérapie, résiliation, arrêt de travail, prothèse auditive…). L'évaluation du retrieval est reproductible sans LLM :
 
 ```bash
-python -m src.eval.rag_eval --retrieval-only --lexical-only
+python -m src.eval.rag_eval --retrieval-only --lexical-only   # BM25 seul
+python -m src.eval.rag_eval --retrieval-only                  # hybride (Qdrant + BM25, RRF)
 ```
 
-| Métrique retrieval | Valeur |
-|---|---:|
-| Precision@5 | 0,200 |
-| Recall@5 | 1,000 |
-| NDCG@5 | 0,966 |
+| 34 questions dans le périmètre (IC 95 % bootstrap) | BM25 seul | Hybride |
+|---|---:|---:|
+| Bonne source classée première (hit@1) | 0,853 [0,735 ; 0,971] | **0,941 [0,853 ; 1,000]** |
+| NDCG@5 | 0,934 [0,875 ; 0,985] | **0,978 [0,946 ; 1,000]** |
 
-Le Recall@5 et le NDCG@5 montrent que la source attendue est retrouvée et généralement placée en tête. La faible précision est attendue lorsque chaque question ne dispose que d'une source attendue parmi cinq résultats. L'évaluation des réponses générées (faithfulness, relevancy et correctness) nécessite une clé LLM et reste à étendre avant toute conclusion robuste.
+Avec 6 documents, Recall@5 vaut 1 et Precision@5 vaut 0,2 pour toutes les questions : ces deux métriques n'informent pas ici, d'où le hit@1. Les deux erreurs de l'hybride sont des confusions entre guides voisins (dossier sans historique de correction rangé sous les prix optiques, indicateurs d'un opticien très actif sous la cohérence DPEC/RC).
+
+**Questions hors périmètre : le retriever ne refuse jamais** (0 sur 10) ; il renvoie toujours ses meilleurs passages, et c'est le prompt de l'agent qui doit empêcher d'en tirer une règle. La similarité cosinus du meilleur passage sépare assez bien les deux groupes (AUC 0,95), sans séparation parfaite : la question hors sujet la plus proche (« délai de carence pour une hospitalisation », 0,589, rapprochée du guide hospitalisation) dépasse la question légitime la moins bien notée (0,476). Un seuil de refus serait donc à choisir sur un jeu distinct de celui qui sert à mesurer ; il n'est pas encore implémenté.
+
+L'évaluation des réponses générées (faithfulness, relevancy et correctness) nécessite une clé LLM et reste à étendre avant toute conclusion robuste.
 
 ## Qualité et tests
 

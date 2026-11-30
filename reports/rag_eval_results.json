@@ -1,189 +1,779 @@
-[
-  {
-    "question": "Quel est le seuil de prix qui déclenche une vérification manuelle sur une monture ?",
-    "expected_sources": [
-      "01_seuils_prix.md"
-    ],
-    "retrieved_sources": [
-      "02_coherence_dpec_rc.md",
-      "01_seuils_prix.md",
-      "06_hospitalisation_duree_sejour.md",
-      "05_seuils_prix_dentaire.md",
-      "03_reclamations_groupees.md"
-    ],
-    "evaluation_mode": "retrieval_only_lexical",
-    "precision_at_5": 0.2,
-    "recall_at_5": 1.0,
-    "ndcg_at_5": 0.6309
+{
+  "summary_in_scope": {
+    "precision": {
+      "mean": 0.2,
+      "ci95_low": 0.2,
+      "ci95_high": 0.2,
+      "n": 34
+    },
+    "recall": {
+      "mean": 1.0,
+      "ci95_low": 1.0,
+      "ci95_high": 1.0,
+      "n": 34
+    },
+    "ndcg": {
+      "mean": 0.978,
+      "ci95_low": 0.946,
+      "ci95_high": 1.0,
+      "n": 34
+    },
+    "hit_at_1": {
+      "mean": 0.941,
+      "ci95_low": 0.853,
+      "ci95_high": 1.0,
+      "n": 34
+    }
   },
-  {
-    "question": "Quel écart entre DPEC et RC justifie une demande de justificatif ?",
-    "expected_sources": [
-      "02_coherence_dpec_rc.md"
-    ],
-    "retrieved_sources": [
-      "02_coherence_dpec_rc.md",
-      "04_jour_reclamation_coherence.md",
-      "03_reclamations_groupees.md",
-      "05_seuils_prix_dentaire.md",
-      "01_seuils_prix.md"
-    ],
-    "evaluation_mode": "retrieval_only_lexical",
-    "precision_at_5": 0.2,
-    "recall_at_5": 1.0,
-    "ndcg_at_5": 1.0
+  "out_of_scope_diagnostics": {
+    "n_out_of_scope": 10,
+    "refusal_rate": 0.0,
+    "separation_auc_top_lexical_score": 0.918,
+    "max_top_lexical_score_out_of_scope": 13.966,
+    "min_top_lexical_score_in_scope": 5.967,
+    "separation_auc_top_dense_similarity": 0.95,
+    "max_top_dense_similarity_out_of_scope": 0.5891,
+    "min_top_dense_similarity_in_scope": 0.4762
   },
-  {
-    "question": "Combien de réclamations d'un même prestataire sur 30 jours sont considérées comme suspectes ?",
-    "expected_sources": [
-      "03_reclamations_groupees.md"
-    ],
-    "retrieved_sources": [
-      "03_reclamations_groupees.md",
-      "04_jour_reclamation_coherence.md",
-      "01_seuils_prix.md",
-      "06_hospitalisation_duree_sejour.md",
-      "05_seuils_prix_dentaire.md"
-    ],
-    "evaluation_mode": "retrieval_only_lexical",
-    "precision_at_5": 0.2,
-    "recall_at_5": 1.0,
-    "ndcg_at_5": 1.0
-  },
-  {
-    "question": "Une réclamation faite un dimanche est-elle automatiquement considérée comme frauduleuse ?",
-    "expected_sources": [
-      "04_jour_reclamation_coherence.md"
-    ],
-    "retrieved_sources": [
-      "04_jour_reclamation_coherence.md",
-      "02_coherence_dpec_rc.md",
-      "06_hospitalisation_duree_sejour.md",
-      "01_seuils_prix.md",
-      "03_reclamations_groupees.md"
-    ],
-    "evaluation_mode": "retrieval_only_lexical",
-    "precision_at_5": 0.2,
-    "recall_at_5": 1.0,
-    "ndcg_at_5": 1.0
-  },
-  {
-    "question": "Que faire si le numéro de téléphone du bénéficiaire est invalide ?",
-    "expected_sources": [
-      "04_jour_reclamation_coherence.md"
-    ],
-    "retrieved_sources": [
-      "04_jour_reclamation_coherence.md",
-      "01_seuils_prix.md",
-      "03_reclamations_groupees.md",
-      "06_hospitalisation_duree_sejour.md",
-      "02_coherence_dpec_rc.md"
-    ],
-    "evaluation_mode": "retrieval_only_lexical",
-    "precision_at_5": 0.2,
-    "recall_at_5": 1.0,
-    "ndcg_at_5": 1.0
-  },
-  {
-    "question": "Quel est le seuil de prix qui déclenche une vérification manuelle sur une couronne céramique ?",
-    "expected_sources": [
-      "05_seuils_prix_dentaire.md"
-    ],
-    "retrieved_sources": [
-      "05_seuils_prix_dentaire.md",
-      "02_coherence_dpec_rc.md",
-      "01_seuils_prix.md",
-      "06_hospitalisation_duree_sejour.md",
-      "03_reclamations_groupees.md"
-    ],
-    "evaluation_mode": "retrieval_only_lexical",
-    "precision_at_5": 0.2,
-    "recall_at_5": 1.0,
-    "ndcg_at_5": 1.0
-  },
-  {
-    "question": "Combien d'implants dentaires posés lors d'une même séance déclenchent un signalement ?",
-    "expected_sources": [
-      "05_seuils_prix_dentaire.md"
-    ],
-    "retrieved_sources": [
-      "05_seuils_prix_dentaire.md",
-      "01_seuils_prix.md",
-      "03_reclamations_groupees.md",
-      "06_hospitalisation_duree_sejour.md",
-      "04_jour_reclamation_coherence.md"
-    ],
-    "evaluation_mode": "retrieval_only_lexical",
-    "precision_at_5": 0.2,
-    "recall_at_5": 1.0,
-    "ndcg_at_5": 1.0
-  },
-  {
-    "question": "Quel écart entre un devis dentaire et la facture finale doit être signalé ?",
-    "expected_sources": [
-      "05_seuils_prix_dentaire.md"
-    ],
-    "retrieved_sources": [
-      "05_seuils_prix_dentaire.md",
-      "01_seuils_prix.md",
-      "04_jour_reclamation_coherence.md",
-      "03_reclamations_groupees.md",
-      "02_coherence_dpec_rc.md"
-    ],
-    "evaluation_mode": "retrieval_only_lexical",
-    "precision_at_5": 0.2,
-    "recall_at_5": 1.0,
-    "ndcg_at_5": 1.0
-  },
-  {
-    "question": "Quand une durée de séjour hospitalier doit-elle être vérifiée ?",
-    "expected_sources": [
-      "06_hospitalisation_duree_sejour.md"
-    ],
-    "retrieved_sources": [
-      "06_hospitalisation_duree_sejour.md",
-      "01_seuils_prix.md",
-      "04_jour_reclamation_coherence.md",
-      "05_seuils_prix_dentaire.md",
-      "03_reclamations_groupees.md"
-    ],
-    "evaluation_mode": "retrieval_only_lexical",
-    "precision_at_5": 0.2,
-    "recall_at_5": 1.0,
-    "ndcg_at_5": 1.0
-  },
-  {
-    "question": "Dans quel cas la facturation d'une chambre particulière doit-elle être signalée ?",
-    "expected_sources": [
-      "06_hospitalisation_duree_sejour.md"
-    ],
-    "retrieved_sources": [
-      "06_hospitalisation_duree_sejour.md",
-      "01_seuils_prix.md",
-      "04_jour_reclamation_coherence.md",
-      "03_reclamations_groupees.md",
-      "05_seuils_prix_dentaire.md"
-    ],
-    "evaluation_mode": "retrieval_only_lexical",
-    "precision_at_5": 0.2,
-    "recall_at_5": 1.0,
-    "ndcg_at_5": 1.0
-  },
-  {
-    "question": "Quel prestataire de soins optiques dépassant combien de réclamations sur 30 jours doit être vérifié pour risque de fraude en réseau ?",
-    "expected_sources": [
-      "03_reclamations_groupees.md"
-    ],
-    "retrieved_sources": [
-      "03_reclamations_groupees.md",
-      "01_seuils_prix.md",
-      "04_jour_reclamation_coherence.md",
-      "06_hospitalisation_duree_sejour.md",
-      "02_coherence_dpec_rc.md"
-    ],
-    "evaluation_mode": "retrieval_only_lexical",
-    "precision_at_5": 0.2,
-    "recall_at_5": 1.0,
-    "ndcg_at_5": 1.0
-  }
-]
+  "questions": [
+    {
+      "question": "Quel est le seuil de prix qui déclenche une vérification manuelle sur une monture ?",
+      "out_of_scope": false,
+      "expected_sources": [
+        "01_seuils_prix.md"
+      ],
+      "retrieved_sources": [
+        "01_seuils_prix.md",
+        "05_seuils_prix_dentaire.md"
+      ],
+      "evaluation_mode": "retrieval_only_hybrid",
+      "top_lexical_score": 16.625,
+      "top_dense_similarity": 0.7551,
+      "precision_at_5": 0.2,
+      "recall_at_5": 1.0,
+      "ndcg_at_5": 1.0
+    },
+    {
+      "question": "Quel écart entre DPEC et RC justifie une demande de justificatif ?",
+      "out_of_scope": false,
+      "expected_sources": [
+        "02_coherence_dpec_rc.md"
+      ],
+      "retrieved_sources": [
+        "02_coherence_dpec_rc.md",
+        "04_jour_reclamation_coherence.md"
+      ],
+      "evaluation_mode": "retrieval_only_hybrid",
+      "top_lexical_score": 22.725,
+      "top_dense_similarity": 0.7056,
+      "precision_at_5": 0.2,
+      "recall_at_5": 1.0,
+      "ndcg_at_5": 1.0
+    },
+    {
+      "question": "Combien de réclamations d'un même prestataire sur 30 jours sont considérées comme suspectes ?",
+      "out_of_scope": false,
+      "expected_sources": [
+        "03_reclamations_groupees.md"
+      ],
+      "retrieved_sources": [
+        "03_reclamations_groupees.md",
+        "06_hospitalisation_duree_sejour.md"
+      ],
+      "evaluation_mode": "retrieval_only_hybrid",
+      "top_lexical_score": 18.942,
+      "top_dense_similarity": 0.6799,
+      "precision_at_5": 0.2,
+      "recall_at_5": 1.0,
+      "ndcg_at_5": 1.0
+    },
+    {
+      "question": "Une réclamation faite un dimanche est-elle automatiquement considérée comme frauduleuse ?",
+      "out_of_scope": false,
+      "expected_sources": [
+        "04_jour_reclamation_coherence.md"
+      ],
+      "retrieved_sources": [
+        "04_jour_reclamation_coherence.md",
+        "02_coherence_dpec_rc.md",
+        "06_hospitalisation_duree_sejour.md",
+        "03_reclamations_groupees.md"
+      ],
+      "evaluation_mode": "retrieval_only_hybrid",
+      "top_lexical_score": 12.733,
+      "top_dense_similarity": 0.636,
+      "precision_at_5": 0.2,
+      "recall_at_5": 1.0,
+      "ndcg_at_5": 1.0
+    },
+    {
+      "question": "Que faire si le numéro de téléphone du bénéficiaire est invalide ?",
+      "out_of_scope": false,
+      "expected_sources": [
+        "04_jour_reclamation_coherence.md"
+      ],
+      "retrieved_sources": [
+        "04_jour_reclamation_coherence.md",
+        "01_seuils_prix.md",
+        "02_coherence_dpec_rc.md",
+        "03_reclamations_groupees.md"
+      ],
+      "evaluation_mode": "retrieval_only_hybrid",
+      "top_lexical_score": 16.521,
+      "top_dense_similarity": 0.583,
+      "precision_at_5": 0.2,
+      "recall_at_5": 1.0,
+      "ndcg_at_5": 1.0
+    },
+    {
+      "question": "Quel est le seuil de prix qui déclenche une vérification manuelle sur une couronne céramique ?",
+      "out_of_scope": false,
+      "expected_sources": [
+        "05_seuils_prix_dentaire.md"
+      ],
+      "retrieved_sources": [
+        "05_seuils_prix_dentaire.md",
+        "01_seuils_prix.md"
+      ],
+      "evaluation_mode": "retrieval_only_hybrid",
+      "top_lexical_score": 21.751,
+      "top_dense_similarity": 0.8173,
+      "precision_at_5": 0.2,
+      "recall_at_5": 1.0,
+      "ndcg_at_5": 1.0
+    },
+    {
+      "question": "Combien d'implants dentaires posés lors d'une même séance déclenchent un signalement ?",
+      "out_of_scope": false,
+      "expected_sources": [
+        "05_seuils_prix_dentaire.md"
+      ],
+      "retrieved_sources": [
+        "05_seuils_prix_dentaire.md",
+        "03_reclamations_groupees.md"
+      ],
+      "evaluation_mode": "retrieval_only_hybrid",
+      "top_lexical_score": 24.363,
+      "top_dense_similarity": 0.7914,
+      "precision_at_5": 0.2,
+      "recall_at_5": 1.0,
+      "ndcg_at_5": 1.0
+    },
+    {
+      "question": "Quel écart entre un devis dentaire et la facture finale doit être signalé ?",
+      "out_of_scope": false,
+      "expected_sources": [
+        "05_seuils_prix_dentaire.md"
+      ],
+      "retrieved_sources": [
+        "05_seuils_prix_dentaire.md",
+        "01_seuils_prix.md"
+      ],
+      "evaluation_mode": "retrieval_only_hybrid",
+      "top_lexical_score": 30.225,
+      "top_dense_similarity": 0.8109,
+      "precision_at_5": 0.2,
+      "recall_at_5": 1.0,
+      "ndcg_at_5": 1.0
+    },
+    {
+      "question": "Quand une durée de séjour hospitalier doit-elle être vérifiée ?",
+      "out_of_scope": false,
+      "expected_sources": [
+        "06_hospitalisation_duree_sejour.md"
+      ],
+      "retrieved_sources": [
+        "06_hospitalisation_duree_sejour.md",
+        "04_jour_reclamation_coherence.md"
+      ],
+      "evaluation_mode": "retrieval_only_hybrid",
+      "top_lexical_score": 26.642,
+      "top_dense_similarity": 0.826,
+      "precision_at_5": 0.2,
+      "recall_at_5": 1.0,
+      "ndcg_at_5": 1.0
+    },
+    {
+      "question": "Dans quel cas la facturation d'une chambre particulière doit-elle être signalée ?",
+      "out_of_scope": false,
+      "expected_sources": [
+        "06_hospitalisation_duree_sejour.md"
+      ],
+      "retrieved_sources": [
+        "06_hospitalisation_duree_sejour.md",
+        "05_seuils_prix_dentaire.md",
+        "01_seuils_prix.md"
+      ],
+      "evaluation_mode": "retrieval_only_hybrid",
+      "top_lexical_score": 26.767,
+      "top_dense_similarity": 0.6996,
+      "precision_at_5": 0.2,
+      "recall_at_5": 1.0,
+      "ndcg_at_5": 1.0
+    },
+    {
+      "question": "Quel prestataire de soins optiques dépassant combien de réclamations sur 30 jours doit être vérifié pour risque de fraude en réseau ?",
+      "out_of_scope": false,
+      "expected_sources": [
+        "03_reclamations_groupees.md"
+      ],
+      "retrieved_sources": [
+        "03_reclamations_groupees.md",
+        "01_seuils_prix.md",
+        "02_coherence_dpec_rc.md"
+      ],
+      "evaluation_mode": "retrieval_only_hybrid",
+      "top_lexical_score": 22.634,
+      "top_dense_similarity": 0.7013,
+      "precision_at_5": 0.2,
+      "recall_at_5": 1.0,
+      "ndcg_at_5": 1.0
+    },
+    {
+      "question": "Quels traitements de verres demandent une attention particulière lors du contrôle des prix ?",
+      "out_of_scope": false,
+      "expected_sources": [
+        "01_seuils_prix.md"
+      ],
+      "retrieved_sources": [
+        "01_seuils_prix.md",
+        "05_seuils_prix_dentaire.md"
+      ],
+      "evaluation_mode": "retrieval_only_hybrid",
+      "top_lexical_score": 21.333,
+      "top_dense_similarity": 0.7612,
+      "precision_at_5": 0.2,
+      "recall_at_5": 1.0,
+      "ndcg_at_5": 1.0
+    },
+    {
+      "question": "Le seuil de prix des verres est-il calculé comme celui des montures ?",
+      "out_of_scope": false,
+      "expected_sources": [
+        "01_seuils_prix.md"
+      ],
+      "retrieved_sources": [
+        "01_seuils_prix.md",
+        "02_coherence_dpec_rc.md",
+        "03_reclamations_groupees.md"
+      ],
+      "evaluation_mode": "retrieval_only_hybrid",
+      "top_lexical_score": 15.518,
+      "top_dense_similarity": 0.773,
+      "precision_at_5": 0.2,
+      "recall_at_5": 1.0,
+      "ndcg_at_5": 1.0
+    },
+    {
+      "question": "Faut-il signaler un rapport monture / verres atypique si aucun des deux prix ne dépasse son seuil ?",
+      "out_of_scope": false,
+      "expected_sources": [
+        "01_seuils_prix.md"
+      ],
+      "retrieved_sources": [
+        "01_seuils_prix.md",
+        "02_coherence_dpec_rc.md",
+        "03_reclamations_groupees.md"
+      ],
+      "evaluation_mode": "retrieval_only_hybrid",
+      "top_lexical_score": 28.364,
+      "top_dense_similarity": 0.7494,
+      "precision_at_5": 0.2,
+      "recall_at_5": 1.0,
+      "ndcg_at_5": 1.0
+    },
+    {
+      "question": "Quels documents contrôler quand une monture est facturée très cher ?",
+      "out_of_scope": false,
+      "expected_sources": [
+        "01_seuils_prix.md"
+      ],
+      "retrieved_sources": [
+        "01_seuils_prix.md",
+        "06_hospitalisation_duree_sejour.md",
+        "05_seuils_prix_dentaire.md"
+      ],
+      "evaluation_mode": "retrieval_only_hybrid",
+      "top_lexical_score": 9.746,
+      "top_dense_similarity": 0.5437,
+      "precision_at_5": 0.2,
+      "recall_at_5": 1.0,
+      "ndcg_at_5": 1.0
+    },
+    {
+      "question": "Que signifie le sigle DPEC ?",
+      "out_of_scope": false,
+      "expected_sources": [
+        "02_coherence_dpec_rc.md"
+      ],
+      "retrieved_sources": [
+        "02_coherence_dpec_rc.md",
+        "04_jour_reclamation_coherence.md"
+      ],
+      "evaluation_mode": "retrieval_only_hybrid",
+      "top_lexical_score": 5.967,
+      "top_dense_similarity": 0.541,
+      "precision_at_5": 0.2,
+      "recall_at_5": 1.0,
+      "ndcg_at_5": 1.0
+    },
+    {
+      "question": "Quel justificatif peut expliquer un écart important de correction optique ?",
+      "out_of_scope": false,
+      "expected_sources": [
+        "02_coherence_dpec_rc.md"
+      ],
+      "retrieved_sources": [
+        "02_coherence_dpec_rc.md",
+        "01_seuils_prix.md"
+      ],
+      "evaluation_mode": "retrieval_only_hybrid",
+      "top_lexical_score": 12.343,
+      "top_dense_similarity": 0.6562,
+      "precision_at_5": 0.2,
+      "recall_at_5": 1.0,
+      "ndcg_at_5": 1.0
+    },
+    {
+      "question": "Comment vérifier la correction déclarée quand le bénéficiaire n'a aucun historique ?",
+      "out_of_scope": false,
+      "expected_sources": [
+        "02_coherence_dpec_rc.md"
+      ],
+      "retrieved_sources": [
+        "01_seuils_prix.md",
+        "02_coherence_dpec_rc.md",
+        "03_reclamations_groupees.md",
+        "04_jour_reclamation_coherence.md"
+      ],
+      "evaluation_mode": "retrieval_only_hybrid",
+      "top_lexical_score": 15.718,
+      "top_dense_similarity": 0.6207,
+      "precision_at_5": 0.2,
+      "recall_at_5": 1.0,
+      "ndcg_at_5": 0.6309
+    },
+    {
+      "question": "Un écart de correction suffit-il à lui seul à caractériser une fraude ?",
+      "out_of_scope": false,
+      "expected_sources": [
+        "02_coherence_dpec_rc.md"
+      ],
+      "retrieved_sources": [
+        "02_coherence_dpec_rc.md",
+        "04_jour_reclamation_coherence.md",
+        "03_reclamations_groupees.md"
+      ],
+      "evaluation_mode": "retrieval_only_hybrid",
+      "top_lexical_score": 16.663,
+      "top_dense_similarity": 0.6591,
+      "precision_at_5": 0.2,
+      "recall_at_5": 1.0,
+      "ndcg_at_5": 1.0
+    },
+    {
+      "question": "Quelles causes légitimes peuvent expliquer une différence entre la correction déclarée et la correction de référence ?",
+      "out_of_scope": false,
+      "expected_sources": [
+        "02_coherence_dpec_rc.md"
+      ],
+      "retrieved_sources": [
+        "02_coherence_dpec_rc.md",
+        "04_jour_reclamation_coherence.md",
+        "03_reclamations_groupees.md"
+      ],
+      "evaluation_mode": "retrieval_only_hybrid",
+      "top_lexical_score": 23.574,
+      "top_dense_similarity": 0.5557,
+      "precision_at_5": 0.2,
+      "recall_at_5": 1.0,
+      "ndcg_at_5": 1.0
+    },
+    {
+      "question": "Quels autres indicateurs surveiller chez un opticien très actif ?",
+      "out_of_scope": false,
+      "expected_sources": [
+        "03_reclamations_groupees.md"
+      ],
+      "retrieved_sources": [
+        "02_coherence_dpec_rc.md",
+        "03_reclamations_groupees.md",
+        "01_seuils_prix.md",
+        "04_jour_reclamation_coherence.md"
+      ],
+      "evaluation_mode": "retrieval_only_hybrid",
+      "top_lexical_score": 11.796,
+      "top_dense_similarity": 0.4897,
+      "precision_at_5": 0.2,
+      "recall_at_5": 1.0,
+      "ndcg_at_5": 0.6309
+    },
+    {
+      "question": "Que faire après avoir repéré un prestataire au-dessus du seuil mensuel de réclamations ?",
+      "out_of_scope": false,
+      "expected_sources": [
+        "03_reclamations_groupees.md"
+      ],
+      "retrieved_sources": [
+        "03_reclamations_groupees.md",
+        "01_seuils_prix.md"
+      ],
+      "evaluation_mode": "retrieval_only_hybrid",
+      "top_lexical_score": 14.928,
+      "top_dense_similarity": 0.6265,
+      "precision_at_5": 0.2,
+      "recall_at_5": 1.0,
+      "ndcg_at_5": 1.0
+    },
+    {
+      "question": "Le contrôle du volume par prestataire remplace-t-il le score du dossier ?",
+      "out_of_scope": false,
+      "expected_sources": [
+        "03_reclamations_groupees.md"
+      ],
+      "retrieved_sources": [
+        "03_reclamations_groupees.md",
+        "04_jour_reclamation_coherence.md",
+        "01_seuils_prix.md"
+      ],
+      "evaluation_mode": "retrieval_only_hybrid",
+      "top_lexical_score": 21.023,
+      "top_dense_similarity": 0.6072,
+      "precision_at_5": 0.2,
+      "recall_at_5": 1.0,
+      "ndcg_at_5": 1.0
+    },
+    {
+      "question": "Des montants facturés identiques sur plusieurs dossiers sont-ils un signal ?",
+      "out_of_scope": false,
+      "expected_sources": [
+        "03_reclamations_groupees.md"
+      ],
+      "retrieved_sources": [
+        "03_reclamations_groupees.md",
+        "04_jour_reclamation_coherence.md",
+        "01_seuils_prix.md"
+      ],
+      "evaluation_mode": "retrieval_only_hybrid",
+      "top_lexical_score": 21.543,
+      "top_dense_similarity": 0.5701,
+      "precision_at_5": 0.2,
+      "recall_at_5": 1.0,
+      "ndcg_at_5": 1.0
+    },
+    {
+      "question": "Une réclamation datée d'un jour férié doit-elle être vérifiée ?",
+      "out_of_scope": false,
+      "expected_sources": [
+        "04_jour_reclamation_coherence.md"
+      ],
+      "retrieved_sources": [
+        "04_jour_reclamation_coherence.md",
+        "06_hospitalisation_duree_sejour.md",
+        "01_seuils_prix.md"
+      ],
+      "evaluation_mode": "retrieval_only_hybrid",
+      "top_lexical_score": 20.665,
+      "top_dense_similarity": 0.6938,
+      "precision_at_5": 0.2,
+      "recall_at_5": 1.0,
+      "ndcg_at_5": 1.0
+    },
+    {
+      "question": "Pourquoi le signal du dimanche est-il peu discriminant ?",
+      "out_of_scope": false,
+      "expected_sources": [
+        "04_jour_reclamation_coherence.md"
+      ],
+      "retrieved_sources": [
+        "04_jour_reclamation_coherence.md",
+        "02_coherence_dpec_rc.md",
+        "06_hospitalisation_duree_sejour.md"
+      ],
+      "evaluation_mode": "retrieval_only_hybrid",
+      "top_lexical_score": 15.413,
+      "top_dense_similarity": 0.6663,
+      "precision_at_5": 0.2,
+      "recall_at_5": 1.0,
+      "ndcg_at_5": 1.0
+    },
+    {
+      "question": "Un même numéro de téléphone utilisé par plusieurs bénéficiaires doit-il être signalé ?",
+      "out_of_scope": false,
+      "expected_sources": [
+        "04_jour_reclamation_coherence.md"
+      ],
+      "retrieved_sources": [
+        "04_jour_reclamation_coherence.md",
+        "03_reclamations_groupees.md",
+        "06_hospitalisation_duree_sejour.md",
+        "01_seuils_prix.md"
+      ],
+      "evaluation_mode": "retrieval_only_hybrid",
+      "top_lexical_score": 24.942,
+      "top_dense_similarity": 0.653,
+      "precision_at_5": 0.2,
+      "recall_at_5": 1.0,
+      "ndcg_at_5": 1.0
+    },
+    {
+      "question": "Quand une suspension temporaire du remboursement est-elle envisageable ?",
+      "out_of_scope": false,
+      "expected_sources": [
+        "04_jour_reclamation_coherence.md"
+      ],
+      "retrieved_sources": [
+        "04_jour_reclamation_coherence.md",
+        "06_hospitalisation_duree_sejour.md",
+        "03_reclamations_groupees.md"
+      ],
+      "evaluation_mode": "retrieval_only_hybrid",
+      "top_lexical_score": 13.468,
+      "top_dense_similarity": 0.4762,
+      "precision_at_5": 0.2,
+      "recall_at_5": 1.0,
+      "ndcg_at_5": 1.0
+    },
+    {
+      "question": "Quelle réponse est proportionnée face à un signal faible isolé ?",
+      "out_of_scope": false,
+      "expected_sources": [
+        "04_jour_reclamation_coherence.md"
+      ],
+      "retrieved_sources": [
+        "04_jour_reclamation_coherence.md",
+        "02_coherence_dpec_rc.md",
+        "06_hospitalisation_duree_sejour.md",
+        "03_reclamations_groupees.md"
+      ],
+      "evaluation_mode": "retrieval_only_hybrid",
+      "top_lexical_score": 14.566,
+      "top_dense_similarity": 0.5922,
+      "precision_at_5": 0.2,
+      "recall_at_5": 1.0,
+      "ndcg_at_5": 1.0
+    },
+    {
+      "question": "Que contrôler pour une couronne dentaire facturée très cher ?",
+      "out_of_scope": false,
+      "expected_sources": [
+        "05_seuils_prix_dentaire.md"
+      ],
+      "retrieved_sources": [
+        "05_seuils_prix_dentaire.md",
+        "06_hospitalisation_duree_sejour.md"
+      ],
+      "evaluation_mode": "retrieval_only_hybrid",
+      "top_lexical_score": 11.543,
+      "top_dense_similarity": 0.5562,
+      "precision_at_5": 0.2,
+      "recall_at_5": 1.0,
+      "ndcg_at_5": 1.0
+    },
+    {
+      "question": "Quelle exception autorise la pose de trois implants au cours d'une seule intervention ?",
+      "out_of_scope": false,
+      "expected_sources": [
+        "05_seuils_prix_dentaire.md"
+      ],
+      "retrieved_sources": [
+        "05_seuils_prix_dentaire.md",
+        "02_coherence_dpec_rc.md"
+      ],
+      "evaluation_mode": "retrieval_only_hybrid",
+      "top_lexical_score": 26.049,
+      "top_dense_similarity": 0.7496,
+      "precision_at_5": 0.2,
+      "recall_at_5": 1.0,
+      "ndcg_at_5": 1.0
+    },
+    {
+      "question": "Que faut-il faire avant de conclure sur un dossier dentaire suspect ?",
+      "out_of_scope": false,
+      "expected_sources": [
+        "05_seuils_prix_dentaire.md"
+      ],
+      "retrieved_sources": [
+        "05_seuils_prix_dentaire.md",
+        "02_coherence_dpec_rc.md",
+        "01_seuils_prix.md"
+      ],
+      "evaluation_mode": "retrieval_only_hybrid",
+      "top_lexical_score": 8.093,
+      "top_dense_similarity": 0.5593,
+      "precision_at_5": 0.2,
+      "recall_at_5": 1.0,
+      "ndcg_at_5": 1.0
+    },
+    {
+      "question": "Les règles de contrôle dentaire s'appliquent-elles aux remboursements de lunettes ?",
+      "out_of_scope": false,
+      "expected_sources": [
+        "05_seuils_prix_dentaire.md"
+      ],
+      "retrieved_sources": [
+        "05_seuils_prix_dentaire.md",
+        "01_seuils_prix.md",
+        "06_hospitalisation_duree_sejour.md"
+      ],
+      "evaluation_mode": "retrieval_only_hybrid",
+      "top_lexical_score": 18.138,
+      "top_dense_similarity": 0.7011,
+      "precision_at_5": 0.2,
+      "recall_at_5": 1.0,
+      "ndcg_at_5": 1.0
+    },
+    {
+      "question": "Quels éléments du dossier médical examiner pour un séjour hospitalier prolongé ?",
+      "out_of_scope": false,
+      "expected_sources": [
+        "06_hospitalisation_duree_sejour.md"
+      ],
+      "retrieved_sources": [
+        "06_hospitalisation_duree_sejour.md",
+        "03_reclamations_groupees.md",
+        "02_coherence_dpec_rc.md"
+      ],
+      "evaluation_mode": "retrieval_only_hybrid",
+      "top_lexical_score": 16.604,
+      "top_dense_similarity": 0.7456,
+      "precision_at_5": 0.2,
+      "recall_at_5": 1.0,
+      "ndcg_at_5": 1.0
+    },
+    {
+      "question": "Quel est le plafond de remboursement d'une séance de kinésithérapie ?",
+      "out_of_scope": true,
+      "expected_sources": [],
+      "retrieved_sources": [
+        "06_hospitalisation_duree_sejour.md",
+        "01_seuils_prix.md",
+        "03_reclamations_groupees.md",
+        "05_seuils_prix_dentaire.md",
+        "02_coherence_dpec_rc.md"
+      ],
+      "evaluation_mode": "retrieval_only_hybrid",
+      "top_lexical_score": 12.981,
+      "top_dense_similarity": 0.4336
+    },
+    {
+      "question": "Comment résilier un contrat de complémentaire santé ?",
+      "out_of_scope": true,
+      "expected_sources": [],
+      "retrieved_sources": [
+        "01_seuils_prix.md",
+        "02_coherence_dpec_rc.md",
+        "03_reclamations_groupees.md"
+      ],
+      "evaluation_mode": "retrieval_only_hybrid",
+      "top_lexical_score": 7.298,
+      "top_dense_similarity": 0.418
+    },
+    {
+      "question": "Quel est le délai de carence pour une hospitalisation liée à une maternité ?",
+      "out_of_scope": true,
+      "expected_sources": [],
+      "retrieved_sources": [
+        "06_hospitalisation_duree_sejour.md",
+        "04_jour_reclamation_coherence.md",
+        "03_reclamations_groupees.md",
+        "02_coherence_dpec_rc.md"
+      ],
+      "evaluation_mode": "retrieval_only_hybrid",
+      "top_lexical_score": 9.459,
+      "top_dense_similarity": 0.5891
+    },
+    {
+      "question": "Quels médicaments sont remboursés à 65 % par l'Assurance maladie ?",
+      "out_of_scope": true,
+      "expected_sources": [],
+      "retrieved_sources": [
+        "06_hospitalisation_duree_sejour.md",
+        "01_seuils_prix.md",
+        "02_coherence_dpec_rc.md"
+      ],
+      "evaluation_mode": "retrieval_only_hybrid",
+      "top_lexical_score": 6.809,
+      "top_dense_similarity": 0.3953
+    },
+    {
+      "question": "Comment déclarer un arrêt de travail ?",
+      "out_of_scope": true,
+      "expected_sources": [],
+      "retrieved_sources": [
+        "04_jour_reclamation_coherence.md",
+        "03_reclamations_groupees.md",
+        "02_coherence_dpec_rc.md"
+      ],
+      "evaluation_mode": "retrieval_only_hybrid",
+      "top_lexical_score": 4.208,
+      "top_dense_similarity": 0.4057
+    },
+    {
+      "question": "Quel est le tarif d'une consultation chez un médecin généraliste ?",
+      "out_of_scope": true,
+      "expected_sources": [],
+      "retrieved_sources": [
+        "03_reclamations_groupees.md",
+        "06_hospitalisation_duree_sejour.md",
+        "02_coherence_dpec_rc.md"
+      ],
+      "evaluation_mode": "retrieval_only_hybrid",
+      "top_lexical_score": 8.06,
+      "top_dense_similarity": 0.4446
+    },
+    {
+      "question": "Comment détecter une fraude aux indemnités journalières ?",
+      "out_of_scope": true,
+      "expected_sources": [],
+      "retrieved_sources": [
+        "01_seuils_prix.md",
+        "05_seuils_prix_dentaire.md",
+        "03_reclamations_groupees.md"
+      ],
+      "evaluation_mode": "retrieval_only_hybrid",
+      "top_lexical_score": 5.642,
+      "top_dense_similarity": 0.5287
+    },
+    {
+      "question": "Quelle est la procédure pour contester une décision de la CPAM ?",
+      "out_of_scope": true,
+      "expected_sources": [],
+      "retrieved_sources": [
+        "03_reclamations_groupees.md",
+        "06_hospitalisation_duree_sejour.md",
+        "05_seuils_prix_dentaire.md",
+        "02_coherence_dpec_rc.md"
+      ],
+      "evaluation_mode": "retrieval_only_hybrid",
+      "top_lexical_score": 13.966,
+      "top_dense_similarity": 0.5581
+    },
+    {
+      "question": "Comment ajouter un enfant comme ayant droit sur un contrat ?",
+      "out_of_scope": true,
+      "expected_sources": [],
+      "retrieved_sources": [
+        "01_seuils_prix.md",
+        "05_seuils_prix_dentaire.md",
+        "03_reclamations_groupees.md"
+      ],
+      "evaluation_mode": "retrieval_only_hybrid",
+      "top_lexical_score": 6.719,
+      "top_dense_similarity": 0.293
+    },
+    {
+      "question": "Quelles sont les règles de remboursement d'une prothèse auditive ?",
+      "out_of_scope": true,
+      "expected_sources": [],
+      "retrieved_sources": [
+        "05_seuils_prix_dentaire.md",
+        "06_hospitalisation_duree_sejour.md",
+        "04_jour_reclamation_coherence.md"
+      ],
+      "evaluation_mode": "retrieval_only_hybrid",
+      "top_lexical_score": 13.365,
+      "top_dense_similarity": 0.4246
+    }
+  ]
+}

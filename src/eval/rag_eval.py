@@ -167,6 +167,54 @@ def write_results(results: list[dict]) -> None:
     )
 
 
+def mean_with_ci(values: list[float], n_boot: int = 1000, seed: int = 42) -> dict:
+    """Moyenne et IC 95 % bootstrap (percentile) sur les questions."""
+    import numpy as np
+
+    data = np.asarray(values, dtype=float)
+    rng = np.random.default_rng(seed)
+    boots = [data[rng.integers(0, len(data), len(data))].mean() for _ in range(n_boot)]
+    return {
+        "mean": round(float(data.mean()), 3),
+        "ci95_low": round(float(np.percentile(boots, 2.5)), 3),
+        "ci95_high": round(float(np.percentile(boots, 97.5)), 3),
+        "n": len(data),
+    }
+
+
+def top_relevance_scores(retriever, question: str) -> dict:
+    """Pertinence du meilleur passage : score BM25 (+ recouvrement) et similarité cosinus dense."""
+    from src.rag.retriever import _rank_bm25
+
+    best = _rank_bm25(question, retriever.bm25, retriever.bm25_chunks, 1)
+    scores = {"top_lexical_score": round(best[0].score, 3) if best else 0.0}
+    if hasattr(retriever, "dense_search"):
+        dense = retriever.dense_search(question)
+        scores["top_dense_similarity"] = round(float(dense[0].score), 4) if dense else 0.0
+    return scores
+
+
+def out_of_scope_diagnostics(results: list[dict]) -> dict:
+    """Le retriever sait-il ne rien renvoyer, et les meilleurs scores séparent-ils les deux groupes ?
+
+    Diagnostic seulement : aucun seuil n'est choisi sur ce jeu, qui sert aussi à mesurer.
+    """
+    from sklearn.metrics import roc_auc_score
+
+    out = [r for r in results if r["out_of_scope"]]
+    diagnostics = {
+        "n_out_of_scope": len(out),
+        "refusal_rate": round(sum(not r["retrieved_sources"] for r in out) / len(out), 3) if out else None,
+    }
+    labels = [0 if r["out_of_scope"] else 1 for r in results]
+    for key in ("top_lexical_score", "top_dense_similarity"):
+        if out and all(key in r for r in results):
+            diagnostics[f"separation_auc_{key}"] = round(float(roc_auc_score(labels, [r[key] for r in results])), 3)
+            diagnostics[f"max_{key}_out_of_scope"] = max(r[key] for r in out)
+            diagnostics[f"min_{key}_in_scope"] = min(r[key] for r in results if not r["out_of_scope"])
+    return diagnostics
+
+
 def run_evaluation(retrieval_only: bool = False, lexical_only: bool = False, top_k: int = 5) -> list[dict]:
     retriever = build_retriever(lexical_only=lexical_only, top_k=top_k)
     examples = load_eval_dataset()
@@ -176,27 +224,29 @@ def run_evaluation(retrieval_only: bool = False, lexical_only: bool = False, top
         question = ex["question"]
         chunks = retriever.retrieve(question)
         context = retriever.format_context(chunks)
+        if retrieval_only:
+            out_of_scope = bool(ex.get("out_of_scope", False))
+            row = {
+                "question": question,
+                "out_of_scope": out_of_scope,
+                "expected_sources": ex.get("expected_sources", []),
+                "retrieved_sources": list(dict.fromkeys([chunk.source for chunk in chunks])),
+                "evaluation_mode": "retrieval_only_lexical" if lexical_only else "retrieval_only_hybrid",
+                **top_relevance_scores(retriever, question),
+            }
+            if not out_of_scope:
+                row.update(retrieval_metrics(
+                    retrieved_sources=[chunk.source for chunk in chunks],
+                    expected_sources=ex.get("expected_sources", []),
+                    k=retriever.top_k,
+                ))
+            results.append(row)
+            continue
         source_metrics = retrieval_metrics(
             retrieved_sources=[chunk.source for chunk in chunks],
             expected_sources=ex.get("expected_sources", []),
             k=retriever.top_k,
         )
-
-        if retrieval_only:
-            results.append({
-                "question": question,
-                "expected_sources": ex.get("expected_sources", []),
-                "retrieved_sources": list(dict.fromkeys([chunk.source for chunk in chunks])),
-                "evaluation_mode": "retrieval_only_lexical" if lexical_only else "retrieval_only_hybrid",
-                **source_metrics,
-            })
-            print(
-                f"\n[{question[:60]}...]\n"
-                f"  precision@{retriever.top_k}={source_metrics[f'precision_at_{retriever.top_k}']} | "
-                f"recall@{retriever.top_k}={source_metrics[f'recall_at_{retriever.top_k}']} | "
-                f"ndcg@{retriever.top_k}={source_metrics[f'ndcg_at_{retriever.top_k}']}"
-            )
-            continue
 
         answer = generate_answer(question, context)
         faithfulness = judge_faithfulness(question, context, answer)
@@ -228,17 +278,28 @@ def run_evaluation(retrieval_only: bool = False, lexical_only: bool = False, top
             print(f"  ⚠ affirmations non soutenues: {faithfulness.unsupported_claims}")
 
     if retrieval_only:
-        metric_key = f"precision_at_{retriever.top_k}"
-        avg_precision = sum(r[metric_key] for r in results) / len(results)
-        metric_key = f"recall_at_{retriever.top_k}"
-        avg_recall = sum(r[metric_key] for r in results) / len(results)
-        metric_key = f"ndcg_at_{retriever.top_k}"
-        avg_ndcg = sum(r[metric_key] for r in results) / len(results)
-        print(f"\n=== Moyennes retrieval-only sur {len(results)} questions ===")
-        print(f"Precision@{retriever.top_k} moyenne: {avg_precision:.3f}")
-        print(f"Recall@{retriever.top_k} moyenne: {avg_recall:.3f}")
-        print(f"NDCG@{retriever.top_k} moyen: {avg_ndcg:.3f}")
-        write_results(results)
+        in_scope = [r for r in results if not r["out_of_scope"]]
+        k = retriever.top_k
+        summary = {
+            name: mean_with_ci([r[f"{name}_at_{k}"] for r in in_scope])
+            for name in ("precision", "recall", "ndcg")
+        }
+        # Avec 6 documents, recall@5 est presque toujours 1 : le rang du premier passage informe plus.
+        summary["hit_at_1"] = mean_with_ci([
+            float(bool(r["retrieved_sources"]) and r["retrieved_sources"][0] in r["expected_sources"])
+            for r in in_scope
+        ])
+        k_names = {"hit_at_1": "hit@1"}
+        diagnostics = out_of_scope_diagnostics(results)
+        print(f"\n=== Retrieval-only : {len(in_scope)} questions dans le périmètre (IC 95 % bootstrap) ===")
+        for name, stats in summary.items():
+            label = k_names.get(name, f"{name}@{k}")
+            print(f"{label} : {stats['mean']:.3f} [{stats['ci95_low']:.3f} ; {stats['ci95_high']:.3f}]")
+        print(f"=== Hors périmètre : {diagnostics['n_out_of_scope']} questions ===")
+        for key, value in diagnostics.items():
+            print(f"{key} : {value}")
+        write_results({"summary_in_scope": summary, "out_of_scope_diagnostics": diagnostics,
+                       "questions": results})
         return results
 
     avg_faithfulness = sum(r["faithfulness_score"] for r in results) / len(results)
