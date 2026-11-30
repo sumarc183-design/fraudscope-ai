@@ -3,23 +3,44 @@ Démo Streamlit : un enquêteur soumet un dossier de sinistre et obtient un
 rapport d'investigation généré par l'agent FraudScope AI.
 """
 
+import importlib.util
 import os
+import sys
+from pathlib import Path
 
 import streamlit as st
 
-from src.agent.graph import run_investigation, should_use_offline_mode
+# Racine du dépôt dans le chemin d'import, quel que soit le dossier de lancement
+# (Streamlit Community Cloud lance le script depuis la racine du dépôt).
+sys.path.insert(0, str(Path(__file__).resolve().parent.parent))
+
+from src.agent.mode import should_use_offline_mode
+from src.agent.offline import run_offline_investigation
 from src.reporting.pdf_export import generate_report_pdf
+
+# La démo en ligne n'installe que les dépendances offline (streamlit_app/requirements.txt) :
+# le mode Agent LLM n'est proposé que si LangGraph et LangChain sont installés.
+AGENT_AVAILABLE = all(importlib.util.find_spec(m) for m in ("langgraph", "langchain_anthropic", "mlflow"))
 
 st.set_page_config(page_title="FraudScope AI", page_icon="🔍", layout="centered")
 
 st.title("🔍 FraudScope AI")
-st.caption("Assistant d'investigation de fraude assurance santé — démo")
+st.caption("Assistant d'investigation de fraude assurance santé — démo sur données synthétiques")
+
+if not AGENT_AVAILABLE:
+    st.info(
+        "Démo en ligne en mode offline : score heuristique de démonstration, recherche "
+        "réglementaire BM25 et rapport déterministe, sans LLM ni service externe. "
+        "Le mode agent (LangGraph, scoring XGBoost, Qdrant) se lance en local : voir le "
+        "[dépôt GitHub](https://github.com/sumarc183-design/fraudscope-ai)."
+    )
 
 with st.form("claim_form"):
+    modes = ["Démo offline", "Agent LLM"] if AGENT_AVAILABLE else ["Démo offline"]
     mode = st.selectbox(
         "Mode d'investigation",
-        options=["Démo offline", "Agent LLM"],
-        index=0 if should_use_offline_mode() else 1,
+        options=modes,
+        index=0 if should_use_offline_mode() or not AGENT_AVAILABLE else 1,
     )
     claim_id = st.text_input("ID du dossier", value="CLAIM-0001")
     claim_summary = st.text_area(
@@ -61,7 +82,12 @@ if submitted:
         "phone_number_valid": 1,
     }
     with st.spinner("Analyse du dossier en cours..."):
-        report = run_investigation(claim_id, claim_data, claim_summary, offline=offline)
+        if offline:
+            report = run_offline_investigation(claim_id, claim_data, claim_summary)
+        else:
+            from src.agent.graph import run_investigation
+
+            report = run_investigation(claim_id, claim_data, claim_summary, offline=False)
     st.markdown(report)
 
     pdf_bytes = generate_report_pdf(claim_id, report)
