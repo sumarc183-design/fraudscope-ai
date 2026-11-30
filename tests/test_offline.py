@@ -39,6 +39,7 @@ def test_offline_report_contains_method_sources_and_cautious_conclusion():
 def test_auto_mode_uses_offline_without_anthropic_key(monkeypatch):
     monkeypatch.setenv("FRAUDSCOPE_MODE", "auto")
     monkeypatch.delenv("ANTHROPIC_API_KEY", raising=False)
+    monkeypatch.delenv("LLM_PROVIDER", raising=False)
 
     assert should_use_offline_mode() is True
     assert should_use_offline_mode(offline=False) is False

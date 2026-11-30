@@ -156,6 +156,7 @@ httpx==0.28.1
     #   langfuse
     #   langgraph-sdk
     #   langsmith
+    #   ollama
     #   qdrant-client
 httpx-sse==0.4.3
     # via langchain-community
@@ -216,11 +217,14 @@ langchain-core==1.5.3
     #   langchain-anthropic
     #   langchain-classic
     #   langchain-community
+    #   langchain-ollama
     #   langchain-text-splitters
     #   langgraph
     #   langgraph-checkpoint
     #   langgraph-prebuilt
     #   langgraph-sdk
+langchain-ollama==1.2.0
+    # via -r requirements.txt
 langchain-protocol==0.0.18
     # via
     #   langchain-core
@@ -298,6 +302,8 @@ numpy==2.5.1
     #   streamlit
     #   transformers
     #   xgboost
+ollama==0.6.3
+    # via langchain-ollama
 opentelemetry-api==1.45.2
     # via
     #   langfuse
@@ -403,6 +409,7 @@ pydantic==2.13.4
     #   langsmith
     #   mlflow-skinny
     #   mlflow-tracing
+    #   ollama
     #   pydantic-settings
     #   qdrant-client
 pydantic-core==2.46.4

@@ -4,7 +4,6 @@ rapport d'investigation généré par l'agent FraudScope AI.
 """
 
 import importlib.util
-import os
 import sys
 from pathlib import Path
 
@@ -14,13 +13,13 @@ import streamlit as st
 # (Streamlit Community Cloud lance le script depuis la racine du dépôt).
 sys.path.insert(0, str(Path(__file__).resolve().parent.parent))
 
-from src.agent.mode import should_use_offline_mode
+from src.agent.mode import llm_configured, should_use_offline_mode
 from src.agent.offline import run_offline_investigation
 from src.reporting.pdf_export import generate_report_pdf
 
 # La démo en ligne n'installe que les dépendances offline (streamlit_app/requirements.txt) :
 # le mode Agent LLM n'est proposé que si LangGraph et LangChain sont installés.
-AGENT_AVAILABLE = all(importlib.util.find_spec(m) for m in ("langgraph", "langchain_anthropic", "mlflow"))
+AGENT_AVAILABLE = all(importlib.util.find_spec(m) for m in ("langgraph", "langchain_core", "mlflow"))
 
 st.set_page_config(page_title="FraudScope AI", page_icon="🔍", layout="centered")
 
@@ -69,8 +68,11 @@ with st.form("claim_form"):
 
 if submitted:
     offline = mode == "Démo offline"
-    if not offline and not os.getenv("ANTHROPIC_API_KEY"):
-        st.error("La variable ANTHROPIC_API_KEY est requise pour le mode Agent LLM.")
+    if not offline and not llm_configured():
+        st.error(
+            "Le mode Agent LLM demande ANTHROPIC_API_KEY, ou LLM_PROVIDER=ollama "
+            "avec Ollama lancé en local."
+        )
         st.stop()
 
     claim_data = {

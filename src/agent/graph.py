@@ -15,13 +15,16 @@ quels arguments) est délégué au modèle, pas câblé en dur dans le code.
 import os
 from typing import Annotated, TypedDict
 
-from langchain_anthropic import ChatAnthropic
 from langchain_core.messages import AnyMessage, HumanMessage, SystemMessage
 from langgraph.graph import END, StateGraph
 from langgraph.graph.message import add_messages
 from langgraph.prebuilt import ToolNode, tools_condition
 
-from src.agent.mode import should_use_offline_mode  # réexporté pour l'API et les tests
+from src.agent.mode import (  # should_use_offline_mode : réexporté pour l'API et les tests
+    llm_model,
+    llm_provider,
+    should_use_offline_mode,
+)
 from src.agent.tools import AGENT_TOOLS
 from src.eval.langfuse_setup import (
     flush_langfuse,
@@ -49,11 +52,25 @@ class AgentState(TypedDict):
     messages: Annotated[list[AnyMessage], add_messages]
 
 
+def build_chat_model():
+    """Modèle de chat selon LLM_PROVIDER : Claude (défaut) ou un LLM local via Ollama."""
+    provider = llm_provider()
+    if provider == "ollama":
+        from langchain_ollama import ChatOllama
+
+        return ChatOllama(
+            model=llm_model(provider),
+            temperature=0,
+            base_url=os.getenv("OLLAMA_BASE_URL", "http://localhost:11434"),
+        )
+
+    from langchain_anthropic import ChatAnthropic
+
+    return ChatAnthropic(model=llm_model(provider), temperature=0)
+
+
 def build_llm():
-    return ChatAnthropic(
-        model=os.getenv("LLM_MODEL", "claude-sonnet-5"),
-        temperature=0,
-    ).bind_tools(AGENT_TOOLS)
+    return build_chat_model().bind_tools(AGENT_TOOLS)
 
 
 def agent_node(state: AgentState) -> AgentState:
