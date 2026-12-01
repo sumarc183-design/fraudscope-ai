@@ -39,7 +39,7 @@ class ProjectReportPDF(FPDF):
             return
         self.set_font("Helvetica", "B", 9)
         self.set_text_color(31, 58, 79)
-        self.cell(0, 7, "FraudScope AI - Rapport de projet", border=0, ln=1)
+        self.cell(0, 7, "FraudScope AI - Project report", border=0, ln=1)
         self.set_draw_color(211, 220, 228)
         self.line(18, 26, 192, 26)
         self.ln(5)
@@ -111,21 +111,21 @@ def cover(pdf: ProjectReportPDF) -> None:
     pdf.cell(0, 12, "FraudScope AI", ln=1)
     pdf.set_font("Helvetica", "", 13)
     pdf.set_x(18)
-    pdf.multi_cell(150, 7, clean("Assistant d'investigation de fraude en assurance sante augmente par IA"))
+    pdf.multi_cell(150, 7, clean("AI-augmented health insurance fraud investigation assistant"))
 
     pdf.set_text_color(31, 58, 79)
     pdf.set_xy(18, 86)
     pdf.set_font("Helvetica", "B", 15)
-    pdf.cell(0, 9, "Rapport de projet", ln=1)
+    pdf.cell(0, 9, "Project report", ln=1)
     pdf.set_font("Helvetica", "", 11)
     pdf.set_text_color(55, 65, 81)
     pdf.multi_cell(
         172,
         7,
         clean(
-            "Projet portfolio combinant Machine Learning, RAG, agent GenAI, FastAPI, "
-            "Streamlit, MLflow, Langfuse et export PDF pour l'analyse de dossiers "
-            "suspects en assurance sante optique."
+            "Portfolio project combining Machine Learning, RAG, a GenAI agent, FastAPI, "
+            "Streamlit, MLflow, Langfuse and PDF export to analyse suspicious claims "
+            "in optical health insurance."
         ),
     )
 
@@ -139,11 +139,11 @@ def cover(pdf: ProjectReportPDF) -> None:
     pdf.set_font("Helvetica", "", 10)
     pdf.set_text_color(55, 65, 81)
     pdf.set_x(24)
-    pdf.cell(0, 7, "Date : 21 juillet 2026", ln=1)
+    pdf.cell(0, 7, "Date: 21 July 2026", ln=1)
     pdf.set_x(24)
     pdf.cell(0, 7, "Type : Data Science, Machine Learning, GenAI, MLOps/LLMOps", ln=1)
     pdf.set_x(24)
-    pdf.cell(0, 7, f"Genere le : {datetime.now(UTC).astimezone().strftime('%d/%m/%Y a %H:%M')}", ln=1)
+    pdf.cell(0, 7, f"Generated on: {datetime.now(UTC).astimezone().strftime('%Y-%m-%d at %H:%M')}", ln=1)
 
 
 def render_table(pdf: ProjectReportPDF, rows: list[str]) -> None:

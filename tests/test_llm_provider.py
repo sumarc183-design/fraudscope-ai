@@ -51,7 +51,7 @@ def test_build_chat_model_uses_chat_ollama(monkeypatch):
     monkeypatch.setenv("OLLAMA_BASE_URL", "http://localhost:11434")
     monkeypatch.delenv("LLM_MODEL", raising=False)
 
-    chat = build_chat_model()  # construction seule : aucun appel réseau
+    chat = build_chat_model()  # construction only: no network call
 
     assert type(chat).__name__ == "ChatOllama"
     assert chat.model == "qwen2.5:7b"

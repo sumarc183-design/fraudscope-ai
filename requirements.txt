@@ -1,4 +1,4 @@
-# ML classique
+# Classic ML
 scikit-learn>=1.4
 xgboost>=2.0
 pandas>=2.2
@@ -17,12 +17,12 @@ sentence-transformers>=2.7
 anthropic>=0.28
 rank-bm25>=0.2.2
 
-# Observabilité & évaluation
+# Observability & evaluation
 langfuse>=4.0
-# Note : RAGAS a été écarté (conflit de dépendances non résolu avec
-# l'écosystème LangChain 1.x utilisé par l'agent — voir src/eval/rag_eval.py
-# pour le détail). L'évaluation RAG est faite en LLM-as-judge maison,
-# sans dépendance supplémentaire (réutilise langchain-anthropic).
+# Note: RAGAS was ruled out (unresolved dependency conflict with the
+# LangChain 1.x ecosystem used by the agent — see src/eval/rag_eval.py for
+# details). RAG evaluation uses an in-house LLM-as-judge, with no extra
+# dependency (reuses langchain-anthropic).
 
 # API & UI
 fastapi>=0.111
@@ -31,7 +31,7 @@ streamlit>=1.35
 pydantic>=2.7
 fpdf2>=2.7
 
-# Utilitaires
+# Utilities
 python-dotenv>=1.0
 faker>=25.0
 pytest>=8.2

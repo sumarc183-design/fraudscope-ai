@@ -1,12 +1,12 @@
 """
-Choix du mode d'investigation et du fournisseur LLM, sans dépendance lourde.
+Investigation mode and LLM provider selection, with no heavy dependency.
 
-Séparé de `graph.py` pour que la démo offline (Streamlit, API) puisse démarrer
-sans installer LangChain, LangGraph, MLflow ni Langfuse.
+Kept apart from `graph.py` so that the offline demo (Streamlit, API) can start
+without installing LangChain, LangGraph, MLflow or Langfuse.
 
-Fournisseurs (variable `LLM_PROVIDER`) :
-- `anthropic` (défaut) : Claude, avec `ANTHROPIC_API_KEY` ;
-- `ollama` : LLM local servi par Ollama, sans clé ni coût, par ex. `qwen2.5:7b`.
+Providers (`LLM_PROVIDER` variable):
+- `anthropic` (default): Claude, with `ANTHROPIC_API_KEY`;
+- `ollama`: local LLM served by Ollama, with no key and no cost, e.g. `qwen2.5:7b`.
 """
 
 import os
@@ -18,7 +18,7 @@ DEFAULT_MODELS = {"anthropic": "claude-sonnet-5", "ollama": "qwen2.5:7b"}
 def llm_provider() -> str:
     provider = os.getenv("LLM_PROVIDER", "anthropic").strip().lower()
     if provider not in PROVIDERS:
-        raise ValueError("LLM_PROVIDER doit valoir anthropic ou ollama.")
+        raise ValueError("LLM_PROVIDER must be anthropic or ollama.")
     return provider
 
 
@@ -28,7 +28,7 @@ def llm_model(provider: str | None = None) -> str:
 
 
 def llm_configured() -> bool:
-    """Vrai si l'agent dispose d'un LLM : clé Anthropic, ou Ollama choisi explicitement."""
+    """True when the agent has an LLM: an Anthropic key, or Ollama chosen explicitly."""
     return llm_provider() == "ollama" or bool(os.getenv("ANTHROPIC_API_KEY"))
 
 
@@ -38,5 +38,5 @@ def should_use_offline_mode(offline: bool | None = None) -> bool:
 
     mode = os.getenv("FRAUDSCOPE_MODE", "auto").strip().lower()
     if mode not in {"auto", "offline", "online"}:
-        raise ValueError("FRAUDSCOPE_MODE doit valoir auto, offline ou online.")
+        raise ValueError("FRAUDSCOPE_MODE must be auto, offline or online.")
     return mode == "offline" or (mode == "auto" and not llm_configured())

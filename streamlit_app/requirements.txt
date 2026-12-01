@@ -1,6 +1,6 @@
-# Dépendances de la démo en ligne (Streamlit Community Cloud), mode offline seulement.
-# Streamlit Cloud lit ce fichier en priorité, car il est à côté de app.py.
-# Le parcours complet (agent, XGBoost, Qdrant, Langfuse) utilise ../requirements.lock.txt.
+# Dependencies of the online demo (Streamlit Community Cloud), offline mode only.
+# Streamlit Cloud reads this file first, as it sits next to app.py.
+# The full path (agent, XGBoost, Qdrant, Langfuse) uses ../requirements.lock.txt.
 streamlit==1.67.0
 rank-bm25==0.2.2
 fpdf2==2.9.0

@@ -36,8 +36,8 @@ def test_generate_report_pdf_returns_pdf_bytes():
 
 def test_strip_markdown_removes_quotes_and_inline_code_markers():
     lines = _strip_markdown(
-        "> **Mode démo offline**\n\n### `03_reclamations_groupees.md`"
+        "> **Offline demo mode**\n\n### `03_reclamations_groupees.md`"
     )
 
-    assert ("text", "Mode démo offline") in lines
+    assert ("text", "Offline demo mode") in lines
     assert ("h3", "03_reclamations_groupees.md") in lines

@@ -1,18 +1,16 @@
 """
-Configuration du tracing Langfuse pour observer chaque exécution de l'agent :
-latence par étape, coût/tokens des appels LLM, et lien vers les traces
-individuelles pour le debug.
+Langfuse tracing setup to observe every agent run: latency per step,
+cost/tokens of LLM calls, and a link to individual traces for debugging.
 
-Le SDK Langfuse v4 a changé son intégration LangChain par rapport aux
-versions précédentes (le CallbackHandler se trouve maintenant dans
-langfuse.langchain, et lit les credentials directement depuis les
-variables d'environnement LANGFUSE_PUBLIC_KEY / LANGFUSE_SECRET_KEY /
-LANGFUSE_HOST plutôt que de les recevoir en argument du constructeur).
+The Langfuse v4 SDK changed its LangChain integration compared with previous
+versions (the CallbackHandler now lives in langfuse.langchain and reads the
+credentials directly from the LANGFUSE_PUBLIC_KEY / LANGFUSE_SECRET_KEY /
+LANGFUSE_HOST environment variables instead of constructor arguments).
 
-Usage : passer `get_callback_config()` en tant que `config` lors de
-l'appel au graphe LangGraph, puis appeler `flush_langfuse()` en fin de
-script pour s'assurer que les traces sont bien envoyées avant la fin du
-process (le SDK v4 envoie les traces en arrière-plan par batch).
+Usage: pass `get_callback_config()` as `config` when invoking the LangGraph
+graph, then call `flush_langfuse()` at the end of the script to make sure
+the traces are sent before the process ends (the v4 SDK sends traces in
+background batches).
 """
 
 import os
@@ -25,23 +23,23 @@ load_dotenv()
 
 
 def get_callback_config() -> dict:
-    """Config prête à l'emploi pour app.invoke(state, config=get_callback_config())."""
+    """Ready-to-use config for app.invoke(state, config=get_callback_config())."""
     if not is_langfuse_configured():
         return {}
-    # Construit ici (pas au niveau module) pour ne jamais initialiser le
-    # client Langfuse tant qu'on n'a pas verifie que les credentials existent.
+    # Built here (not at module level) so that the Langfuse client is never
+    # initialised before checking that the credentials exist.
     return {"callbacks": [CallbackHandler()]}
 
 
 def flush_langfuse() -> None:
     """
-    À appeler en fin de script (ou d'endpoint API) pour forcer l'envoi
-    immédiat des traces en attente, plutôt que d'attendre le prochain
-    batch automatique du SDK.
+    Call at the end of a script (or API endpoint) to force the pending
+    traces to be sent immediately, instead of waiting for the SDK's next
+    automatic batch.
     """
     get_client().flush()
 
 
 def is_langfuse_configured() -> bool:
-    """Utile pour désactiver le tracing proprement si aucune clé n'est fournie."""
+    """Used to switch tracing off cleanly when no key is provided."""
     return bool(os.getenv("LANGFUSE_PUBLIC_KEY") and os.getenv("LANGFUSE_SECRET_KEY"))

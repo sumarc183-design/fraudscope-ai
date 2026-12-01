@@ -1,7 +1,7 @@
 """
-Retrieval hybride (dense via Qdrant + sparse via BM25) sur le corpus
-réglementaire, utile pour le vocabulaire technique/juridique où le seul
-retrieval dense peut manquer des correspondances exactes de termes.
+Hybrid retrieval (dense through Qdrant + sparse through BM25) over the
+regulatory corpus, useful for technical/legal vocabulary where dense
+retrieval alone can miss exact term matches.
 """
 
 import os
@@ -13,12 +13,12 @@ from pathlib import Path
 from rank_bm25 import BM25Okapi
 
 COLLECTION_NAME = os.getenv("QDRANT_COLLECTION", "fraud_reglementation")
-EMBEDDING_MODEL = "sentence-transformers/paraphrase-multilingual-MiniLM-L12-v2"  # multilingue (corpus FR), léger, sans GPU
+EMBEDDING_MODEL = "sentence-transformers/paraphrase-multilingual-MiniLM-L12-v2"  # multilingual (French corpus), lightweight, no GPU
 QDRANT_LOCAL_PATH = Path(__file__).parent.parent.parent / "data" / "qdrant_local"
 
 
 def get_qdrant_client(url: str | None = None):
-    # bascule en mode local (fichier) si aucun serveur Qdrant n'est joignable.
+    # falls back to local (file) mode when no Qdrant server is reachable.
     from qdrant_client import QdrantClient
 
     url = url or os.getenv("QDRANT_URL", "http://localhost:6333")
@@ -26,7 +26,7 @@ def get_qdrant_client(url: str | None = None):
         client = QdrantClient(url=url, timeout=2)
         client.get_collections()
         return client
-    except Exception as exc:  # noqa: BLE001 — fallback volontaire quel que soit le type d'erreur réseau/gRPC
+    except Exception as exc:  # noqa: BLE001 — deliberate fallback whatever the network/gRPC error type
         print(f"Qdrant serveur injoignable ({url}) [{exc}], bascule en mode local : {QDRANT_LOCAL_PATH}")
         return QdrantClient(path=str(QDRANT_LOCAL_PATH))
 
@@ -39,7 +39,7 @@ class RetrievedChunk:
 
 
 def tokenize(text: str) -> list[str]:
-    """Tokenise le texte pour BM25 sans distinguer les accents ni la casse."""
+    """Tokenises the text for BM25, ignoring accents and case."""
     normalized = unicodedata.normalize("NFKD", text.casefold())
     normalized = "".join(char for char in normalized if not unicodedata.combining(char))
     return re.findall(r"\w+", normalized, flags=re.UNICODE)
@@ -94,7 +94,7 @@ class HybridRetriever:
 
     def dense_search(self, query: str) -> list[RetrievedChunk]:
         query_vector = self.model.encode(query).tolist()
-        # .search() est déprécié depuis qdrant-client 1.10+ au profit de .query_points()
+        # .search() is deprecated since qdrant-client 1.10+ in favour of .query_points()
         response = self.client.query_points(
             collection_name=COLLECTION_NAME, query=query_vector, limit=self.top_k,
         )
@@ -134,7 +134,7 @@ class HybridRetriever:
     def retrieve(self, query: str) -> list[RetrievedChunk]:
         """
         Retrieval hybride : recherche dense Qdrant + recherche lexicale BM25,
-        fusionnées par Reciprocal Rank Fusion.
+        fused with Reciprocal Rank Fusion.
         """
         dense_chunks = self.dense_search(query)
         bm25_chunks = self.bm25_search(query)
@@ -147,7 +147,7 @@ class HybridRetriever:
 
 
 class LexicalRetriever:
-    """Retriever BM25 local, sans LLM, Qdrant ni modèle d'embeddings."""
+    """Local BM25 retriever, with no LLM, Qdrant or embedding model."""
 
     def __init__(self, top_k: int = 5):
         from src.rag.ingest import load_documents

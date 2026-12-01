@@ -1,4 +1,4 @@
-"""API FastAPI exposant l'agent d'investigation de fraude."""
+"""FastAPI API exposing the fraud investigation agent."""
 
 import logging
 
@@ -9,7 +9,7 @@ from src.api.schemas import ClaimRequest, ReportResponse
 
 load_dotenv()
 
-from src.agent.graph import run_investigation  # après load_dotenv
+from src.agent.graph import run_investigation  # after load_dotenv
 
 logger = logging.getLogger(__name__)
 
@@ -25,8 +25,8 @@ def health():
     "/investigate",
     response_model=ReportResponse,
     responses={
-        422: {"description": "Dossier mal formé : champ manquant, inconnu, hors bornes ou de mauvais type"},
-        503: {"description": "Service d'investigation indisponible (LLM, modèle MLflow ou Qdrant)"},
+        422: {"description": "Malformed claim: missing, unknown, out-of-range or wrongly typed field"},
+        503: {"description": "Investigation service unavailable (LLM, MLflow model or Qdrant)"},
     },
 )
 def investigate(request: ClaimRequest):
@@ -37,11 +37,11 @@ def investigate(request: ClaimRequest):
             claim_summary=request.claim_summary,
             offline=request.offline,
         )
-    except Exception as exc:  # toute panne d'un service externe devient une 503 explicite
-        logger.exception("Investigation impossible pour %s", request.claim_id)
+    except Exception as exc:  # any external service failure becomes an explicit 503
+        logger.exception("Investigation failed for %s", request.claim_id)
         raise HTTPException(
             status_code=503,
-            detail=f"Service d'investigation indisponible ({type(exc).__name__}). "
-                   "Réessayer, ou utiliser offline=true.",
+            detail=f"Investigation service unavailable ({type(exc).__name__}). "
+                   "Retry, or use offline=true.",
         ) from exc
     return ReportResponse(claim_id=request.claim_id, report=report)

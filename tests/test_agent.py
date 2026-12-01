@@ -1,4 +1,4 @@
-"""Tests de base — à étoffer au fil des phases du projet."""
+"""Basic tests — to be extended as the project grows. Corpus snippets are in French, like the corpus."""
 
 import pandas as pd
 from rank_bm25 import BM25Okapi

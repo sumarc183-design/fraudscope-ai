@@ -33,7 +33,7 @@ def test_eval_dataset_is_well_formed():
     corpus = {p.name for p in (EVAL_DATASET_PATH.parent / "reglementation").glob("*.md")}
 
     assert len(rows) >= 40
-    assert len({r["question"] for r in rows}) == len(rows)  # pas de doublon
+    assert len({r["question"] for r in rows}) == len(rows)  # no duplicates
     for row in rows:
         if row.get("out_of_scope"):
             assert row["expected_sources"] == []

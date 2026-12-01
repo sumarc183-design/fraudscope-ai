@@ -1,12 +1,12 @@
 """
-Incertitude et calibration des scores sur le jeu de test.
+Uncertainty and calibration of the scores on the test set.
 
-- `bootstrap_ci` : intervalle de confiance à 95 % d'une métrique (AUC, lift du
-  premier décile, Brier), par rééchantillonnage des dossiers du test.
-- `calibration_table` : les scores sont-ils des probabilités fiables ? Pour chaque
-  tranche de score, part réelle de fraudes contre score moyen.
-- `expected_calibration_error` : écart moyen entre score et fréquence observée,
-  pondéré par la taille des tranches (0 = parfaitement calibré).
+- `bootstrap_ci`: 95% confidence interval of a metric (AUC, first-decile lift,
+  Brier), by resampling the test claims.
+- `calibration_table`: are the scores reliable probabilities? For each score
+  bin, actual fraud rate against mean score.
+- `expected_calibration_error`: mean gap between score and observed frequency,
+  weighted by bin size (0 = perfectly calibrated).
 """
 
 from __future__ import annotations
@@ -30,7 +30,7 @@ METRICS = {
 
 
 def bootstrap_ci(y_true, scores, metric, n_boot: int = 1000, seed: int = 42) -> dict:
-    """Estimation ponctuelle et IC 95 % percentile ; ignore les tirages sans fraude."""
+    """Point estimate and 95% percentile CI; draws without any fraud are skipped."""
     y_true = np.asarray(y_true)
     scores = np.asarray(scores)
     n = len(y_true)
@@ -49,7 +49,7 @@ def bootstrap_ci(y_true, scores, metric, n_boot: int = 1000, seed: int = 42) -> 
 
 
 def calibration_table(y_true, scores, n_bins: int = 10) -> list[dict]:
-    """Tranches de score de même effectif (quantiles) : score moyen contre part de fraudes."""
+    """Equal-size score bins (quantiles): mean score against fraud rate."""
     y_true = np.asarray(y_true)
     scores = np.asarray(scores)
     order = np.argsort(scores)
@@ -81,7 +81,7 @@ def evaluate_test_scores(y_true, scores, n_boot: int = 1000) -> dict:
 
 
 def save_calibration_plot(table: list[dict], path) -> None:
-    """Diagramme de fiabilité : la diagonale correspond à des scores parfaitement calibrés."""
+    """Reliability diagram: the diagonal stands for perfectly calibrated scores."""
     import matplotlib
 
     matplotlib.use("Agg")
@@ -91,11 +91,11 @@ def save_calibration_plot(table: list[dict], path) -> None:
     fraud_rate = [row["fraud_rate"] for row in table]
     upper = max(max(mean_score), max(fraud_rate)) * 1.05
     fig, ax = plt.subplots(figsize=(5, 5))
-    ax.plot([0, upper], [0, upper], linestyle="--", color="grey", label="calibration parfaite")
-    ax.plot(mean_score, fraud_rate, marker="o", label="modèle retenu (déciles de score)")
-    ax.set_xlabel("score moyen de la tranche")
-    ax.set_ylabel("part réelle de fraudes")
-    ax.set_title("Calibration sur le jeu de test (données synthétiques)")
+    ax.plot([0, upper], [0, upper], linestyle="--", color="grey", label="perfect calibration")
+    ax.plot(mean_score, fraud_rate, marker="o", label="selected model (score deciles)")
+    ax.set_xlabel("mean score of the bin")
+    ax.set_ylabel("actual fraud rate")
+    ax.set_title("Calibration on the test set (synthetic data)")
     ax.legend(loc="upper left")
     fig.tight_layout()
     fig.savefig(path, dpi=120)

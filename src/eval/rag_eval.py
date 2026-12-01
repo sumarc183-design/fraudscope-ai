@@ -1,26 +1,26 @@
 """
-Évalue la qualité du RAG avec une approche LLM-as-judge maison, en
-remplacement de RAGAS.
+Evaluates RAG quality with an in-house LLM-as-judge approach, replacing RAGAS.
 
-Pourquoi pas RAGAS : au moment de l'écriture, RAGAS (0.4.x) importe en dur
-des modules que la dernière version de langchain-community a supprimés
-(`langchain_community.chat_models.vertexai`), et le forcer à s'installer
-oblige à downgrader langchain-core à une version 0.x incompatible avec
-LangGraph 1.x / langchain-anthropic 1.x utilisés par le reste du projet
-(agent, tools). Plutôt que de fragiliser tout l'environnement pour une
-seule dépendance d'évaluation, ce module réimplémente les deux métriques
-RAGAS les plus utiles ici avec le même LLM que celui déjà utilisé par
-l'agent — pas de nouvelle dépendance, pas de conflit.
+Why not RAGAS: at the time of writing, RAGAS (0.4.x) hard-imports modules that
+the latest langchain-community removed
+(`langchain_community.chat_models.vertexai`), and forcing its installation
+requires downgrading langchain-core to a 0.x version incompatible with
+LangGraph 1.x / langchain-anthropic 1.x used by the rest of the project
+(agent, tools). Rather than weakening the whole environment for a single
+evaluation dependency, this module re-implements the two most useful RAGAS
+metrics with the same LLM the agent already uses — no new dependency, no
+conflict.
 
-Métriques calculées, par question du jeu d'évaluation :
-- faithfulness : la réponse générée est-elle fondée sur le contexte
-  récupéré, sans invention de règle ou de chiffre absent du contexte ?
-- answer_relevancy : la réponse répond-elle réellement à la question posée ?
-- answer_correctness : la réponse correspond-elle à la réponse attendue ?
-- Precision@K, Recall@K, NDCG@K : les sources attendues sont-elles retrouvées ?
+Metrics computed for each question of the evaluation set:
+- faithfulness: is the generated answer grounded in the retrieved context,
+  without inventing a rule or a figure absent from the context?
+- answer_relevancy: does the answer actually address the question?
+- answer_correctness: does the answer match the expected answer?
+- Precision@K, Recall@K, NDCG@K: are the expected sources retrieved?
 
-Nécessite un jeu de questions annotées (docs/eval_dataset.jsonl), au
-format : {"question": ..., "ground_truth": ..., "expected_sources": [...]}
+Requires an annotated question set (docs/eval_dataset.jsonl), in the format:
+{"question": ..., "ground_truth": ..., "expected_sources": [...]}
+The questions and expected answers are in French, like the regulatory corpus.
 """
 
 import argparse
@@ -43,21 +43,21 @@ FALLBACK_EVAL_RESULTS_PATH = PROJECT_ROOT / "data" / "rag_eval_results.json"
 
 
 class FaithfulnessJudgment(BaseModel):
-    score: float = Field(description="Score de 0 (invente des faits) à 1 (entièrement fondé sur le contexte)")
+    score: float = Field(description="Score from 0 (invents facts) to 1 (fully grounded in the context)")
     unsupported_claims: list[str] = Field(
         default_factory=list,
-        description="Affirmations de la réponse qui ne sont PAS soutenues par le contexte fourni",
+        description="Claims in the answer that are NOT supported by the given context",
     )
 
 
 class RelevancyJudgment(BaseModel):
-    score: float = Field(description="Score de 0 (hors-sujet) à 1 (répond précisément à la question)")
-    reasoning: str = Field(description="Justification courte du score")
+    score: float = Field(description="Score from 0 (off-topic) to 1 (answers the question precisely)")
+    reasoning: str = Field(description="Short justification of the score")
 
 
 class CorrectnessJudgment(BaseModel):
-    score: float = Field(description="Score de 0 (incorrect) à 1 (équivalent à la réponse attendue)")
-    reasoning: str = Field(description="Justification courte du score")
+    score: float = Field(description="Score from 0 (incorrect) to 1 (equivalent to the expected answer)")
+    reasoning: str = Field(description="Short justification of the score")
 
 
 def _build_judge_llm():
@@ -91,10 +91,10 @@ def retrieval_metrics(retrieved_sources: list[str], expected_sources: list[str],
 def judge_faithfulness(question: str, context: str, answer: str) -> FaithfulnessJudgment:
     llm = _build_judge_llm().with_structured_output(FaithfulnessJudgment)
     prompt = (
-        "Tu es un évaluateur strict de systèmes RAG. Détermine si la RÉPONSE "
-        "ci-dessous s'appuie uniquement sur le CONTEXTE fourni, sans inventer "
-        "de règle, de seuil ou de chiffre absent du contexte.\n\n"
-        f"QUESTION:\n{question}\n\nCONTEXTE:\n{context}\n\nRÉPONSE:\n{answer}"
+        "You are a strict evaluator of RAG systems. Decide whether the ANSWER "
+        "below relies only on the given CONTEXT, without inventing a rule, a "
+        "threshold or a figure absent from the context. The texts may be in French.\n\n"
+        f"QUESTION:\n{question}\n\nCONTEXT:\n{context}\n\nANSWER:\n{answer}"
     )
     return llm.invoke(prompt)
 
@@ -102,10 +102,10 @@ def judge_faithfulness(question: str, context: str, answer: str) -> Faithfulness
 def judge_relevancy(question: str, answer: str) -> RelevancyJudgment:
     llm = _build_judge_llm().with_structured_output(RelevancyJudgment)
     prompt = (
-        "Tu es un évaluateur strict de systèmes RAG. Détermine si la RÉPONSE "
-        "ci-dessous répond réellement à la QUESTION posée (pertinence), "
-        "indépendamment de son exactitude factuelle.\n\n"
-        f"QUESTION:\n{question}\n\nRÉPONSE:\n{answer}"
+        "You are a strict evaluator of RAG systems. Decide whether the ANSWER "
+        "below actually addresses the QUESTION (relevance), regardless of its "
+        "factual accuracy. The texts may be in French.\n\n"
+        f"QUESTION:\n{question}\n\nANSWER:\n{answer}"
     )
     return llm.invoke(prompt)
 
@@ -113,23 +113,24 @@ def judge_relevancy(question: str, answer: str) -> RelevancyJudgment:
 def judge_correctness(question: str, ground_truth: str, answer: str) -> CorrectnessJudgment:
     llm = _build_judge_llm().with_structured_output(CorrectnessJudgment)
     prompt = (
-        "Tu es un évaluateur strict de systèmes RAG. Compare la RÉPONSE "
-        "à la RÉPONSE ATTENDUE pour la QUESTION posée. Donne un score de "
-        "1 si la réponse est sémantiquement équivalente, même formulée "
-        "différemment ; donne un score bas si elle omet un élément important "
-        "ou affirme quelque chose de contradictoire.\n\n"
-        f"QUESTION:\n{question}\n\nRÉPONSE ATTENDUE:\n{ground_truth}\n\nRÉPONSE:\n{answer}"
+        "You are a strict evaluator of RAG systems. Compare the ANSWER with the "
+        "EXPECTED ANSWER for the QUESTION. Give a score of 1 if the answer is "
+        "semantically equivalent, even when phrased differently; give a low score "
+        "if it omits an important element or states something contradictory. "
+        "The texts may be in French.\n\n"
+        f"QUESTION:\n{question}\n\nEXPECTED ANSWER:\n{ground_truth}\n\nANSWER:\n{answer}"
     )
     return llm.invoke(prompt)
 
 
 def generate_answer(question: str, context: str) -> str:
-    """Génère une réponse à évaluer, à partir du contexte récupéré par le RAG."""
+    """Generates an answer to evaluate, from the context retrieved by the RAG."""
     llm = _build_judge_llm()
     prompt = (
-        "Réponds à la question en te basant strictement sur le contexte "
-        "réglementaire fourni. Si le contexte ne permet pas de répondre, dis-le.\n\n"
-        f"QUESTION:\n{question}\n\nCONTEXTE:\n{context}"
+        "Answer the question strictly from the given regulatory context, in the "
+        "language of the question (French). If the context does not allow an "
+        "answer, say so.\n\n"
+        f"QUESTION:\n{question}\n\nCONTEXT:\n{context}"
     )
     return llm.invoke(prompt).content
 
@@ -137,8 +138,8 @@ def generate_answer(question: str, context: str) -> str:
 def load_eval_dataset() -> list[dict]:
     if not EVAL_DATASET_PATH.exists():
         raise FileNotFoundError(
-            f"Créer un jeu d'évaluation annoté dans {EVAL_DATASET_PATH} "
-            f"(voir docstring pour le format attendu)."
+            f"Create an annotated evaluation set in {EVAL_DATASET_PATH} "
+            f"(see the docstring for the expected format)."
         )
     with open(EVAL_DATASET_PATH, encoding="utf-8") as f:
         return [json.loads(line) for line in f if line.strip()]
@@ -156,19 +157,19 @@ def write_results(results: list[dict]) -> None:
             path.parent.mkdir(parents=True, exist_ok=True)
             with open(path, "w", encoding="utf-8") as f:
                 json.dump(results, f, ensure_ascii=False, indent=2)
-            print(f"Résultats détaillés écrits dans {path}")
+            print(f"Detailed results written to {path}")
             return
         except PermissionError:
             continue
 
     print(
-        f"Attention: impossible d'écrire les résultats dans {EVAL_RESULTS_PATH} "
-        f"ou {FALLBACK_EVAL_RESULTS_PATH}. Les métriques restent disponibles dans la sortie console."
+        f"Warning: unable to write the results to {EVAL_RESULTS_PATH} "
+        f"or {FALLBACK_EVAL_RESULTS_PATH}. The metrics remain available in the console output."
     )
 
 
 def mean_with_ci(values: list[float], n_boot: int = 1000, seed: int = 42) -> dict:
-    """Moyenne et IC 95 % bootstrap (percentile) sur les questions."""
+    """Mean and 95% bootstrap (percentile) CI over the questions."""
     import numpy as np
 
     data = np.asarray(values, dtype=float)
@@ -183,7 +184,7 @@ def mean_with_ci(values: list[float], n_boot: int = 1000, seed: int = 42) -> dic
 
 
 def top_relevance_scores(retriever, question: str) -> dict:
-    """Pertinence du meilleur passage : score BM25 (+ recouvrement) et similarité cosinus dense."""
+    """Relevance of the best passage: BM25 score (+ overlap) and dense cosine similarity."""
     from src.rag.retriever import _rank_bm25
 
     best = _rank_bm25(question, retriever.bm25, retriever.bm25_chunks, 1)
@@ -195,9 +196,9 @@ def top_relevance_scores(retriever, question: str) -> dict:
 
 
 def out_of_scope_diagnostics(results: list[dict]) -> dict:
-    """Le retriever sait-il ne rien renvoyer, et les meilleurs scores séparent-ils les deux groupes ?
+    """Can the retriever return nothing, and do the best scores separate the two groups?
 
-    Diagnostic seulement : aucun seuil n'est choisi sur ce jeu, qui sert aussi à mesurer.
+    Diagnostic only: no threshold is chosen on this set, which is also used for measurement.
     """
     from sklearn.metrics import roc_auc_score
 
@@ -275,7 +276,7 @@ def run_evaluation(retrieval_only: bool = False, lexical_only: bool = False, top
             f"ndcg@{retriever.top_k}={source_metrics[f'ndcg_at_{retriever.top_k}']}"
         )
         if faithfulness.unsupported_claims:
-            print(f"  ⚠ affirmations non soutenues: {faithfulness.unsupported_claims}")
+            print(f"  ⚠ unsupported claims: {faithfulness.unsupported_claims}")
 
     if retrieval_only:
         in_scope = [r for r in results if not r["out_of_scope"]]
@@ -284,20 +285,20 @@ def run_evaluation(retrieval_only: bool = False, lexical_only: bool = False, top
             name: mean_with_ci([r[f"{name}_at_{k}"] for r in in_scope])
             for name in ("precision", "recall", "ndcg")
         }
-        # Avec 6 documents, recall@5 est presque toujours 1 : le rang du premier passage informe plus.
+        # With 6 documents, recall@5 is almost always 1: the rank of the first passage tells more.
         summary["hit_at_1"] = mean_with_ci([
             float(bool(r["retrieved_sources"]) and r["retrieved_sources"][0] in r["expected_sources"])
             for r in in_scope
         ])
         k_names = {"hit_at_1": "hit@1"}
         diagnostics = out_of_scope_diagnostics(results)
-        print(f"\n=== Retrieval-only : {len(in_scope)} questions dans le périmètre (IC 95 % bootstrap) ===")
+        print(f"\n=== Retrieval-only: {len(in_scope)} in-scope questions (95% bootstrap CI) ===")
         for name, stats in summary.items():
             label = k_names.get(name, f"{name}@{k}")
-            print(f"{label} : {stats['mean']:.3f} [{stats['ci95_low']:.3f} ; {stats['ci95_high']:.3f}]")
-        print(f"=== Hors périmètre : {diagnostics['n_out_of_scope']} questions ===")
+            print(f"{label}: {stats['mean']:.3f} [{stats['ci95_low']:.3f}; {stats['ci95_high']:.3f}]")
+        print(f"=== Out of scope: {diagnostics['n_out_of_scope']} questions ===")
         for key, value in diagnostics.items():
-            print(f"{key} : {value}")
+            print(f"{key}: {value}")
         write_results({"summary_in_scope": summary, "out_of_scope_diagnostics": diagnostics,
                        "questions": results})
         return results
@@ -305,10 +306,10 @@ def run_evaluation(retrieval_only: bool = False, lexical_only: bool = False, top
     avg_faithfulness = sum(r["faithfulness_score"] for r in results) / len(results)
     avg_relevancy = sum(r["relevancy_score"] for r in results) / len(results)
     avg_correctness = sum(r["correctness_score"] for r in results) / len(results)
-    print(f"\n=== Moyennes sur {len(results)} questions ===")
-    print(f"Faithfulness moyenne: {avg_faithfulness:.3f}")
-    print(f"Relevancy moyenne: {avg_relevancy:.3f}")
-    print(f"Correctness moyenne: {avg_correctness:.3f}")
+    print(f"\n=== Averages over {len(results)} questions ===")
+    print(f"Mean faithfulness: {avg_faithfulness:.3f}")
+    print(f"Mean relevancy: {avg_relevancy:.3f}")
+    print(f"Mean correctness: {avg_correctness:.3f}")
 
     write_results(results)
 
@@ -316,18 +317,18 @@ def run_evaluation(retrieval_only: bool = False, lexical_only: bool = False, top
 
 
 def parse_args() -> argparse.Namespace:
-    parser = argparse.ArgumentParser(description="Évalue le RAG FraudScope AI.")
+    parser = argparse.ArgumentParser(description="Evaluates the FraudScope AI RAG.")
     parser.add_argument(
         "--retrieval-only",
         action="store_true",
-        help="Calcule uniquement Precision@K, Recall@K et NDCG@K, sans appeler de LLM.",
+        help="Computes only Precision@K, Recall@K and NDCG@K, without calling an LLM.",
     )
     parser.add_argument(
         "--lexical-only",
         action="store_true",
-        help="Utilise BM25 uniquement, sans Qdrant ni modèle d'embeddings.",
+        help="Uses BM25 only, without Qdrant or an embedding model.",
     )
-    parser.add_argument("--top-k", type=int, default=5, help="Nombre de sources uniques à évaluer.")
+    parser.add_argument("--top-k", type=int, default=5, help="Number of unique sources to evaluate.")
     return parser.parse_args()
 
 

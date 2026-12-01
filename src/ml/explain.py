@@ -1,17 +1,17 @@
 """
-Explicabilité du scoring et seuil de décision fondé sur les coûts.
+Scoring explainability and cost-based decision threshold.
 
-- `local_contributions` : pourquoi CE dossier a ce score. Pour XGBoost, contributions
-  SHAP exactes calculées par le booster lui-même (`pred_contribs=True`, TreeSHAP),
-  sans dépendance supplémentaire ; pour un modèle linéaire, coefficient x valeur.
-  Les contributions sont en log-odds et regroupées par variable lisible
-  (les colonnes one-hot de la classe d'âge sont additionnées).
-- `global_permutation_importance` : quelles variables comptent pour le modèle,
-  mesurées par la perte d'AUC quand on mélange chaque variable d'entrée.
-- `cost_optimal_threshold` : seuil qui minimise le coût attendu d'une politique
-  « on enquête si score >= seuil ». Les coûts sont des HYPOTHÈSES de démonstration
-  (données synthétiques) : une enquête coûte `investigation_cost` ; une fraude non
-  détectée coûte le montant du dossier (monture + verres).
+- `local_contributions`: why THIS claim gets this score. For XGBoost, exact SHAP
+  contributions computed by the booster itself (`pred_contribs=True`, TreeSHAP),
+  with no extra dependency; for a linear model, coefficient x value.
+  Contributions are in log-odds and grouped by readable variable
+  (the one-hot columns of the age class are summed).
+- `global_permutation_importance`: which variables matter to the model, measured
+  by the AUC loss when each input variable is shuffled.
+- `cost_optimal_threshold`: threshold that minimises the expected cost of an
+  "investigate if score >= threshold" policy. Costs are demo ASSUMPTIONS
+  (synthetic data): an investigation costs `investigation_cost`; an undetected
+  fraud costs the claim amount (frame + lenses).
 """
 
 from __future__ import annotations
@@ -19,7 +19,7 @@ from __future__ import annotations
 import numpy as np
 import pandas as pd
 
-# Variables d'entrée brutes du dossier (avant feature engineering)
+# Raw input variables of a claim (before feature engineering)
 RAW_FEATURES = [
     "age", "frame_price", "lens_price", "dpec_declared", "rc_declared",
     "claim_day_of_week", "days_since_last_claim", "provider_claim_count_30d",
@@ -27,37 +27,37 @@ RAW_FEATURES = [
 ]
 
 FEATURE_LABELS = {
-    "age": "âge de l'assuré",
-    "frame_price": "prix de la monture",
-    "lens_price": "prix des verres",
-    "dpec_declared": "DPEC déclaré",
-    "rc_declared": "RC déclaré",
-    "delta_dpec_rc": "écart DPEC / RC",
-    "days_since_last_claim": "jours depuis la dernière réclamation",
-    "provider_claim_count_30d": "réclamations du prestataire sur 30 jours",
-    "flag_dimanche": "réclamation un dimanche",
-    "frame_price_above_q90": "monture au-dessus du 90e centile",
-    "lens_price_above_q90": "verres au-dessus du 90e centile",
-    "flag_phone_invalid": "numéro de téléphone invalide",
-    "flag_provider_burst": "prestataire à plus de 5 réclamations sur 30 jours",
-    "age_class": "classe d'âge",
-    "claim_day_of_week": "jour de la réclamation",
-    "phone_number_valid": "numéro de téléphone valide",
+    "age": "policyholder age",
+    "frame_price": "frame price",
+    "lens_price": "lens price",
+    "dpec_declared": "declared DPEC",
+    "rc_declared": "declared RC",
+    "delta_dpec_rc": "DPEC / RC gap",
+    "days_since_last_claim": "days since the last claim",
+    "provider_claim_count_30d": "provider claims over 30 days",
+    "flag_dimanche": "claim on a Sunday",
+    "frame_price_above_q90": "frame above the 90th percentile",
+    "lens_price_above_q90": "lenses above the 90th percentile",
+    "flag_phone_invalid": "invalid phone number",
+    "flag_provider_burst": "provider with more than 5 claims over 30 days",
+    "age_class": "age class",
+    "claim_day_of_week": "claim day",
+    "phone_number_valid": "valid phone number",
 }
 
-INVESTIGATION_COST_EUR = 50.0  # hypothèse : coût d'une enquête humaine
+INVESTIGATION_COST_EUR = 50.0  # assumption: cost of one human investigation
 
 
 def _readable_group(transformed_name: str) -> str:
-    """'num__age' -> 'age' ; 'cat__age_class_adulte' -> 'age_class'."""
+    """'num__age' -> 'age'; 'cat__age_class_adulte' -> 'age_class'."""
     name = transformed_name.split("__", 1)[-1]
     return "age_class" if name.startswith("age_class") else name
 
 
 def local_contributions(pipeline, claim: pd.DataFrame, top_k: int = 3) -> list[dict]:
-    """Facteurs qui poussent le score du dossier, triés par importance absolue.
+    """Factors pushing the claim's score, sorted by absolute importance.
 
-    Retourne une liste vide si le modèle n'est ni XGBoost ni linéaire.
+    Returns an empty list when the model is neither XGBoost nor linear.
     """
     model = pipeline[-1]
     transformed = pipeline[:-1].transform(claim)
@@ -86,7 +86,7 @@ def local_contributions(pipeline, claim: pd.DataFrame, top_k: int = 3) -> list[d
             "feature": feature,
             "label": FEATURE_LABELS.get(feature, feature),
             "contribution": round(value, 4),
-            "direction": "augmente le risque" if value > 0 else "diminue le risque",
+            "direction": "increases the risk" if value > 0 else "decreases the risk",
         }
         for feature, value in top
         if value != 0
@@ -95,7 +95,7 @@ def local_contributions(pipeline, claim: pd.DataFrame, top_k: int = 3) -> list[d
 
 def global_permutation_importance(pipeline, X: pd.DataFrame, y, n_repeats: int = 5,
                                   random_state: int = 42) -> list[dict]:
-    """Perte moyenne d'AUC quand chaque variable d'entrée est mélangée (plus = plus utile)."""
+    """Mean AUC loss when each input variable is shuffled (higher = more useful)."""
     from sklearn.inspection import permutation_importance
 
     columns = [c for c in RAW_FEATURES if c in X.columns]
@@ -118,7 +118,7 @@ def global_permutation_importance(pipeline, X: pd.DataFrame, y, n_repeats: int =
 
 def policy_cost(y_true, scores, amounts, threshold: float,
                 investigation_cost: float = INVESTIGATION_COST_EUR) -> float:
-    """Coût total d'une politique : enquêtes menées + montants des fraudes non détectées."""
+    """Total cost of a policy: investigations carried out + amounts of undetected frauds."""
     y_true = np.asarray(y_true)
     flagged = np.asarray(scores) >= threshold
     missed = (~flagged) & (y_true == 1)
@@ -128,7 +128,7 @@ def policy_cost(y_true, scores, amounts, threshold: float,
 def cost_optimal_threshold(y_true, scores, amounts,
                            investigation_cost: float = INVESTIGATION_COST_EUR,
                            grid: np.ndarray | None = None) -> dict:
-    """Seuil qui minimise le coût moyen par dossier, sur une grille de seuils."""
+    """Threshold that minimises the mean cost per claim, over a grid of thresholds."""
     grid = np.round(np.arange(0.01, 1.0, 0.01), 2) if grid is None else grid
     n = len(np.asarray(y_true))
     costs = [policy_cost(y_true, scores, amounts, t, investigation_cost) / n for t in grid]
@@ -144,14 +144,14 @@ def cost_optimal_threshold(y_true, scores, amounts,
 def bootstrap_saving_ci(y_true, scores, amounts, threshold: float,
                         investigation_cost: float = INVESTIGATION_COST_EUR,
                         n_boot: int = 1000, seed: int = 42) -> dict:
-    """Économie par dossier de la politique, comparée à « aucune enquête », avec IC 95 %."""
+    """Saving per claim of the policy, compared with "no investigation", with a 95% CI."""
     y_true = np.asarray(y_true)
     scores = np.asarray(scores)
     amounts = np.asarray(amounts, dtype=float)
     n = len(y_true)
 
     def saving(idx):
-        baseline = amounts[idx][y_true[idx] == 1].sum()  # aucune enquête : toutes les fraudes passent
+        baseline = amounts[idx][y_true[idx] == 1].sum()  # no investigation: every fraud goes through
         return (baseline - policy_cost(y_true[idx], scores[idx], amounts[idx], threshold,
                                        investigation_cost)) / len(idx)
 

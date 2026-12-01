@@ -18,22 +18,31 @@ def test_offline_score_is_deterministic_and_explains_signals():
     score = score_claim_offline(DEMO_CLAIM)
 
     assert score["fraud_probability"] == 0.7
-    assert score["risk_level"] == "élevé"
-    assert any("dimanche" in factor for factor in score["factors"])
-    assert any("5 réclamations" in factor for factor in score["factors"])
+    assert score["risk_level"] == "high"
+    assert any("Sunday" in factor for factor in score["factors"])
+    assert any("5 claims" in factor for factor in score["factors"])
 
 
 def test_offline_report_contains_method_sources_and_cautious_conclusion():
     report = run_offline_investigation(
         "CLAIM-DEMO",
         DEMO_CLAIM,
-        "Monture élevée, réclamation un dimanche et prestataire très actif.",
+        "High frame price, claim on a Sunday and a very active provider.",
     )
 
-    assert "Mode démo offline" in report
-    assert "heuristique déterministe" in report
+    assert "Offline demo mode" in report
+    assert "deterministic demo heuristic" in report
     assert ".md`" in report
-    assert "ne permet jamais de conclure à une fraude avérée" in report
+    assert "can never conclude that fraud is proven" in report
+
+
+def test_offline_search_finds_french_rules_from_an_english_summary():
+    # The regulatory corpus is in French: each signal adds French search terms,
+    # so an English summary still retrieves the matching rules.
+    report = run_offline_investigation("CLAIM-EN", DEMO_CLAIM, "Glasses claim, nothing else to report.")
+
+    assert "03_reclamations_groupees.md" in report
+    assert "04_jour_reclamation_coherence.md" in report
 
 
 def test_auto_mode_uses_offline_without_anthropic_key(monkeypatch):

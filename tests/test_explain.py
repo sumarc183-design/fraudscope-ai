@@ -36,7 +36,7 @@ def test_price_quantiles_are_learned_at_fit_not_recomputed_per_batch():
     engineer = FraudFeatureEngineer().fit(X)
     expensive = X.iloc[[0]].assign(frame_price=10_000)
 
-    # Avant correction, le 90e centile d'un lot d'une ligne valait son propre prix : toujours 0.
+    # Before the fix, the 90th percentile of a one-row batch was its own price: always 0.
     assert engineer.transform(expensive)["frame_price_above_q90"].iloc[0] == 1
     assert engineer.price_q90_["frame_price"] == pytest.approx(X["frame_price"].quantile(0.9))
 
@@ -46,7 +46,7 @@ def test_policy_cost_counts_investigations_and_missed_frauds():
     scores = np.array([0.9, 0.8, 0.1, 0.05])
     amounts = np.array([500, 300, 400, 200])
 
-    # seuil 0.5 : 2 enquêtes (2 x 50 €) + 1 fraude ratée (400 €)
+    # threshold 0.5: 2 investigations (2 x 50 €) + 1 missed fraud (400 €)
     assert policy_cost(y, scores, amounts, 0.5, investigation_cost=50) == 500
 
 
@@ -58,8 +58,8 @@ def test_cost_optimal_threshold_flags_more_when_missed_fraud_is_expensive():
     cheap_investigation = cost_optimal_threshold(y, scores, amounts, investigation_cost=10)
     dear_investigation = cost_optimal_threshold(y, scores, amounts, investigation_cost=5_000)
 
-    assert cheap_investigation["threshold"] <= 0.30  # attrape la fraude à 0.30
-    assert dear_investigation["threshold"] > 0.90   # n'enquête plus du tout
+    assert cheap_investigation["threshold"] <= 0.30  # catches the fraud at 0.30
+    assert dear_investigation["threshold"] > 0.90   # no longer investigates at all
 
 
 def test_bootstrap_saving_ci_contains_point_estimate():
@@ -85,7 +85,7 @@ def test_xgboost_contributions_are_exact_shap_values():
 
     factors = local_contributions(pipe, claim, top_k=20)
 
-    # propriété d'additivité de SHAP : somme des contributions + biais = marge du modèle
+    # SHAP additivity: sum of contributions + bias = model margin
     import xgboost as xgb
 
     matrix = np.asarray(pipe[:-1].transform(claim), dtype=float)
@@ -93,8 +93,8 @@ def test_xgboost_contributions_are_exact_shap_values():
     bias = booster.predict(xgb.DMatrix(matrix), pred_contribs=True)[0][-1]
     margin = booster.predict(xgb.DMatrix(matrix), output_margin=True)[0]
     assert sum(f["contribution"] for f in factors) + bias == pytest.approx(margin, abs=1e-3)
-    assert all(f["label"] and f["direction"] in {"augmente le risque", "diminue le risque"} for f in factors)
-    assert len({f["feature"] for f in factors}) == len(factors)  # classes d'âge regroupées
+    assert all(f["label"] and f["direction"] in {"increases the risk", "decreases the risk"} for f in factors)
+    assert len({f["feature"] for f in factors}) == len(factors)  # age classes grouped
 
 
 def test_report_lists_top_factors_and_recommendation():
@@ -104,12 +104,12 @@ def test_report_lists_top_factors_and_recommendation():
     score = {
         "fraud_probability": 0.68, "risk_level": "moyen", "decision_threshold": 0.12,
         "investigation_recommended": True,
-        "top_factors": [{"label": "réclamation un dimanche", "direction": "augmente le risque",
+        "top_factors": [{"label": "claim on a Sunday", "direction": "increases the risk",
                          "contribution": 0.81, "feature": "flag_dimanche"}],
     }
     report = generate_investigation_report.invoke({
         "claim_id": "C-1", "score": score, "regulation_context": "[Source: x.md]", "claim_summary": "test",
     })
 
-    assert "Enquête recommandée : oui" in report
-    assert "réclamation un dimanche : augmente le risque (+0.81 log-odds)" in report
+    assert "Investigation recommended: yes" in report
+    assert "claim on a Sunday: increases the risk (+0.81 log-odds)" in report

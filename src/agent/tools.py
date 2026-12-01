@@ -1,6 +1,6 @@
 """
-Tools exposés à l'agent : scoring ML, recherche RAG, génération de rapport.
-Chaque tool est décrit avec un schéma clair pour le function calling.
+Tools exposed to the agent: ML scoring, RAG search, report generation.
+Each tool comes with a clear schema for function calling.
 """
 
 import mlflow
@@ -11,7 +11,7 @@ from src.ml.explain import local_contributions
 from src.rag.retriever import HybridRetriever
 
 MODEL_NAME = "fraudscope-scoring"
-DEFAULT_THRESHOLD = 0.5  # repli si le modèle enregistré n'a pas de seuil calibré
+DEFAULT_THRESHOLD = 0.5  # fallback when the registered model has no calibrated threshold
 
 _model = None
 _threshold = None
@@ -21,14 +21,14 @@ _retriever = None
 def _get_model():
     global _model
     if _model is None:
-        # Les stages MLflow (/latest) sont dépréciés depuis MLflow 2.9+ ;
-        # on charge le modèle via l'alias "champion" fixé par train_model.py
+        # MLflow stages (/latest) are deprecated since MLflow 2.9+;
+        # the model is loaded through the "champion" alias set by train_model.py
         _model = mlflow.sklearn.load_model(f"models:/{MODEL_NAME}@champion")
     return _model
 
 
 def _get_threshold() -> float:
-    """Seuil fondé sur les coûts, stocké par train_model.py dans le tag de la version champion."""
+    """Cost-based threshold, stored by train_model.py in a tag of the champion version."""
     global _threshold
     if _threshold is None:
         version = mlflow.MlflowClient().get_model_version_by_alias(MODEL_NAME, "champion")
@@ -46,11 +46,11 @@ def _get_retriever():
 @tool
 def score_claim(claim_data: dict) -> dict:
     """
-    Calcule le score de fraude d'un dossier de sinistre à partir de ses
-    caractéristiques (prix monture/verres, âge, DPEC/RC déclarés, etc.).
-    Retourne la probabilité de fraude, la recommandation d'enquête selon le
-    seuil calibré sur les coûts, et les 3 facteurs qui pèsent le plus sur ce
-    score (contributions SHAP du modèle, en log-odds).
+    Compute the fraud score of a claim from its features (frame/lens prices,
+    age, declared DPEC/RC, etc.). Returns the fraud probability, the
+    investigation recommendation based on the cost-calibrated threshold, and
+    the 3 factors that weigh most on this score (model SHAP contributions, in
+    log-odds).
     """
     model = _get_model()
     df = pd.DataFrame([claim_data])
@@ -58,7 +58,7 @@ def score_claim(claim_data: dict) -> dict:
     threshold = _get_threshold()
     return {
         "fraud_probability": round(proba, 4),
-        "risk_level": "élevé" if proba > 0.7 else "moyen" if proba > 0.4 else "faible",
+        "risk_level": "high" if proba > 0.7 else "medium" if proba > 0.4 else "low",
         "decision_threshold": threshold,
         "investigation_recommended": proba >= threshold,
         "top_factors": local_contributions(model, df, top_k=3),
@@ -68,9 +68,9 @@ def score_claim(claim_data: dict) -> dict:
 @tool
 def search_regulation(query: str) -> str:
     """
-    Recherche dans la base documentaire réglementaire (conditions générales,
-    guides métier, textes de référence) les passages pertinents pour justifier
-    ou contextualiser une décision de fraude.
+    Search the regulatory knowledge base (policy terms, business guides,
+    reference texts) for passages that justify or put a fraud decision in
+    context. The documents are in French: phrase the query in French.
     """
     retriever = _get_retriever()
     chunks = retriever.retrieve(query)
@@ -80,29 +80,29 @@ def search_regulation(query: str) -> str:
 @tool
 def generate_investigation_report(claim_id: str, score: dict, regulation_context: str, claim_summary: str) -> str:
     """
-    Assemble un rapport d'investigation structuré à partir du score de
-    fraude, du contexte réglementaire et d'un résumé du dossier. Ce tool
-    encapsule le format attendu par les enquêteurs — le LLM appelant peut
-    ensuite reformuler/enrichir le contenu final.
+    Assemble a structured investigation report from the fraud score, the
+    regulatory context and a claim summary. This tool holds the format
+    investigators expect — the calling LLM can then rephrase or enrich the
+    final content.
     """
     factors = "".join(
-        f"- {f['label']} : {f['direction']} ({f['contribution']:+.2f} log-odds)\n"
+        f"- {f['label']}: {f['direction']} ({f['contribution']:+.2f} log-odds)\n"
         for f in score.get("top_factors", [])
     )
     decision = ""
     if "investigation_recommended" in score:
         decision = (
-            f"Enquête recommandée : {'oui' if score['investigation_recommended'] else 'non'} "
-            f"(seuil calibré sur les coûts : {score['decision_threshold']:.0%})\n\n"
+            f"Investigation recommended: {'yes' if score['investigation_recommended'] else 'no'} "
+            f"(cost-calibrated threshold: {score['decision_threshold']:.0%})\n\n"
         )
     return (
-        f"# Rapport d'investigation — Dossier {claim_id}\n\n"
-        f"## Score de fraude\n"
-        f"Probabilité: {score['fraud_probability']:.1%} — Niveau de risque: {score['risk_level']}\n\n"
+        f"# Investigation report — Claim {claim_id}\n\n"
+        f"## Fraud score\n"
+        f"Probability: {score['fraud_probability']:.1%} — Risk level: {score['risk_level']}\n\n"
         f"{decision}"
-        + (f"## Facteurs principaux du score\n{factors}\n" if factors else "")
-        + f"## Résumé du dossier\n{claim_summary}\n\n"
-        f"## Contexte réglementaire pertinent\n{regulation_context}\n"
+        + (f"## Main score drivers\n{factors}\n" if factors else "")
+        + f"## Claim summary\n{claim_summary}\n\n"
+        f"## Relevant regulatory context\n{regulation_context}\n"
     )
 
 

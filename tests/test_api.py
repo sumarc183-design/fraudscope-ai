@@ -24,7 +24,7 @@ def _payload(**claim_overrides):
     return {
         "claim_id": "CLAIM-42",
         "claim_data": {**VALID_CLAIM, **claim_overrides},
-        "claim_summary": "Dossier avec monture élevée.",
+        "claim_summary": "Claim with a high frame price.",
         "offline": True,
     }
 
@@ -43,9 +43,9 @@ def test_investigate_endpoint_returns_agent_report(monkeypatch):
                                offline: bool | None = None) -> str:
         assert claim_id == "CLAIM-42"
         assert claim_data == VALID_CLAIM
-        assert "monture" in claim_summary
+        assert "frame" in claim_summary
         assert offline is True
-        return "Rapport synthetique pour CLAIM-42"
+        return "Synthetic report for CLAIM-42"
 
     monkeypatch.setattr(main, "run_investigation", fake_run_investigation)
     client = TestClient(main.app)
@@ -53,7 +53,7 @@ def test_investigate_endpoint_returns_agent_report(monkeypatch):
     response = client.post("/investigate", json=_payload())
 
     assert response.status_code == 200
-    assert response.json() == {"claim_id": "CLAIM-42", "report": "Rapport synthetique pour CLAIM-42"}
+    assert response.json() == {"claim_id": "CLAIM-42", "report": "Synthetic report for CLAIM-42"}
 
 
 def test_investigate_endpoint_runs_offline_without_external_services():
@@ -64,18 +64,18 @@ def test_investigate_endpoint_runs_offline_without_external_services():
     assert response.status_code == 200
     payload = response.json()
     assert payload["claim_id"] == "CLAIM-42"
-    assert "Mode démo offline" in payload["report"]
+    assert "Offline demo mode" in payload["report"]
     assert ".md`" in payload["report"]
 
 
 @pytest.mark.parametrize(
     ("overrides", "field"),
     [
-        ({"frame_price": -10}, "frame_price"),            # hors bornes
-        ({"claim_day_of_week": 7}, "claim_day_of_week"),  # 0 à 6 seulement
+        ({"frame_price": -10}, "frame_price"),            # out of range
+        ({"claim_day_of_week": 7}, "claim_day_of_week"),  # 0 to 6 only
         ({"phone_number_valid": 2}, "phone_number_valid"),
-        ({"age": "35"}, "age"),                           # pas de conversion silencieuse
-        ({"frame_prise": 320}, "frame_prise"),            # champ inconnu (faute de frappe)
+        ({"age": "35"}, "age"),                           # no silent conversion
+        ({"frame_prise": 320}, "frame_prise"),            # unknown field (typo)
     ],
 )
 def test_malformed_claim_is_rejected_with_422(overrides, field):

@@ -1,22 +1,21 @@
 """
-Entraîne et compare plusieurs modèles de scoring de fraude (Logistic
-Regression, Random Forest, XGBoost) avec tracking MLflow.
+Trains and compares several fraud scoring models (Logistic Regression,
+Random Forest, XGBoost) with MLflow tracking.
 
-Reproduit la méthodologie utilisée sur un vrai projet de détection de
-fraude en assurance santé (stage), appliquée ici à un dataset SYNTHÉTIQUE :
-- sélection de modèle par score robuste pénalisé (AUC de validation croisée
-  pénalisée par l'amplitude entre folds et la variance inter-folds — évite
-  de sélectionner un modèle instable sur la validation croisée)
-- métriques complètes sur train ET test : AUC, F1, precision, recall,
-  accuracy, taux de faux positifs/négatifs, Brier score, log loss
-- lift par décile complet (1er au 10e décile), pas seulement lift@10%,
-  pour visualiser la qualité du rangement des dossiers sur toute la
-  distribution de score, pas seulement en tête de liste
-- écart train/test (gap) sur AUC et F1, indicateur direct d'overfitting
+Reproduces the methodology of a real health insurance fraud detection project
+(internship), applied here to a SYNTHETIC dataset:
+- model selection by a penalised robust score (cross-validated AUC penalised
+  by the spread between folds and the inter-fold variance — avoids selecting
+  a model that is unstable across cross-validation)
+- full metrics on train AND test: AUC, F1, precision, recall, accuracy,
+  false positive/negative rates, Brier score, log loss
+- lift for every decile (1st to 10th), not only lift@10%, to see how well
+  claims are ranked over the whole score distribution, not only at the top
+- train/test gap on AUC and F1, a direct overfitting indicator
 
-Aucun chiffre de ce script ne provient de données réelles — le dataset
-est généré par data/generate_synthetic_data.py avec un signal volontairement
-bruité pour rester dans une fourchette d'AUC réaliste (~0.75-0.85).
+No figure from this script comes from real data — the dataset is generated
+by data/generate_synthetic_data.py with a deliberately noisy signal, to stay
+within a realistic AUC range (~0.75-0.85).
 """
 
 import json
@@ -62,7 +61,7 @@ PROJECT_ROOT = Path(__file__).resolve().parents[2]
 DATA_PATH = PROJECT_ROOT / "data" / "synthetic_claims.csv"
 POLICY_REPORT_PATH = PROJECT_ROOT / "reports" / "decision_policy.json"
 CALIBRATION_FIGURE_PATH = PROJECT_ROOT / "reports" / "figures" / "calibration.png"
-ALPHA, BETA = 5, 1.5  # pénalités du score robuste : écart train/CV, variance inter-folds
+ALPHA, BETA = 5, 1.5  # robust score penalties: train/CV gap, inter-fold variance
 N_DECILES = 10
 LEGACY_FILE_TRACKING_URIS = {"mlruns", "./mlruns"}
 
@@ -71,7 +70,7 @@ def resolve_mlflow_tracking_uri(
     configured_uri: str | None = None,
     project_root: Path = PROJECT_ROOT,
 ) -> str:
-    """Retourne un backend MLflow compatible avec le Model Registry."""
+    """Returns an MLflow backend compatible with the Model Registry."""
     uri = configured_uri if configured_uri is not None else os.getenv("MLFLOW_TRACKING_URI")
     if uri and uri.strip() not in LEGACY_FILE_TRACKING_URIS:
         return uri.strip()
@@ -80,7 +79,7 @@ def resolve_mlflow_tracking_uri(
 
 
 def configure_mlflow() -> str:
-    """Charge .env puis configure le tracking avant toute opération MLflow."""
+    """Loads .env, then configures tracking before any MLflow operation."""
     load_dotenv(PROJECT_ROOT / ".env")
     tracking_uri = resolve_mlflow_tracking_uri()
     mlflow.set_tracking_uri(tracking_uri)
@@ -88,17 +87,17 @@ def configure_mlflow() -> str:
 
 
 # ---------------------------------------------------------------------------
-# Métriques
+# Metrics
 # ---------------------------------------------------------------------------
 
 def decile_lifts(y_true: np.ndarray, y_score: np.ndarray, n_deciles: int = N_DECILES) -> dict:
     """
-    Calcule le lift pour chaque décile de score (1er décile = 10% des dossiers
-    avec le score le plus élevé, ..., 10e décile = les 10% avec le score le
-    plus bas). Un bon modèle doit montrer un lift décroissant et monotone.
+    Computes the lift for each score decile (1st decile = the 10% of claims
+    with the highest score, ..., 10th decile = the 10% with the lowest score).
+    A good model shows a decreasing, monotonic lift.
     """
     base_rate = np.mean(y_true)
-    order = np.argsort(y_score)[::-1]  # du score le plus haut au plus bas
+    order = np.argsort(y_score)[::-1]  # from the highest to the lowest score
     y_sorted = np.asarray(y_true)[order]
 
     n = len(y_true)
@@ -150,7 +149,7 @@ def compute_metrics(y_true, y_score, threshold: float = 0.5, prefix: str = "") -
 
 
 def robust_score(auc_cv_scores: list) -> float:
-    """Score de sélection : moyenne AUC CV pénalisée par l'écart et la variance."""
+    """Selection score: mean CV AUC penalised by the spread and the variance."""
     mean_auc = np.mean(auc_cv_scores)
     gap = np.max(auc_cv_scores) - np.min(auc_cv_scores)
     var = np.var(auc_cv_scores)
@@ -158,7 +157,7 @@ def robust_score(auc_cv_scores: list) -> float:
 
 
 # ---------------------------------------------------------------------------
-# Pipelines candidats
+# Candidate pipelines
 # ---------------------------------------------------------------------------
 
 def build_preprocessor() -> ColumnTransformer:
@@ -193,7 +192,7 @@ def build_pipeline(model) -> Pipeline:
 
 
 # ---------------------------------------------------------------------------
-# Entraînement + sélection
+# Training + selection
 # ---------------------------------------------------------------------------
 
 def cross_validate_model(model, X_train, y_train, n_splits: int = 5) -> list:
@@ -208,15 +207,15 @@ def cross_validate_model(model, X_train, y_train, n_splits: int = 5) -> list:
 
 
 def claim_amounts(X: pd.DataFrame) -> np.ndarray:
-    """Montant d'un dossier (monture + verres), perdu si une fraude n'est pas détectée."""
+    """Claim amount (frame + lenses), lost when a fraud goes undetected."""
     return (X["frame_price"] + X["lens_price"]).to_numpy(dtype=float)
 
 
 def decision_policy(best_name: str, best_pipeline, X_train, y_train, X_test, y_test) -> dict:
-    """Seuil fondé sur les coûts, choisi hors échantillon sur l'entraînement, évalué sur le test.
+    """Cost-based threshold, selected out of sample on training data, evaluated on the test set.
 
-    Le seuil est appris sur les prédictions out-of-fold de la validation croisée (jamais
-    sur le test) ; le test ne sert qu'à mesurer le coût et l'économie, avec un IC bootstrap.
+    The threshold is learned on the out-of-fold predictions of cross-validation (never on
+    the test set); the test set only measures the cost and the saving, with a bootstrap CI.
     """
     skf = StratifiedKFold(n_splits=5, shuffle=True, random_state=42)
     oof = cross_val_predict(build_pipeline(candidate_models()[best_name]), X_train, y_train,
@@ -236,11 +235,11 @@ def decision_policy(best_name: str, best_pipeline, X_train, y_train, X_test, y_t
         "model": best_name,
         "hypotheses": {
             "investigation_cost_eur": policy["investigation_cost"],
-            "missed_fraud_cost": "montant du dossier (monture + verres)",
-            "data": "synthétiques (data/generate_synthetic_data.py, graine fixe)",
+            "missed_fraud_cost": "claim amount (frame + lenses)",
+            "data": "synthetic (data/generate_synthetic_data.py, fixed seed)",
         },
         "threshold": threshold,
-        "threshold_selected_on": "prédictions out-of-fold, validation croisée 5 plis sur l'entraînement",
+        "threshold_selected_on": "out-of-fold predictions, 5-fold cross-validation on the training set",
         "test": {
             "n_claims": n_test,
             "share_investigated": round(float(flagged.mean()), 4),
@@ -270,7 +269,7 @@ def main():
     )
 
     mlflow.set_experiment("fraudscope-ai-scoring")
-    print(f"Backend MLflow : {tracking_uri}")
+    print(f"MLflow backend: {tracking_uri}")
 
     results = {}
     with mlflow.start_run(run_name="model_comparison"):
@@ -316,19 +315,19 @@ def main():
             serialization_format=mlflow.sklearn.SERIALIZATION_FORMAT_CLOUDPICKLE,
             registered_model_name="fraudscope-scoring",
         )
-        # Les "stages" MLflow (ex: /latest) sont dépréciés depuis MLflow 2.9+
-        # au profit des alias. On pointe l'alias "champion" vers la version
-        # tout juste enregistrée, pour que le reste du projet (agent, API)
-        # puisse toujours charger "models:/fraudscope-scoring@champion" sans
-        # connaître le numéro de version exact.
+        # MLflow "stages" (e.g. /latest) are deprecated since MLflow 2.9+ in
+        # favour of aliases. The "champion" alias points to the version just
+        # registered, so that the rest of the project (agent, API) can always
+        # load "models:/fraudscope-scoring@champion" without knowing the exact
+        # version number.
         client = mlflow.MlflowClient()
         versions = client.search_model_versions("name='fraudscope-scoring'")
         registered_version = max(int(v.version) for v in versions)
         client.set_registered_model_alias("fraudscope-scoring", "champion", registered_version)
 
-        print(f"\n=== Modèle retenu : {best_name} (robust_score={best['robust_score']:.4f}) ===")
+        print(f"\n=== Selected model: {best_name} (robust_score={best['robust_score']:.4f}) ===")
 
-        # Seuil de décision fondé sur les coûts + importance des variables
+        # Cost-based decision threshold + variable importance
         report = decision_policy(best_name, best["pipeline"], X_train, y_train, X_test, y_test)
         client.set_model_version_tag("fraudscope-scoring", registered_version,
                                      "decision_threshold", str(report["threshold"]))
@@ -344,13 +343,13 @@ def main():
         save_calibration_plot(report["test"]["calibration"]["bins"], CALIBRATION_FIGURE_PATH)
         mlflow.log_artifact(str(CALIBRATION_FIGURE_PATH))
         ci = report["test"]["ci95"]
-        print(f"AUC test : {ci['roc_auc']['value']} [IC95 {ci['roc_auc']['ci95_low']} ; "
-              f"{ci['roc_auc']['ci95_high']}] | ECE : {report['test']['calibration']['ece']}")
+        print(f"Test AUC: {ci['roc_auc']['value']} [95% CI {ci['roc_auc']['ci95_low']}; "
+              f"{ci['roc_auc']['ci95_high']}] | ECE: {report['test']['calibration']['ece']}")
         saving = report["test"]["saving_vs_no_investigation"]
-        print(f"Seuil coût-optimal : {report['threshold']} | dossiers à enquêter : "
-              f"{report['test']['share_investigated']:.1%} | rappel : {report['test']['recall']:.1%}")
-        print(f"Économie par dossier vs aucune enquête : {saving['saving_per_claim']} € "
-              f"[IC95 {saving['ci95_low']} ; {saving['ci95_high']}]")
+        print(f"Cost-optimal threshold: {report['threshold']} | claims to investigate: "
+              f"{report['test']['share_investigated']:.1%} | recall: {report['test']['recall']:.1%}")
+        print(f"Saving per claim vs no investigation: EUR {saving['saving_per_claim']} "
+              f"[95% CI {saving['ci95_low']}; {saving['ci95_high']}]")
 
     return results
 
