@@ -1,155 +1,165 @@
-# Limites et robustesse du systeme
+# System limitations and robustness
 
-Ce document liste les limites connues de FraudScope AI et les points a verifier
-avant de rapprocher le prototype d'un usage operationnel.
+This document lists the known limitations of FraudScope AI and the points to
+check before bringing the prototype closer to operational use.
 
-## Principe general
+## General principle
 
-- Un score eleve n'est jamais une preuve de fraude.
-- Le systeme doit aider a prioriser les dossiers, pas remplacer l'enqueteur.
-- Les rapports generes doivent etre relus par un humain avant toute decision.
-- Les regles citees par le RAG doivent etre considerees comme un support
-  d'analyse, pas comme une decision automatique.
+- A high score is never evidence of fraud.
+- The system must help prioritise claims, not replace the investigator.
+- Generated reports must be reviewed by a human before any decision.
+- The rules cited by the RAG must be treated as analysis support, not as an
+  automatic decision.
 
-## Bloc 1 - Donnees synthetiques
+## Block 1 - Synthetic data
 
-**Limite principale** : les donnees sont synthetiques. Elles reproduisent une
-logique metier plausible, mais ne refletent pas exactement la distribution de
-dossiers reels.
+**Main limitation**: the data is synthetic. It reproduces a plausible business
+logic but does not exactly reflect the distribution of real claims.
 
-**Implications** :
-- les performances ML ne sont pas transposables telles quelles en production ;
-- certains signaux peuvent etre trop propres ou trop artificiels ;
-- les correlations peuvent venir du generateur de donnees plutot que d'un
-  phenomene metier reel.
+**Implications**:
+- ML performance does not carry over to production as is;
+- some signals may be too clean or too artificial;
+- correlations may come from the data generator rather than from a real
+  business phenomenon.
 
-**A faire avant usage reel** :
-- valider les variables avec des experts metier ;
-- tester sur un jeu anonymise ou un simulateur plus proche de la production ;
-- auditer les biais potentiels par population, prestataire, region ou type de
-  soin si ces variables existent.
+**To do before real use**:
+- validate the variables with business experts;
+- test on an anonymised dataset or a simulator closer to production;
+- audit potential biases by population, provider, region or type of care if
+  these variables exist.
 
-## Bloc 2 - Scoring Machine Learning
+## Block 2 - Machine Learning scoring
 
-**Methodes comparees** : Logistic Regression, Random Forest, XGBoost.
+**Compared methods**: Logistic Regression, Random Forest, XGBoost.
 
-**Resultat actuel** : XGBoost est retenu via un score robuste penalise. Le
-README indique cependant un gap train/test AUC plus eleve pour XGBoost que
-pour la regression logistique et Random Forest. Ce choix est donc defendable
-comme compromis de prototype, mais pas suffisant pour conclure que XGBoost est
-le meilleur modele en conditions reelles.
+**Current result**: XGBoost is selected through a penalised robust score. The
+README however shows a higher train/test AUC gap for XGBoost than for logistic
+regression and Random Forest. This choice is therefore defensible as a
+prototype trade-off, but not enough to conclude that XGBoost is the best model
+in real conditions.
 
-**Limites connues** :
-- le modele est entraine sur donnees synthetiques ;
-- le score robuste penalise amplifie les faibles variations d'AUC entre folds ;
-  les versions sont epinglees, les seeds fixees et XGBoost utilise un seul
-  thread, mais les valeurs exactes peuvent encore varier selon la plateforme ;
-- le seuil de risque faible/moyen/eleve reste heuristique ;
-- l'explicabilite locale de la prediction n'est pas encore complete ;
-- les facteurs contributifs annonces dans la doc doivent etre renforces par
-  une vraie methode comme SHAP ou permutation importance locale ;
-- le cout metier des faux positifs et faux negatifs n'est pas encore formalise.
+**Known limitations**:
+- the model is trained on synthetic data;
+- the penalised robust score amplifies small AUC variations between folds;
+  versions are pinned, seeds are fixed and XGBoost uses a single thread, but
+  exact values may still vary across platforms;
+- the low/medium/high risk levels remain heuristic (the investigation
+  recommendation, on the other hand, uses the cost-calibrated threshold);
+- the cost assumptions (EUR 50 per investigation, claim amount per missed fraud)
+  are demo values, not a business cost matrix;
+- temporal validation is impossible: the synthetic data has no dates.
 
-**À traiter avant un usage opérationnel** :
-- calibrer le seuil avec une matrice de cout metier ;
-- ajouter SHAP pour expliquer chaque prediction ;
-- verifier la calibration des probabilites ;
-- relancer la comparaison sur plusieurs splits et challenger XGBoost face a
-  Random Forest, dont l'AUC test et le lift sont legerement meilleurs sur le
-  tableau actuel ;
-- suivre la derive des features et des scores dans le temps.
+**Addressed on 30 November 2026**: SHAP contributions explain each prediction
+(three main factors per claim), global importance is measured by permutation,
+the decision threshold is calibrated on costs (selected out of sample, saving
+with a bootstrap CI), and probability calibration is measured (ECE 0.017,
+reliability diagram).
 
-## Bloc 3 - RAG reglementaire
+**To address before operational use**:
+- replace the demo costs with a business cost matrix and an investigation
+  capacity;
+- rerun the comparison on several splits and challenge XGBoost against Random
+  Forest, whose test AUC and lift are slightly better in the current table;
+- track feature and score drift over time.
 
-**Corpus actuel** : documents courts dans `docs/reglementation`.
+## Block 3 - Regulatory RAG
 
-**Limites connues** :
-- le corpus est pedagogique et non exhaustif ;
-- les regles peuvent etre simplifiees par rapport a des contrats reels ;
-- un chunk pertinent peut etre manque si la question est mal formulee ;
-- le retrieval depend de la qualite des embeddings et de la granularite du
-  decoupage ;
-- les citations indiquent une source documentaire, mais pas encore un systeme
-  complet de versioning reglementaire.
+**Current corpus**: short documents in `docs/reglementation`, written in French.
 
-**Points de robustesse deja prevus** :
-- recherche dense avec Qdrant ;
-- recherche lexicale BM25 ;
-- fusion RRF pour limiter la dependance a une seule methode ;
-- fallback local si le serveur Qdrant n'est pas disponible.
+**Known limitations**:
+- the corpus is educational and not exhaustive;
+- the rules may be simplified compared with real contracts;
+- a relevant chunk can be missed if the question is poorly phrased;
+- retrieval depends on the quality of the embeddings and the chunking
+  granularity;
+- citations point to a source document, but there is no full regulatory
+  versioning system yet;
+- the retriever never refuses: on the 10 out-of-scope evaluation questions, it
+  always returns passages (0 refusals), and the best-passage similarity
+  separates the two groups well (AUC 0.95) but not perfectly.
 
-**A faire avant usage reel** :
-- elargir le jeu de questions annotees utilise pour Precision@K, Recall@K et
-  NDCG ; le calcul est implemente, mais le jeu actuel reste trop court pour
-  conclure solidement ;
-- versionner les documents reglementaires ;
-- signaler explicitement quand aucun passage fiable n'est recupere ;
-- ajouter des tests sur les reformulations et les synonymes metier.
+**Robustness measures already in place**:
+- dense search with Qdrant;
+- BM25 lexical search;
+- RRF fusion to limit dependence on a single method;
+- local fallback when the Qdrant server is not available.
 
-## Bloc 4 - Agent GenAI
+**To do before real use**:
+- extend the annotated question set further (44 questions today, 34 in scope):
+  the confidence intervals are still wide;
+- choose a refusal threshold on a set separate from the one used for
+  measurement;
+- version the regulatory documents;
+- add tests on business synonyms.
 
-**Limites connues** :
-- le LLM peut mal planifier les appels d'outils ;
-- il peut produire une synthese trop affirmative si le prompt est affaibli ;
-- le resultat depend du fournisseur LLM, du modele et de la temperature ;
-- les couts et latences peuvent varier selon la taille du contexte RAG.
+## Block 4 - GenAI agent
 
-**Garde-fous actuels** :
-- temperature a 0 ;
-- prompt systeme prudent ;
-- outil de scoring separe du LLM ;
-- outil RAG separe du LLM ;
-- consigne explicite de ne jamais conclure a une fraude averee.
+**Known limitations**:
+- the LLM may plan its tool calls poorly;
+- it may write an overly assertive summary if the prompt is weakened;
+- the result depends on the LLM provider, the model and the temperature; a
+  local 7B model (Ollama) follows instructions less reliably than Claude;
+- costs and latencies may vary with the size of the RAG context.
 
-**A faire avant production** :
-- ajouter une validation stricte du format de sortie ;
-- forcer les citations source par section ;
-- bloquer le rapport si le score ou le contexte reglementaire est indisponible ;
-- ajouter une boucle human-in-the-loop pour validation ou correction.
+**Current safeguards**:
+- temperature at 0;
+- cautious system prompt;
+- scoring tool separate from the LLM;
+- RAG tool separate from the LLM;
+- explicit instruction never to conclude that fraud is proven.
 
-## Bloc 5 - API, UI et PDF
+**To do before production**:
+- add strict validation of the output format;
+- require source citations per section;
+- block the report if the score or the regulatory context is unavailable;
+- add a human-in-the-loop step for validation or correction.
 
-**Limites connues** :
-- l'API ne contient pas encore d'authentification ;
-- la validation Pydantic de `claim_data` est encore trop permissive ;
-- l'interface Streamlit est une demo, pas une application metier complete ;
-- l'export PDF reste simple et ne gere pas encore les annexes, signatures ou
-  pieces justificatives.
+## Block 5 - API, UI and PDF
 
-**A faire avant usage operationnel** :
-- definir un schema strict de dossier ;
-- ajouter gestion des erreurs, logs applicatifs et codes retour detailles ;
-- securiser l'API ;
-- ajouter historique des investigations ;
-- permettre a un enqueteur de corriger ou commenter un rapport.
+**Known limitations**:
+- the API has no authentication yet;
+- the Streamlit interface is a demo, not a complete business application;
+- the PDF export remains simple and does not handle appendices, signatures or
+  supporting documents yet.
 
-## Bloc 6 - Evaluation et observabilite
+**Addressed on 30 November 2026**: strict claim schema (Pydantic, 9 required
+and bounded fields, unknown fields rejected), 422 errors naming the faulty
+field, explicit 503 when an external service fails.
 
-**Evaluation actuelle** : LLM-as-judge maison avec faithfulness, answer
-relevancy et answer correctness, complété par Precision@K, Recall@K et NDCG@K
-sur les sources attendues.
+**To do before operational use**:
+- add application logs;
+- secure the API;
+- add an investigation history;
+- let an investigator correct or comment on a report.
 
-**Limites connues** :
-- un LLM juge peut lui-meme se tromper ;
-- le jeu `docs/eval_dataset.jsonl` doit rester representatif ;
-- les scores RAG ne remplacent pas une revue humaine ;
-- Langfuse depend de variables d'environnement correctement configurees.
+## Block 6 - Evaluation and observability
 
-**À traiter avant un usage opérationnel** :
-- enrichir le jeu d'evaluation ;
-- ajouter des cas pieges ou le systeme doit refuser de repondre ;
-- suivre les couts, latences, erreurs et taux d'appels outils ;
-- comparer les reponses avant/apres changement de prompt ou de retriever.
+**Current evaluation**: in-house LLM-as-judge with faithfulness, answer
+relevancy and answer correctness, complemented by Precision@K, Recall@K, NDCG@K
+and hit@1 on the expected sources, with bootstrap confidence intervals.
 
-## Biais, conformite et responsabilite
+**Known limitations**:
+- an LLM judge can itself be wrong;
+- the `docs/eval_dataset.jsonl` set must remain representative and was
+  annotated by a single person;
+- RAG scores do not replace human review;
+- Langfuse depends on correctly configured environment variables.
 
-**Risques a documenter** :
-- faux positifs pouvant orienter inutilement une enquete ;
-- faux negatifs laissant passer un dossier suspect ;
-- biais possibles si certaines variables sont correlees a des populations ou
-  zones geographiques sensibles ;
-- risque de sur-confiance de l'utilisateur dans une synthese bien formulee.
+**To address before operational use**:
+- extend the evaluation set and add a second annotator;
+- evaluate the generated answers, not only retrieval;
+- track costs, latencies, errors and tool-call rates;
+- compare answers before/after a prompt or retriever change.
 
-**Positionnement retenu** : FraudScope AI doit rester un outil d'aide a
-l'analyse. La decision finale appartient a un humain, avec acces aux pieces du
-dossier, au contexte contractuel complet et aux procedures internes.
+## Bias, compliance and accountability
+
+**Risks to document**:
+- false positives that may steer an investigation unnecessarily;
+- false negatives letting a suspicious claim through;
+- possible biases if some variables correlate with sensitive populations or
+  geographical areas;
+- risk of user over-confidence in a well-written summary.
+
+**Chosen positioning**: FraudScope AI must remain an analysis support tool. The
+final decision belongs to a human, with access to the claim's documents, the
+full contractual context and internal procedures.

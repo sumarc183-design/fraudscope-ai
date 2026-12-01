@@ -2,52 +2,52 @@
 
 [![Tests](https://github.com/sumarc183-design/fraudscope-ai/actions/workflows/tests.yml/badge.svg)](https://github.com/sumarc183-design/fraudscope-ai/actions/workflows/tests.yml)
 
-> Démonstrateur d'aide à l'investigation de sinistres santé synthétiques : scoring ML, recherche réglementaire, agent GenAI et rapport d'analyse traçable.
+> Investigation support demo for synthetic health insurance claims: ML scoring, regulatory search, a GenAI agent and a traceable analysis report.
 
-**Statut : v1.0 — finalisé comme projet portfolio reproductible.** FraudScope AI aide un enquêteur à examiner un dossier ; il ne prend aucune décision, ne qualifie pas une fraude et ne doit pas être utilisé tel quel en production. Le périmètre et les validations sont détaillés dans le [statut de livraison](docs/project_status.md).
+**Status: v1.0 — completed as a reproducible portfolio project.** FraudScope AI helps an investigator review a claim; it makes no decision, never labels a claim as fraud and must not be used as is in production. Scope and validation are detailed in the [delivery status](docs/project_status.md).
 
-## Le problème traité
+## The problem
 
-Un score de fraude seul est insuffisant pour un enquêteur : il faut pouvoir comprendre les signaux du dossier, retrouver les règles applicables et produire une synthèse relisible. FraudScope AI assemble ces éléments dans un parcours démontrable de bout en bout, à partir de **données entièrement synthétiques**.
+A fraud score alone is not enough for an investigator: they need to understand the claim's signals, find the applicable rules and produce a summary that can be reviewed. FraudScope AI brings these pieces together in an end-to-end demo built on **fully synthetic data**.
 
-| Domaine | Livrable |
+| Area | Deliverable |
 |---|---|
-| Scoring ML | Logistic Regression, Random Forest et XGBoost comparés sur un jeu synthétique reproductible |
-| Recherche réglementaire | Retrieval hybride : Qdrant dense, BM25 et fusion RRF ; fallback BM25 local |
-| Agent | Orchestration LangGraph : scoring, recherche de sources et génération de rapport |
-| Interface | API FastAPI, démo Streamlit et export PDF |
-| Observabilité | MLflow, Langfuse et script d'évaluation RAG lorsque les services sont configurés |
-| Démo sans services externes | Mode offline déterministe, sans clé LLM, Qdrant, MLflow ni Langfuse |
+| ML scoring | Logistic Regression, Random Forest and XGBoost compared on a reproducible synthetic dataset |
+| Regulatory search | Hybrid retrieval: dense Qdrant, BM25 and RRF fusion; local BM25 fallback |
+| Agent | LangGraph orchestration: scoring, source search and report generation |
+| Interface | FastAPI API, Streamlit demo and PDF export |
+| Observability | MLflow, Langfuse and a RAG evaluation script when the services are configured |
+| Demo without external services | Deterministic offline mode, with no LLM key, Qdrant, MLflow or Langfuse |
 
-## Aperçu de la démo offline
+The regulatory corpus (`docs/reglementation/`) and the RAG evaluation questions are in **French**, as they model French health insurance rules; reports quote those excerpts in French.
 
-**Démo en ligne : [fraudscope-ai.streamlit.app](https://fraudscope-ai.streamlit.app/)** (mode offline,
-données synthétiques). L'application peut mettre une trentaine de secondes à se réveiller après une
-période d'inactivité.
+## Offline demo preview
 
-| Indicateur de risque | Sources et conclusion |
+**Live demo: [fraudscope-ai.streamlit.app](https://fraudscope-ai.streamlit.app/)** (offline mode, synthetic data). The app may take about thirty seconds to wake up after a period of inactivity.
+
+| Risk indicator | Sources and conclusion |
 |---|---|
-| ![Indicateur de risque et signaux détectés](docs/screenshots/offline-risk-report.png) | ![Sources réglementaires et conclusion](docs/screenshots/offline-sources-report.png) |
+| ![Risk indicator and detected signals](docs/screenshots/offline-risk-report.png) | ![Regulatory sources and conclusion](docs/screenshots/offline-sources-report.png) |
 
 <details>
-<summary>Voir le formulaire Streamlit</summary>
+<summary>See the Streamlit form</summary>
 
-![Formulaire Streamlit en mode offline](docs/screenshots/offline-form.png)
+![Streamlit form in offline mode](docs/screenshots/offline-form.png)
 
 </details>
 
-## Fonctionnalités
+## Features
 
-1. **Génération de données synthétiques** — aucun dossier client, aucune donnée personnelle ou confidentielle.
-2. **Scoring explicable** — comparaison de modèles, métriques de discrimination et indicateurs de risque présentés comme une aide à la priorisation.
-3. **RAG réglementaire** — documents métier, retrieval dense et lexical, citations de sources dans le rapport.
-4. **Agent outillé** — LangGraph orchestre le scoring, le retrieval et la synthèse quand une clé LLM est configurée.
-5. **Démo offline** — rapport déterministe et retrieval BM25 local, immédiatement testable.
-6. **Interface et traçabilité** — FastAPI, Streamlit, export PDF, MLflow et Langfuse pour les environnements configurés.
+1. **Synthetic data generation** — no customer claim, no personal or confidential data.
+2. **Explainable scoring** — model comparison, discrimination metrics and risk indicators presented as a prioritisation aid.
+3. **Regulatory RAG** — business documents, dense and lexical retrieval, source citations in the report.
+4. **Tool-using agent** — LangGraph orchestrates scoring, retrieval and the summary when an LLM is configured.
+5. **Offline demo** — deterministic report and local BM25 retrieval, testable right away.
+6. **Interface and traceability** — FastAPI, Streamlit, PDF export, MLflow and Langfuse for configured environments.
 
-## Démarrage rapide : démo offline
+## Quick start: offline demo
 
-La démo offline est le parcours le plus simple et le plus reproductible. Elle ne requiert ni clé API ni infrastructure Docker.
+The offline demo is the simplest and most reproducible path. It needs no API key and no Docker infrastructure.
 
 ```powershell
 python -m venv .venv
@@ -58,29 +58,29 @@ $env:FRAUDSCOPE_MODE="offline"
 streamlit run streamlit_app/app.py
 ```
 
-Pour démarrer l'API en mode offline :
+To start the API in offline mode:
 
 ```powershell
 $env:FRAUDSCOPE_MODE="offline"
 uvicorn src.api.main:app --reload
 ```
 
-`POST /investigate` applique un contrat strict (`src/api/schemas.py`) : les 9 champs du dossier sont obligatoires et bornés (par exemple `claim_day_of_week` de 0 à 6, prix de 0 à 5 000 €), un champ inconnu ou un nombre envoyé sous forme de texte est refusé, et `claim_id` n'accepte que lettres, chiffres, `-` et `_`. Un dossier mal formé reçoit une **422** qui nomme le champ en cause ; une panne du LLM, du modèle MLflow ou de Qdrant renvoie une **503** explicite au lieu d'une erreur 500. Le schéma complet est documenté sur `http://localhost:8000/docs`.
+`POST /investigate` enforces a strict contract (`src/api/schemas.py`): the 9 claim fields are required and bounded (for instance `claim_day_of_week` from 0 to 6, prices from 0 to €5,000), an unknown field or a number sent as text is rejected, and `claim_id` only accepts letters, digits, `-` and `_`. A malformed claim gets a **422** naming the faulty field; an LLM, MLflow model or Qdrant failure returns an explicit **503** instead of a 500 error. The full schema is documented at `http://localhost:8000/docs`.
 
-Avec `FRAUDSCOPE_MODE=auto` (valeur par défaut), l'application bascule automatiquement en offline si aucun LLM n'est configuré (ni `ANTHROPIC_API_KEY`, ni `LLM_PROVIDER=ollama`).
+With `FRAUDSCOPE_MODE=auto` (the default), the application switches to offline mode automatically when no LLM is configured (neither `ANTHROPIC_API_KEY` nor `LLM_PROVIDER=ollama`).
 
-## Parcours complet avec services externes
+## Full path with external services
 
-Le parcours agent complet est optionnel et demande un LLM, Qdrant et Docker (Langfuse est facultatif). Deux fournisseurs de LLM sont possibles :
+The full agent path is optional and needs an LLM, Qdrant and Docker (Langfuse is optional). Two LLM providers are supported:
 
-- **Claude** (par défaut) : renseigner `ANTHROPIC_API_KEY` ;
-- **LLM local avec [Ollama](https://ollama.com)**, sans clé ni coût : `ollama pull qwen2.5:7b`, puis `LLM_PROVIDER=ollama`. Testé le 30 novembre 2026 sur un processeur i9 sans GPU : l'agent appelle les trois outils dans l'ordre (score, sources, rapport) et rend sa synthèse en 2 à 3 minutes.
+- **Claude** (default): set `ANTHROPIC_API_KEY`;
+- **Local LLM with [Ollama](https://ollama.com)**, with no key and no cost: `ollama pull qwen2.5:7b`, then `LLM_PROVIDER=ollama`. Tested on 30 November 2026 on an i9 CPU without a GPU: the agent calls the three tools in order (score, sources, report) and returns its summary in 2 to 3 minutes.
 
-Ne renseignez jamais de secrets dans Git ; partez de `.env.example`.
+Never put secrets in Git; start from `.env.example`.
 
 ```bash
 cp .env.example .env
-# renseigner les variables requises dans .env
+# set the required variables in .env
 docker compose up -d
 python data/generate_synthetic_data.py
 python -m src.ml.train_model
@@ -89,115 +89,115 @@ uvicorn src.api.main:app --reload
 streamlit run streamlit_app/app.py
 ```
 
-`docker compose up -d` démarre Qdrant et **Langfuse v4 auto-hébergé** (web, worker, Postgres, ClickHouse, Redis, MinIO ; environ 3 Go de RAM), uniquement sur `127.0.0.1`. Un projet Langfuse est créé au premier démarrage, avec des clés de démonstration locales (`pk-lf-fraudscope-local` / `sk-lf-fraudscope-local`, voir `.env.example`). Les traces de l'agent (graphe LangGraph, appels au LLM et aux trois outils) apparaissent sur [http://localhost:3000](http://localhost:3000), avec le compte `demo@fraudscope.local` / `fraudscope-demo`.
+`docker compose up -d` starts Qdrant and **self-hosted Langfuse v4** (web, worker, Postgres, ClickHouse, Redis, MinIO; about 3 GB of RAM), bound to `127.0.0.1` only. A Langfuse project is created on first start, with local demo keys (`pk-lf-fraudscope-local` / `sk-lf-fraudscope-local`, see `.env.example`). The agent traces (LangGraph graph, LLM calls and the three tools) appear at [http://localhost:3000](http://localhost:3000), with the account `demo@fraudscope.local` / `fraudscope-demo`.
 
-![Trace Langfuse de l'agent sous Ollama : boucle LangGraph, appels ChatOllama, puis score_claim, search_regulation et generate_investigation_report, avec durées et jetons](docs/screenshots/langfuse-agent-trace.png)
+![Langfuse trace of the agent running on Ollama: LangGraph loop, ChatOllama calls, then score_claim, search_regulation and generate_investigation_report, with durations and tokens](docs/screenshots/langfuse-agent-trace.png)
 
-MLflow utilise par défaut la base SQLite locale `mlflow.db`. Pour consulter les runs :
+MLflow uses the local SQLite database `mlflow.db` by default. To browse the runs:
 
 ```bash
 python -m mlflow ui --backend-store-uri sqlite:///mlflow.db
 ```
 
-## Résultats et évaluation
+## Results and evaluation
 
-Sur le dataset synthétique, XGBoost est le modèle retenu par le score robuste pénalisé ; ce choix reste un compromis de prototype et non une preuve de performance sur des sinistres réels.
+On the synthetic dataset, XGBoost is the model selected by the penalised robust score; this choice remains a prototype trade-off, not evidence of performance on real claims.
 
-| Métrique | Logistic Regression | Random Forest | XGBoost retenu |
+| Metric | Logistic Regression | Random Forest | XGBoost (selected) |
 |---|---:|---:|---:|
-| AUC test | 0,758 | 0,764 | 0,756 |
-| Lift — premier décile | 3,73 | 3,98 | 3,91 |
-| Score robuste pénalisé | 0,560 | 0,578 | **0,648** |
+| Test AUC | 0.758 | 0.764 | 0.756 |
+| First-decile lift | 3.73 | 3.98 | 3.91 |
+| Penalised robust score | 0.560 | 0.578 | **0.648** |
 
-Incertitude du modèle retenu sur le test (4 000 dossiers, IC 95 % par bootstrap, 1 000 tirages) :
+Uncertainty of the selected model on the test set (4,000 claims, 95% bootstrap CI, 1,000 draws):
 
-| Métrique | Valeur | IC 95 % |
+| Metric | Value | 95% CI |
 |---|---:|---|
-| AUC | 0,756 | [0,729 ; 0,781] |
-| Lift — premier décile | 3,91 | [3,55 ; 4,25] |
-| Brier | 0,094 | [0,087 ; 0,102] |
+| AUC | 0.756 | [0.729; 0.781] |
+| First-decile lift | 3.91 | [3.55; 4.25] |
+| Brier | 0.094 | [0.087; 0.102] |
 
-Les scores sont proches de vraies probabilités : l'écart moyen entre le score et la part réelle de fraudes, par décile de score (ECE), vaut **0,017**. Le modèle sous-estime légèrement le risque des dossiers les mieux notés (5,8 % de fraudes pour un score moyen de 3 %) et le surestime un peu en haut de l'échelle (54 % pour 59 %). Une validation temporelle n'est pas possible : les données synthétiques ne portent pas de date.
+The scores are close to true probabilities: the mean gap between score and actual fraud rate, per score decile (ECE), is **0.017**. The model slightly underestimates the risk of the lowest-scored claims (5.8% fraud for a mean score of 3%) and somewhat overestimates it at the top of the scale (54% for 59%). Temporal validation is not possible: the synthetic data has no dates.
 
-![Diagramme de calibration du modèle retenu sur le jeu de test](reports/figures/calibration.png)
+![Calibration diagram of the selected model on the test set](reports/figures/calibration.png)
 
-### Seuil de décision fondé sur les coûts et explicabilité
+### Cost-based decision threshold and explainability
 
-Le seuil « on enquête si score ≥ seuil » minimise un coût attendu, avec des **hypothèses de démonstration** : une enquête coûte 50 € ; une fraude non détectée coûte le montant du dossier (monture + verres). Le seuil est choisi sur les prédictions *out-of-fold* de la validation croisée (jamais sur le test), puis évalué sur le test (`reports/decision_policy.json`, régénéré par `python -m src.ml.train_model`).
+The threshold in "investigate if score ≥ threshold" minimises an expected cost, under **demo assumptions**: an investigation costs €50; an undetected fraud costs the claim amount (frame + lenses). The threshold is selected on the *out-of-fold* cross-validation predictions (never on the test set), then evaluated on the test set (`reports/decision_policy.json`, regenerated by `python -m src.ml.train_model`).
 
-| Politique (test, 4 000 dossiers) | Coût moyen par dossier |
+| Policy (test, 4,000 claims) | Mean cost per claim |
 |---|---:|
-| Aucune enquête | 62,79 € |
-| Enquêter sur tout | 50,00 € |
-| Seuil fixe 0,5 | 44,31 € |
-| **Seuil coût-optimal 0,13** | **33,62 €** |
+| No investigation | €62.79 |
+| Investigate everything | €50.00 |
+| Fixed threshold 0.5 | €44.31 |
+| **Cost-optimal threshold 0.13** | **€33.62** |
 
-Avec ce seuil, 25 % des dossiers partent en enquête, 62 % des fraudes sont détectées (précision 34 %), et l'économie par rapport à « aucune enquête » est de **29,17 € par dossier, IC 95 % [24,79 ; 33,68]** (bootstrap, 1 000 tirages). Ces montants dépendent entièrement des hypothèses de coût et des données synthétiques.
+With this threshold, 25% of claims go to investigation, 62% of frauds are detected (precision 34%), and the saving compared with "no investigation" is **€29.17 per claim, 95% CI [24.79; 33.68]** (bootstrap, 1,000 draws). These amounts depend entirely on the cost assumptions and on the synthetic data.
 
-L'outil `score_claim` de l'agent renvoie la recommandation d'enquête selon ce seuil et les **trois facteurs qui pèsent le plus sur le score du dossier** : contributions SHAP exactes calculées par XGBoost (`pred_contribs`), sans dépendance supplémentaire. L'importance globale est mesurée par permutation sur le test : le numéro de téléphone valide et le nombre de réclamations du prestataire sur 30 jours dominent (perte d'AUC d'environ 0,065 chacun).
+The agent's `score_claim` tool returns the investigation recommendation based on this threshold and the **three factors that weigh most on the claim's score**: exact SHAP contributions computed by XGBoost (`pred_contribs`), with no extra dependency. Global importance is measured by permutation on the test set: the valid phone number and the provider's claim count over 30 days dominate (AUC loss of about 0.065 each).
 
-### Évaluation du RAG
+### RAG evaluation
 
-Le jeu annoté (`docs/eval_dataset.jsonl`) compte **44 questions** sur un corpus de 6 documents dont 2 distracteurs (dentaire, hospitalisation) : 34 dans le périmètre, souvent reformulées sans les mots exacts du texte, et **10 hors périmètre** (kinésithérapie, résiliation, arrêt de travail, prothèse auditive…). L'évaluation du retrieval est reproductible sans LLM :
+The annotated set (`docs/eval_dataset.jsonl`, in French) has **44 questions** over a corpus of 6 documents, 2 of which are distractors (dental, hospital stays): 34 in-scope questions, often rephrased without the exact wording of the text, and **10 out-of-scope** ones (physiotherapy, contract termination, sick leave, hearing aids…). Retrieval evaluation is reproducible without an LLM:
 
 ```bash
-python -m src.eval.rag_eval --retrieval-only --lexical-only   # BM25 seul
-python -m src.eval.rag_eval --retrieval-only                  # hybride (Qdrant + BM25, RRF)
+python -m src.eval.rag_eval --retrieval-only --lexical-only   # BM25 only
+python -m src.eval.rag_eval --retrieval-only                  # hybrid (Qdrant + BM25, RRF)
 ```
 
-| 34 questions dans le périmètre (IC 95 % bootstrap) | BM25 seul | Hybride |
+| 34 in-scope questions (95% bootstrap CI) | BM25 only | Hybrid |
 |---|---:|---:|
-| Bonne source classée première (hit@1) | 0,853 [0,735 ; 0,971] | **0,941 [0,853 ; 1,000]** |
-| NDCG@5 | 0,934 [0,875 ; 0,985] | **0,978 [0,946 ; 1,000]** |
+| Right source ranked first (hit@1) | 0.853 [0.735; 0.971] | **0.941 [0.853; 1.000]** |
+| NDCG@5 | 0.934 [0.875; 0.985] | **0.978 [0.946; 1.000]** |
 
-Avec 6 documents, Recall@5 vaut 1 et Precision@5 vaut 0,2 pour toutes les questions : ces deux métriques n'informent pas ici, d'où le hit@1. Les deux erreurs de l'hybride sont des confusions entre guides voisins (dossier sans historique de correction rangé sous les prix optiques, indicateurs d'un opticien très actif sous la cohérence DPEC/RC).
+With 6 documents, Recall@5 is 1 and Precision@5 is 0.2 for every question: these two metrics carry no information here, hence hit@1. The two hybrid errors are confusions between neighbouring guides (a claim with no correction history ranked under optical prices, the indicators of a very active optician under DPEC/RC consistency).
 
-**Questions hors périmètre : le retriever ne refuse jamais** (0 sur 10) ; il renvoie toujours ses meilleurs passages, et c'est le prompt de l'agent qui doit empêcher d'en tirer une règle. La similarité cosinus du meilleur passage sépare assez bien les deux groupes (AUC 0,95), sans séparation parfaite : la question hors sujet la plus proche (« délai de carence pour une hospitalisation », 0,589, rapprochée du guide hospitalisation) dépasse la question légitime la moins bien notée (0,476). Un seuil de refus serait donc à choisir sur un jeu distinct de celui qui sert à mesurer ; il n'est pas encore implémenté.
+**Out-of-scope questions: the retriever never refuses** (0 out of 10); it always returns its best passages, and the agent's prompt must prevent it from drawing a rule from them. The cosine similarity of the best passage separates the two groups fairly well (AUC 0.95), but not perfectly: the closest off-topic question ("waiting period for a hospital stay", 0.589, matched to the hospital guide) scores above the weakest legitimate question (0.476). A refusal threshold would therefore have to be chosen on a set separate from the one used for measurement; it is not implemented yet.
 
-L'évaluation des réponses générées (faithfulness, relevancy et correctness) nécessite une clé LLM et reste à étendre avant toute conclusion robuste.
+Evaluating the generated answers (faithfulness, relevancy and correctness) requires an LLM key and still needs to be extended before drawing any robust conclusion.
 
-## Qualité et tests
+## Quality and tests
 
 ```bash
 pytest -q
 ruff check .
 ```
 
-La CI exécute les tests, Ruff et `pip-audit` sans clé LLM ni services externes. La couverture comprend le feature engineering, BM25/RRF, les métriques de retrieval, les contrats FastAPI, la démo offline et l'export PDF.
+CI runs the tests, Ruff and `pip-audit` with no LLM key and no external service. Coverage includes feature engineering, BM25/RRF, retrieval metrics, FastAPI contracts, the offline demo and PDF export.
 
 ## Architecture
 
 ```text
-streamlit_app/             # démonstration interactive
+streamlit_app/             # interactive demo
 src/
-├── ml/                    # features, entraînement et suivi MLflow
-├── rag/                   # ingestion, Qdrant, BM25 et retrieval hybride
-├── agent/                 # tools et orchestration LangGraph
-├── api/                   # API FastAPI
-├── eval/                  # métriques retrieval et LLM-as-judge
-└── reporting/             # génération PDF
+├── ml/                    # features, training and MLflow tracking
+├── rag/                   # ingestion, Qdrant, BM25 and hybrid retrieval
+├── agent/                 # tools and LangGraph orchestration
+├── api/                   # FastAPI API
+├── eval/                  # retrieval metrics and LLM-as-judge
+└── reporting/             # PDF generation
 ```
 
-Pour le détail des flux et composants, voir [l'architecture](docs/architecture.md).
+For the detailed flows and components, see [the architecture](docs/architecture.md).
 
 ## Documentation
 
-- [Statut de livraison](docs/project_status.md) — périmètre v1.0, validation et conditions de reproduction.
-- [Roadmap](docs/roadmap.md) — ce qui est livré et les améliorations post-v1.0 priorisées.
-- [Project Card](docs/project_card.md) — présentation courte en anglais, adaptée à un portfolio.
-- [Décisions techniques](docs/decisions.md) — compromis d'implémentation et choix d'architecture.
-- [Limites et robustesse](docs/limitations.md) — biais, risques et conditions d'un usage opérationnel.
-- [Changelog](CHANGELOG.md) — historique de livraison et de maintenance.
+- [Delivery status](docs/project_status.md) — v1.0 scope, validation and reproduction conditions.
+- [Roadmap](docs/roadmap.md) — what is delivered and the prioritised post-v1.0 improvements.
+- [Project Card](docs/project_card.md) — short portfolio-oriented summary.
+- [Technical decisions](docs/decisions.md) — implementation trade-offs and architecture choices.
+- [Limitations and robustness](docs/limitations.md) — biases, risks and conditions for operational use.
+- [Changelog](CHANGELOG.md) — delivery and maintenance history.
 
-## Limites et usage responsable
+## Limitations and responsible use
 
-- Les données et résultats ML sont synthétiques ; ils ne sont pas transposables directement à la production.
-- Un score élevé ou un rapport bien rédigé ne constitue jamais une preuve de fraude.
-- Les sources réglementaires sont pédagogiques et ne remplacent ni les contrats, ni les procédures, ni une expertise juridique.
-- L'API n'inclut pas d'authentification, de gestion des droits, de journal d'investigation ou de garanties de production.
+- The data and ML results are synthetic; they do not carry over directly to production.
+- A high score or a well-written report is never evidence of fraud.
+- The regulatory sources are educational and replace neither contracts, nor procedures, nor legal expertise.
+- The API has no authentication, rights management, investigation log or production guarantees.
 
-Consulter les [limites détaillées](docs/limitations.md) avant toute évolution au-delà du démonstrateur.
+Read the [detailed limitations](docs/limitations.md) before taking the demo any further.
 
-## Licence
+## License
 
-Tous droits réservés. Ce dépôt est public à titre de portfolio ; aucune licence n'est accordée pour la réutilisation, la copie, la modification ou l'usage commercial du code sans autorisation explicite de l'auteur.
+All rights reserved. This repository is public as a portfolio; no licence is granted to reuse, copy, modify or commercially use the code without the author's explicit permission.

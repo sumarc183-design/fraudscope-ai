@@ -1,50 +1,50 @@
-# Roadmap produit et technique
+# Product and technical roadmap
 
-## Statut actuel
+## Current status
 
-**Version : v1.0 — finalisée comme démonstrateur portfolio.**
+**Version: v1.0 — completed as a portfolio demonstrator.**
 
-La v1.0 démontre une chaîne complète sur données synthétiques. Les thèmes post-v1.0 ci-dessous constituent une trajectoire d'amélioration ; ils ne sont pas des fonctions disponibles ni des promesses de déploiement.
+v1.0 demonstrates a complete chain on synthetic data. The post-v1.0 topics below describe an improvement path; they are neither available features nor deployment commitments.
 
-## Livré en v1.0
+## Delivered in v1.0
 
-| Domaine | État | Livrable |
+| Area | Status | Deliverable |
 |---|---|---|
-| Données | Terminé | Générateur de dossiers synthétiques, sans données personnelles ou confidentielles |
-| Scoring ML | Terminé | Features, comparaison de modèles, métriques et suivi MLflow |
-| RAG | Terminé | Corpus réglementaire pédagogique, Qdrant, BM25, RRF et fallback local |
-| Agent | Terminé | Orchestration LangGraph et function calling pour scoring, sources et rapport |
-| Restitution | Terminé | API FastAPI, Streamlit et export PDF |
-| Évaluation | Terminé | Métriques de retrieval et protocole LLM-as-judge configurable |
-| Démo | Terminé | Mode offline déterministe sans clé LLM ni service externe |
-| Qualité | Terminé | Tests, lint Ruff, audit des dépendances et CI GitHub Actions |
+| Data | Done | Synthetic claim generator, with no personal or confidential data |
+| ML scoring | Done | Features, model comparison, metrics and MLflow tracking |
+| RAG | Done | Educational regulatory corpus (in French), Qdrant, BM25, RRF and local fallback |
+| Agent | Done | LangGraph orchestration and function calling for scoring, sources and report |
+| Output | Done | FastAPI API, Streamlit and PDF export |
+| Evaluation | Done | Retrieval metrics and a configurable LLM-as-judge protocol |
+| Demo | Done | Deterministic offline mode with no LLM key and no external service; live at [fraudscope-ai.streamlit.app](https://fraudscope-ai.streamlit.app/) |
+| Quality | Done | Tests, Ruff lint, dependency audit and GitHub Actions CI |
 
-## Améliorations post-v1.0
+## Post-v1.0 improvements
 
-| Priorité | Sujet | Objectif | Critère de complétion |
+| Priority | Topic | Goal | Completion criterion |
 |---|---|---|---|
-| Haute | Gouvernance et données | Valider le cas d'usage sur données anonymisées, avec expertise métier et juridique | Autorisations, dictionnaire de données, protocole de biais et validation humaine documentés |
-| Haute | Explicabilité et seuils | Ajouter SHAP ou permutation importance et calibrer les seuils selon les coûts métier | **Fait le 30/11/2026 sur hypothèses de démonstration** (`src/ml/explain.py`, `reports/decision_policy.json`) ; reste à faire valider la matrice de coûts et la procédure de revue par le métier |
-| Haute | Sécurité applicative | Ajouter authentification, rôles, journalisation et protection des secrets | Modèle de menace, contrôle d'accès et audit trail validés |
-| Moyenne | Évaluation RAG | Élargir le jeu annoté et tester les refus quand les sources sont insuffisantes | **En partie fait le 30/11/2026** : 44 questions dont 10 hors périmètre, IC bootstrap, diagnostic de refus (0/10 refus, AUC de séparation 0,95). Restent : un second annotateur, un seuil de refus choisi sur un jeu distinct, l'évaluation des réponses générées |
-| Moyenne | Validation API | Imposer un schéma Pydantic strict pour les dossiers et gérer les cas d'erreur | **Fait le 30/11/2026** (`src/api/schemas.py`) : 9 champs obligatoires et bornés, champs inconnus et conversions refusés (422), pannes externes en 503 explicite, 8 tests de robustesse |
-| Moyenne | Observabilité | Suivre coûts, latence, erreurs et dérive des scores / prompts | Tableaux de bord, seuils d'alerte et politique de rétention documentés |
-| Basse | Cas management | Ajouter commentaires enquêteur, pièces et historique de révision | Workflow human-in-the-loop validé avec des utilisateurs métier |
+| High | Governance and data | Validate the use case on anonymised data, with business and legal expertise | Authorisations, data dictionary, bias protocol and human validation documented |
+| High | Explainability and thresholds | Add SHAP or permutation importance and calibrate thresholds on business costs | **Done on 30/11/2026 under demo assumptions** (`src/ml/explain.py`, `reports/decision_policy.json`); the cost matrix and the review procedure still need business validation |
+| High | Application security | Add authentication, roles, logging and secret protection | Threat model, access control and audit trail validated |
+| Medium | RAG evaluation | Extend the annotated set and test refusals when sources are insufficient | **Partly done on 30/11/2026**: 44 questions including 10 out of scope, bootstrap CIs, refusal diagnostic (0/10 refusals, separation AUC 0.95). Remaining: a second annotator, a refusal threshold chosen on a separate set, evaluation of generated answers |
+| Medium | API validation | Enforce a strict Pydantic schema for claims and handle error cases | **Done on 30/11/2026** (`src/api/schemas.py`): 9 required and bounded fields, unknown fields and conversions rejected (422), external failures as an explicit 503, 8 robustness tests |
+| Medium | Observability | Track costs, latency, errors and score / prompt drift | Dashboards, alert thresholds and retention policy documented; self-hosted Langfuse v4 already traces the agent (30/11/2026) |
+| Low | Case management | Add investigator comments, documents and revision history | Human-in-the-loop workflow validated with business users |
 
-## Hors périmètre v1.0
+## Out of scope for v1.0
 
-- accusation, détection ou décision automatique de fraude ;
-- traitement de données de santé réelles ;
-- mise en production sans validation juridique, sécurité et gouvernance ;
-- moteur réglementaire exhaustif ou avis juridique automatisé ;
-- SLA, astreinte, hébergement multi-utilisateur et intégrations SI.
+- automatic fraud accusation, detection or decision;
+- processing of real health data;
+- production release without legal, security and governance validation;
+- exhaustive regulatory engine or automated legal advice;
+- SLA, on-call support, multi-user hosting and IT system integrations.
 
-## Principes d'évolution
+## Evolution principles
 
-Chaque évolution doit préserver les principes suivants :
+Every change must preserve the following principles:
 
-1. un humain reste responsable de toute décision ;
-2. la confidentialité, la minimisation des données et la sécurité précèdent l'ajout de fonctionnalités ;
-3. les métriques ML/RAG ne remplacent pas la validation métier ;
-4. les changements de modèle, de prompt ou de corpus sont testés et traçables ;
-5. aucune sortie du système ne doit être formulée comme une preuve de fraude.
+1. a human remains responsible for every decision;
+2. confidentiality, data minimisation and security come before new features;
+3. ML/RAG metrics do not replace business validation;
+4. model, prompt or corpus changes are tested and traceable;
+5. no system output may be phrased as evidence of fraud.

@@ -1,251 +1,259 @@
 # FraudScope AI
 
-## Rapport de projet
+## Project report
 
-**Assistant d'investigation de fraude en assurance sante augmente par intelligence artificielle**
+**AI-augmented health insurance fraud investigation assistant**
 
-**Date :** 21 juillet 2026  
-**Projet :** FraudScope AI  
-**Type :** Projet portfolio Data Science, Machine Learning, GenAI et MLOps/LLMOps
+**Date:** 21 July 2026 (updated 30 November 2026)  
+**Project:** FraudScope AI  
+**Type:** Data Science, Machine Learning, GenAI and MLOps/LLMOps portfolio project
 
 ---
 
-# Resume executif
+# Executive summary
 
-FraudScope AI est un assistant d'investigation concu pour aider un enqueteur fraude a analyser des dossiers de remboursement optique en assurance sante. Le projet combine un modele de scoring classique, une couche GenAI fondee sur un agent outille, un module RAG pour citer des regles metier, une API FastAPI, une interface Streamlit et un export PDF du rapport d'investigation.
+FraudScope AI is an investigation assistant designed to help a fraud investigator analyse optical reimbursement claims in health insurance. The project combines a classic scoring model, a GenAI layer based on a tool-using agent, a RAG module to cite business rules, a FastAPI API, a Streamlit interface and a PDF export of the investigation report.
 
-L'objectif n'est pas de remplacer l'enqueteur, mais de lui fournir une synthese argumentee : niveau de risque, facteurs suspects, regles applicables, points a verifier et limites de l'analyse. Cette posture est importante dans un contexte sensible : le systeme ne conclut jamais a une fraude averee, il signale un risque et recommande une verification humaine.
+The goal is not to replace the investigator but to give them a reasoned summary: risk level, suspicious factors, applicable rules, points to check and limits of the analysis. This stance matters in a sensitive context: the system never concludes that fraud is proven; it flags a risk and recommends a human review.
 
-Le projet est construit sur des donnees synthetiques afin de conserver une logique metier credible sans exposer de donnees personnelles ou confidentielles. Il reprend une problematique realiste : les fraudes ou anomalies liees aux remboursements de lunettes et lentilles, avec des signaux comme le prix des equipements, l'ecart DPEC/RC, les reclamations le dimanche, l'historique prestataire ou la coherence administrative.
+The project is built on synthetic data to keep a credible business logic without exposing any personal or confidential data. It addresses a realistic problem: frauds or anomalies in glasses and contact lens reimbursements, with signals such as equipment prices, the DPEC/RC gap, Sunday claims, provider history or administrative consistency.
 
-# Contexte et besoin metier
+# Context and business need
 
-Dans un dispositif classique de detection de fraude, un modele de machine learning fournit souvent un score numerique. Ce score est utile pour prioriser les dossiers, mais il reste insuffisant pour un enqueteur qui doit comprendre pourquoi un dossier est suspect, quels justificatifs demander et quelles regles metier mobiliser.
+In a classic fraud detection setup, a machine learning model often returns a numerical score. This score helps prioritise claims, but it is not enough for an investigator who must understand why a claim is suspicious, which supporting documents to request and which business rules apply.
 
-FraudScope AI repond a trois besoins :
+FraudScope AI addresses three needs:
 
-- prioriser les dossiers grace a un score de probabilite de fraude ;
-- expliquer les signaux de risque dans un langage comprehensible par un analyste metier ;
-- rattacher l'analyse a des regles documentaires afin d'eviter une decision opaque.
+- prioritise claims with a fraud probability score;
+- explain the risk signals in language a business analyst understands;
+- link the analysis to documented rules to avoid an opaque decision.
 
-Le projet illustre donc une approche hybride : le ML classe et priorise, le RAG apporte le contexte documentaire, l'agent orchestre les outils, et l'humain garde la decision finale.
+The project therefore illustrates a hybrid approach: ML ranks and prioritises, RAG brings the documentary context, the agent orchestrates the tools, and the human keeps the final decision.
 
-# Objectifs du projet
+# Project goals
 
-Les objectifs fonctionnels sont les suivants :
+The functional goals are:
 
-- calculer un score de fraude pour un dossier de remboursement optique ;
-- qualifier le risque en niveau faible, moyen ou eleve ;
-- rechercher les regles metier pertinentes dans un corpus documentaire ;
-- generer un rapport d'investigation structure ;
-- fournir une interface demonstrable via Streamlit ;
-- exposer l'investigation via une API FastAPI ;
-- tracer et evaluer le comportement de l'agent et du RAG.
+- compute a fraud score for an optical reimbursement claim;
+- turn it into an investigation recommendation with a cost-calibrated threshold, and explain the score;
+- search the relevant business rules in a document corpus;
+- generate a structured investigation report;
+- provide a demonstrable interface through Streamlit;
+- expose the investigation through a FastAPI API;
+- trace and evaluate the behaviour of the agent and the RAG.
 
-Les objectifs techniques sont egalement importants :
+The technical goals matter just as much:
 
-- comparer plusieurs modeles ML avec une methode de selection robuste ;
-- utiliser MLflow pour le suivi des experiences et l'enregistrement du modele champion ;
-- utiliser Qdrant pour la recherche vectorielle ;
-- orchestrer l'agent avec LangGraph et du function calling ;
-- separer clairement les couches data, ML, RAG, agent, API, UI, evaluation et reporting.
+- compare several ML models with a robust selection method;
+- use MLflow to track experiments and register the champion model;
+- use Qdrant for vector search;
+- orchestrate the agent with LangGraph and function calling;
+- clearly separate the data, ML, RAG, agent, API, UI, evaluation and reporting layers.
 
-# Donnees et signaux de fraude
+# Data and fraud signals
 
-Les donnees du projet sont synthetiques. Elles sont generees par le script `data/generate_synthetic_data.py` et stockees dans `data/synthetic_claims.csv`. Cette approche permet de construire un projet public sans divulguer d'informations sensibles.
+The project data is synthetic. It is generated by `data/generate_synthetic_data.py` and stored in `data/synthetic_claims.csv`. This approach makes it possible to build a public project without disclosing sensitive information.
 
-Les variables principales representent des caracteristiques de dossiers optiques :
+The main variables describe optical claims:
 
-- age de l'assure ;
-- prix de la monture ;
-- prix des verres ;
-- DPEC declaree ;
-- RC de reference ;
-- jour de reclamation ;
-- nombre de jours depuis la derniere reclamation ;
-- volume de reclamations du prestataire sur 30 jours ;
-- validite du numero de telephone ;
-- libelle libre ou note de contexte.
+- policyholder age;
+- frame price;
+- lens price;
+- declared DPEC;
+- reference RC;
+- claim day;
+- number of days since the last claim;
+- provider claim volume over 30 days;
+- phone number validity;
+- free-text label or context note.
 
-Le feature engineering ajoute des signaux interpretables :
+Feature engineering adds interpretable signals:
 
-- ecart entre DPEC et RC ;
-- indicateur de reclamation le dimanche ;
-- classe d'age ;
-- indicateur de numero de telephone invalide.
+- gap between DPEC and RC;
+- Sunday claim indicator;
+- prices above the 90th percentile (thresholds learned on the training data);
+- age class;
+- invalid phone number indicator.
 
-Ces variables correspondent a une logique metier realiste : une fraude potentielle se manifeste rarement par un seul indicateur spectaculaire, mais plutot par une combinaison de signaux faibles.
+These variables follow a realistic business logic: potential fraud rarely shows through a single spectacular indicator, but rather through a combination of weak signals.
 
-# Architecture generale
+# Overall architecture
 
-L'architecture de FraudScope AI se presente comme une chaine d'investigation :
+FraudScope AI works as an investigation chain:
 
-1. L'utilisateur saisit un dossier dans l'interface Streamlit ou appelle l'API FastAPI.
-2. Le backend transmet le dossier a l'agent LangGraph.
-3. L'agent appelle l'outil de scoring ML.
-4. Si le risque est significatif, l'agent interroge le corpus reglementaire via RAG.
-5. L'agent genere un rapport structure avec le score, les facteurs de risque et les regles pertinentes.
-6. L'utilisateur peut telecharger un rapport PDF.
-7. Les executions peuvent etre tracees et evaluees avec Langfuse et le module d'evaluation RAG.
+1. The user enters a claim in the Streamlit interface or calls the FastAPI API.
+2. The backend passes the claim to the LangGraph agent.
+3. The agent calls the ML scoring tool, which returns the probability, the investigation recommendation and the three main score drivers.
+4. If the risk is significant, the agent queries the regulatory corpus through RAG.
+5. The agent writes a structured report with the score, the risk factors and the relevant rules.
+6. The user can download a PDF report.
+7. Runs can be traced and evaluated with Langfuse and the RAG evaluation module.
 
-Cette architecture evite de demander au LLM d'inventer un score ou une regle. Le modele de langage raisonne et redige, mais les informations critiques proviennent d'outils specialises.
+This architecture avoids asking the LLM to invent a score or a rule. The language model reasons and writes, but the critical information comes from specialised tools.
 
-# Stack technique
+# Technical stack
 
-| Couche | Technologies |
+| Layer | Technologies |
 |---|---|
-| Donnees | Python, pandas, Faker, dataset synthetique |
+| Data | Python, pandas, Faker, synthetic dataset |
 | Feature engineering | scikit-learn Transformer |
-| ML classique | Logistic Regression, Random Forest, XGBoost |
-| Tracking ML | MLflow, registre de modele et alias champion |
-| RAG | Qdrant, sentence-transformers, LangChain splitters |
+| Classic ML | Logistic Regression, Random Forest, XGBoost |
+| ML tracking | MLflow, model registry and champion alias |
+| Explainability | Native XGBoost SHAP contributions, permutation importance |
+| RAG | Qdrant, sentence-transformers, LangChain splitters, BM25 |
 | Agent | LangGraph, LangChain tools, function calling |
-| LLM | Claude via langchain-anthropic, modele configurable |
-| API | FastAPI, Pydantic |
-| Interface | Streamlit |
-| Reporting | fpdf2, export PDF |
-| Evaluation | Langfuse, evaluation LLM-as-judge |
-| Tests | pytest |
+| LLM | Claude through langchain-anthropic, or a local model through Ollama |
+| API | FastAPI, strict Pydantic contract |
+| Interface | Streamlit (also deployed online) |
+| Reporting | fpdf2, PDF export |
+| Evaluation | Self-hosted Langfuse v4, LLM-as-judge evaluation, bootstrap CIs |
+| Tests | pytest, Ruff, pip-audit, GitHub Actions |
 
-# Pipeline Machine Learning
+# Machine Learning pipeline
 
-Le pipeline ML compare trois familles de modeles :
+The ML pipeline compares three model families:
 
-- regression logistique ;
-- random forest ;
+- logistic regression;
+- random forest;
 - XGBoost.
 
-La selection ne repose pas uniquement sur l'AUC de test. Le projet utilise un score robuste penalise qui prend en compte la moyenne de validation croisee, l'ecart entre folds et la variance. Cette strategie reduit le risque de choisir un modele performant uniquement parce qu'il sur-apprend le jeu d'entrainement.
+Selection does not rely only on the test AUC. The project uses a penalised robust score that accounts for the cross-validation mean, the spread between folds and the variance. This strategy reduces the risk of picking a model that performs well only because it overfits the training set.
 
-Les metriques suivies sont completes :
+The tracked metrics are comprehensive:
 
-- AUC ;
-- F1-score ;
-- precision ;
-- rappel ;
-- accuracy ;
-- taux de faux positifs ;
-- taux de faux negatifs ;
-- Brier score ;
-- log loss ;
-- lift par decile ;
-- ecart train/test.
+- AUC;
+- F1-score;
+- precision;
+- recall;
+- accuracy;
+- false positive rate;
+- false negative rate;
+- Brier score;
+- log loss;
+- lift per decile;
+- train/test gap.
 
-Le README indique les resultats suivants sur le dataset synthetique :
+Results on the synthetic dataset (after the 30 November 2026 fix of the percentile thresholds):
 
-| Modele | AUC test | Gap train/test AUC | Lift premier decile | Score robuste penalise |
-|---|---:|---:|---:|---:|
-| Logistic Regression | 0.759 | 0.007 | 3.71 | 0.560 |
-| Random Forest | 0.764 | 0.048 | 3.96 | 0.580 |
-| XGBoost | 0.756 | 0.151 | 3.89 | 0.649 |
+| Model | Test AUC | First-decile lift | Penalised robust score |
+|---|---:|---:|---:|
+| Logistic Regression | 0.758 | 3.73 | 0.560 |
+| Random Forest | 0.764 | 3.98 | 0.578 |
+| XGBoost | 0.756 | 3.91 | 0.648 |
 
-Ces chiffres ont ete reproduits a l'identique sur deux executions successives
-avec les versions epinglees, les seeds fixees et XGBoost limite a un thread. Le
-score robuste penalise amplifie toutefois les faibles variations d'AUC entre
-folds : une stricte identite bit a bit entre plateformes n'est pas garantie.
+These figures were reproduced identically over successive runs with pinned
+versions, fixed seeds and XGBoost limited to one thread. The penalised robust
+score does, however, amplify small AUC variations between folds: strict
+bit-for-bit identity across platforms is not guaranteed.
 
-XGBoost est retenu car il obtient le meilleur score robuste penalise. Le projet signale cependant son gap train/test plus eleve, ce qui montre une lecture prudente des resultats.
+XGBoost is selected because it gets the best penalised robust score. The project nonetheless flags its higher train/test gap, which shows a cautious reading of the results. On the test set, its AUC is 0.756 with a 95% bootstrap CI of [0.729; 0.781], and its scores are well calibrated (ECE 0.017).
 
-# RAG et corpus reglementaire
+# Decision threshold and explainability
 
-Le corpus documentaire se trouve dans `docs/reglementation`. Il contient des guides de verification portant sur :
+The investigation threshold minimises an expected cost under demo assumptions (EUR 50 per investigation; the claim amount per undetected fraud). Selected on out-of-fold predictions, the 0.13 threshold costs EUR 33.62 per claim on the test set, against EUR 44.31 at a fixed 0.5 threshold, i.e. a saving of EUR 29.17 per claim compared with no investigation (95% CI [24.79; 33.68]).
 
-- les seuils de prix optique ;
-- la coherence entre DPEC et RC ;
-- les reclamations groupees par prestataire ;
-- les reclamations hors jours ouvres et la coherence administrative ;
-- deux domaines distracteurs hors perimetre optique : soins dentaires et hospitalisation.
+Each score comes with its three main drivers, computed as exact SHAP contributions by XGBoost itself, and the global importance of the variables is measured by permutation.
 
-Le module d'ingestion decoupe ces documents en chunks, calcule des embeddings multilingues avec `sentence-transformers/paraphrase-multilingual-MiniLM-L12-v2`, puis les stocke dans Qdrant. Si le serveur Qdrant local n'est pas disponible, le projet prevoit un mode fichier local.
+# RAG and regulatory corpus
 
-Le retrieval hybride est operationnel dans `HybridRetriever` : les resultats de la recherche dense Qdrant et de la recherche lexicale BM25 sont combines par `reciprocal_rank_fusion`. Le mode `--lexical-only` permet en complement d'evaluer BM25 hors ligne dans la CI, sans cle LLM, sans serveur Qdrant et sans modele d'embeddings. Le corpus compte desormais six documents, dont deux documents distracteurs hors perimetre optique pour verifier que le retrieval classe les sources pertinentes avant les contenus voisins mais non applicables.
+The document corpus lives in `docs/reglementation` and is written in French. It contains verification guides on:
 
-# Agent GenAI
+- optical price thresholds;
+- consistency between DPEC and RC;
+- claims grouped by provider;
+- claims outside working days and administrative consistency;
+- two distractor domains outside the optical scope: dental care and hospital stays.
 
-L'agent est implemente dans `src/agent/graph.py` avec LangGraph. Il utilise trois outils :
+The ingestion module splits these documents into chunks, computes multilingual embeddings with `sentence-transformers/paraphrase-multilingual-MiniLM-L12-v2`, then stores them in Qdrant. When the local Qdrant server is unavailable, the project falls back to a local file mode.
 
-- `score_claim` pour charger le modele champion MLflow et calculer le score ;
-- `search_regulation` pour recuperer les passages documentaires pertinents ;
-- `generate_investigation_report` pour structurer le rapport final.
+Hybrid retrieval is operational in `HybridRetriever`: the results of dense Qdrant search and BM25 lexical search are combined through `reciprocal_rank_fusion`. The `--lexical-only` mode also evaluates BM25 offline in CI, with no LLM key, no Qdrant server and no embedding model. On 44 annotated questions, hybrid retrieval ranks the right source first for 94% of the 34 in-scope questions; the retriever does not refuse the 10 out-of-scope questions, a limitation that is documented.
 
-Le prompt systeme impose une conduite prudente :
+# GenAI agent
 
-- calculer le score ;
-- rechercher les regles si le score depasse 40 pour cent ;
-- produire un rapport clair ;
-- rester factuel ;
-- ne jamais conclure a une fraude averee.
+The agent is implemented in `src/agent/graph.py` with LangGraph. It uses three tools:
 
-Cette conception est adaptee a un usage sensible. L'agent ne doit pas devenir une boite noire decisionnelle ; il doit rester un assistant d'analyse et de justification.
+- `score_claim` to load the MLflow champion model, compute the score, the recommendation and the main drivers;
+- `search_regulation` to retrieve the relevant document passages;
+- `generate_investigation_report` to structure the final report.
 
-# API et interface utilisateur
+The system prompt enforces a cautious behaviour:
 
-L'API FastAPI expose deux routes principales :
+- compute the score;
+- search the rules when an investigation is recommended or the score exceeds 40 per cent;
+- write a clear report;
+- stay factual;
+- never conclude that fraud is proven.
 
-- `GET /health` pour verifier le statut du service ;
-- `POST /investigate` pour soumettre un dossier et recevoir un rapport.
+This design suits a sensitive use. The agent must not become a decision-making black box; it must remain an analysis and justification assistant. The agent runs with Claude or with a local model through Ollama (`qwen2.5:7b`), tested end to end on CPU.
 
-L'interface Streamlit permet de tester le projet sans ecrire de requete API. L'utilisateur saisit les variables du dossier, lance l'investigation, lit le rapport puis telecharge un PDF.
+# API and user interface
 
-Cette double exposition est pertinente pour un projet portfolio : l'API montre la capacite d'integration backend, tandis que Streamlit rend la demonstration rapide et visuelle.
+The FastAPI API exposes two main routes:
 
-# Reporting PDF
+- `GET /health` to check the service status;
+- `POST /investigate` to submit a claim and receive a report, under a strict contract (422 naming the faulty field, explicit 503 on external failures).
 
-Le projet contient deja un module d'export PDF dans `src/reporting/pdf_export.py`. Il transforme un rapport texte ou Markdown genere par l'agent en fichier PDF telechargeable.
+The Streamlit interface lets the project be tested without writing an API request. The user enters the claim variables, runs the investigation, reads the report and then downloads a PDF. Its offline mode is deployed online at [fraudscope-ai.streamlit.app](https://fraudscope-ai.streamlit.app/).
 
-Le present rapport complete ce module en fournissant un document de presentation global du projet. Il ne s'agit pas d'un rapport d'investigation individuel, mais d'un rapport projet destine a expliquer la conception, les choix techniques, les resultats et les limites.
+This dual exposure suits a portfolio project: the API shows backend integration skills, while Streamlit makes the demonstration quick and visual.
 
-# Evaluation et observabilite
+# PDF reporting
 
-Le projet integre deux dimensions souvent absentes des prototypes GenAI :
+The project includes a PDF export module in `src/reporting/pdf_export.py`. It turns a text or Markdown report generated by the agent into a downloadable PDF file.
 
-- le tracking ML avec MLflow pour les modeles de scoring ;
-- l'observabilite et l'evaluation RAG/agent via Langfuse et une approche LLM-as-judge.
+This document complements that module with an overall project presentation. It is not an individual investigation report, but a project report explaining the design, the technical choices, the results and the limitations.
 
-Le module `src/eval/rag_eval.py` evalue deux criteres :
+# Evaluation and observability
 
-- faithfulness : la reponse est-elle fondee sur le contexte recupere ;
-- answer relevancy : la reponse repond-elle reellement a la question posee.
+The project includes two dimensions often missing from GenAI prototypes:
 
-Le projet mentionne que RAGAS a ete ecarte pour eviter des conflits de dependances avec l'ecosysteme LangChain/LangGraph utilise. La solution retenue est donc une evaluation maison, plus simple, mais coherente avec l'environnement technique.
+- ML tracking with MLflow for the scoring models;
+- observability and RAG/agent evaluation through Langfuse and an LLM-as-judge approach.
 
-# Points forts du projet
+The `src/eval/rag_eval.py` module evaluates two criteria:
 
-- Cas d'usage metier clair, proche d'un probleme reel.
-- Bonne separation des responsabilites entre ML, RAG, agent, API, UI et reporting.
-- Utilisation d'un modele de scoring explicite plutot qu'une decision purement LLM.
-- Grounding documentaire via RAG pour limiter les hallucinations.
-- Export PDF directement utile pour un enqueteur.
-- Suivi des experiences ML avec MLflow.
-- Attention portee aux limites, a l'evaluation et a la validation humaine.
+- faithfulness: is the answer grounded in the retrieved context;
+- answer relevancy: does the answer actually address the question.
 
-# Limites actuelles
+The project notes that RAGAS was ruled out to avoid dependency conflicts with the LangChain/LangGraph ecosystem in use. The chosen solution is therefore an in-house evaluation, simpler but consistent with the technical environment. Self-hosted Langfuse v4 traces every agent run (LangGraph graph, LLM calls and tools).
 
-Le projet reste un prototype portfolio. Ses principales limites sont :
+# Project strengths
 
-- donnees synthetiques, donc performances non transposables directement a un environnement reel ;
-- corpus reglementaire encore modeste, limite a six documents ;
-- pas de boucle human-in-the-loop pour corriger ou valider les rapports ;
-- explicabilite locale du modele encore limitee dans l'outil `score_claim` ;
-- evaluation RAG dependante du LLM juge ;
-- absence d'une politique detaillee de securite, confidentialite et gestion des donnees personnelles.
+- Clear business use case, close to a real problem.
+- Good separation of responsibilities between ML, RAG, agent, API, UI and reporting.
+- An explicit scoring model rather than a purely LLM-based decision.
+- Documentary grounding through RAG to limit hallucinations.
+- A PDF export directly useful to an investigator.
+- ML experiment tracking with MLflow.
+- Attention to limitations, evaluation and human validation.
 
-# Perspectives d'amelioration
+# Current limitations
 
-Les ameliorations prioritaires seraient :
+The project remains a portfolio prototype. Its main limitations are:
 
-- ajouter une vraie explicabilite locale des predictions, par exemple SHAP ;
-- continuer a elargir le corpus et le jeu d'evaluation annote ;
-- ajouter une file de validation humaine des rapports ;
-- enrichir les tests sur l'agent, le retrieval et l'API ;
-- produire un tableau de bord de monitoring des scores, couts, latences et erreurs ;
-- formaliser les garde-fous de conformite et de protection des donnees ;
-- tester le systeme sur un jeu de donnees anonymise ou sur un simulateur plus proche de la production.
+- synthetic data, so performance does not carry over directly to a real environment;
+- a still modest regulatory corpus, limited to six documents;
+- no human-in-the-loop to correct or validate the reports;
+- demo cost assumptions rather than a business cost matrix;
+- no refusal threshold for out-of-scope questions;
+- RAG evaluation that depends on the LLM judge;
+- no detailed security, confidentiality and personal data management policy.
+
+# Improvement prospects
+
+The priority improvements would be:
+
+- choose a refusal threshold on a separate question set and keep extending the annotated set;
+- add a human validation queue for the reports;
+- extend the tests on the agent, retrieval and the API;
+- build a monitoring dashboard for scores, costs, latencies and errors;
+- formalise compliance and data protection safeguards;
+- test the system on an anonymised dataset or a simulator closer to production.
 
 # Conclusion
 
-FraudScope AI est un projet solide car il ne se limite pas a afficher un score de fraude ou a brancher un LLM sur un prompt. Il montre une architecture complete ou chaque composant a un role clair : le ML priorise, le RAG documente, l'agent orchestre, l'API expose, l'interface demontre et le PDF formalise l'analyse.
+FraudScope AI is a solid project because it does not stop at displaying a fraud score or plugging an LLM into a prompt. It shows a complete architecture where each component has a clear role: ML prioritises, RAG documents, the agent orchestrates, the API exposes, the interface demonstrates and the PDF formalises the analysis.
 
-Le projet est particulierement interessant pour un portfolio Data/IA, car il couvre a la fois le machine learning classique, la GenAI appliquee, le RAG, l'orchestration agentique, l'evaluation et une logique produit orientee utilisateur final.
+The project is particularly relevant for a Data/AI portfolio, as it covers classic machine learning, applied GenAI, RAG, agentic orchestration, evaluation and a product logic focused on the end user.
 
-La prochaine etape naturelle serait de renforcer l'explicabilite et la validation humaine afin de rapprocher le prototype d'un usage operationnel responsable.
+The natural next step would be to strengthen human validation in order to bring the prototype closer to responsible operational use.

@@ -1,12 +1,12 @@
-# Chaîne locale complète de FraudScope AI : Qdrant (RAG) et Langfuse v4 auto-hébergé
-# (observabilité de l'agent), d'après le docker-compose officiel de Langfuse.
+# Full local stack of FraudScope AI: Qdrant (RAG) and self-hosted Langfuse v4
+# (agent observability), based on the official Langfuse docker-compose file.
 #
-# Tout est lié à 127.0.0.1 : rien n'est exposé hors de la machine. Les mots de passe
-# et les clés ci-dessous sont des valeurs de DÉMONSTRATION LOCALE, connues de tous :
-# ne réutilisez jamais ce fichier tel quel sur un serveur accessible.
+# Everything is bound to 127.0.0.1: nothing is exposed outside the machine. The
+# passwords and keys below are publicly known LOCAL DEMO values: never reuse this
+# file as is on a reachable server.
 #
-# Démarrage : docker compose up -d   (environ 3 Go de RAM)
-# Interface Langfuse : http://localhost:3000  (demo@fraudscope.local / fraudscope-demo)
+# Start: docker compose up -d   (about 3 GB of RAM)
+# Langfuse interface: http://localhost:3000  (demo@fraudscope.local / fraudscope-demo)
 
 x-langfuse-env: &langfuse-env
   NEXTAUTH_URL: http://localhost:3000
@@ -73,8 +73,8 @@ services:
       NEXTAUTH_SECRET: fraudscope-local-nextauth
       LANGFUSE_S3_MEDIA_UPLOAD_ENDPOINT: http://localhost:9090
       LANGFUSE_S3_MEDIA_UPLOAD_INTERNAL_ENDPOINT: http://minio:9000
-      # Projet créé au premier démarrage, sans passer par l'interface :
-      # les clés correspondent à celles de .env.example.
+      # Project created on first start, without going through the interface:
+      # the keys match those in .env.example.
       LANGFUSE_INIT_ORG_ID: fraudscope
       LANGFUSE_INIT_ORG_NAME: FraudScope
       LANGFUSE_INIT_PROJECT_ID: fraudscope-ai
@@ -107,7 +107,7 @@ services:
     image: cgr.dev/chainguard/minio
     restart: unless-stopped
     entrypoint: sh
-    # crée le bucket 'langfuse' avant de démarrer le service
+    # creates the 'langfuse' bucket before starting the service
     command: -c 'mkdir -p /data/langfuse && minio server --address ":9000" --console-address ":9001" /data'
     environment:
       MINIO_ROOT_USER: minio

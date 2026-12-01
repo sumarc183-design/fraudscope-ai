@@ -1,31 +1,35 @@
 # Architecture — FraudScope AI
 
-## Vue d'ensemble
+## Overview
 
-FraudScope AI combine trois briques qui, prises séparément, sont des projets déjà vus mille fois — leur combinaison sur un cas d'usage métier réel (fraude assurance santé) est ce qui rend le projet différenciant :
+FraudScope AI combines three building blocks that, taken separately, are projects seen a thousand times — their combination on a real business use case (health insurance fraud) is what sets the project apart:
 
-1. **Un modèle de scoring ML classique** (XGBoost) — la brique "boring but reliable"
-2. **Un agent GenAI avec RAG et function calling** — la brique "raisonnement et explicabilité"
-3. **Une couche d'observabilité/évaluation** (Langfuse + LLM-as-judge maison) — la brique qui montre une maturité MLOps/LLMOps, souvent absente des projets portfolio
+1. **A classic ML scoring model** (XGBoost) — the "boring but reliable" block
+2. **A GenAI agent with RAG and function calling** — the "reasoning and explainability" block
+3. **An observability/evaluation layer** (Langfuse + in-house LLM-as-judge) — the block that shows MLOps/LLMOps maturity, often missing from portfolio projects
 
-## Pourquoi un agent plutôt qu'un simple prompt
+## Why an agent rather than a plain prompt
 
-Un simple prompt LLM sur les données du dossier pourrait halluciner un score ou une règle réglementaire. En donnant à l'agent des **tools** (scoring ML réel, recherche documentaire réelle), on force le LLM à s'appuyer sur des sources vérifiables plutôt que sur ses connaissances internes — c'est le principe de "grounding".
+A plain LLM prompt on the claim data could hallucinate a score or a regulatory rule. By giving the agent **tools** (real ML scoring, real document search), the LLM is forced to rely on verifiable sources rather than on its internal knowledge — the "grounding" principle.
 
-## Pourquoi LangGraph plutôt que LangChain simple
+## Why LangGraph rather than plain LangChain
 
-LangGraph permet de modéliser explicitement le flux de décision (score -> retrieval conditionnel -> rapport) comme un graphe d'états, ce qui est :
-- plus lisible pour expliquer l'architecture en entretien
-- plus facile à étendre (ex: ajouter une boucle de vérification humaine, un nœud de relance si le score est ambigu)
-- plus proche de ce qui se fait en production sur des agents complexes
+LangGraph explicitly models the decision flow (score -> conditional retrieval -> report) as a state graph, which is:
+- easier to read when explaining the architecture in an interview
+- easier to extend (e.g. adding a human review loop, or a retry node when the score is ambiguous)
+- closer to what is done in production for complex agents
 
-## Pourquoi évaluer avec LLM-as-judge + Langfuse
+## Why evaluate with LLM-as-judge + Langfuse
 
-Un agent GenAI non évalué est un agent qu'on ne peut pas améliorer de façon fiable. Le projet implémente une évaluation LLM-as-judge structurée sur deux axes inspirés de RAGAS : faithfulness et answer relevancy. Langfuse apporte la vue opérationnelle (coût, latence, traces individuelles pour debug). Ensemble, ils permettent de détecter une régression de qualité après un changement de prompt — exactement comme un score AUC détecte une régression de modèle ML.
+A GenAI agent that is not evaluated cannot be improved reliably. The project implements a structured LLM-as-judge evaluation on two axes inspired by RAGAS: faithfulness and answer relevancy. Langfuse adds the operational view (cost, latency, individual traces for debugging). Together, they detect a quality regression after a prompt change — just as an AUC score detects an ML model regression.
 
-## Limites connues / axes d'amélioration futurs
+## Languages
 
-- Le retrieval combine désormais recherche dense Qdrant et BM25 via Reciprocal Rank Fusion ; la pondération et les métriques offline restent à calibrer
-- Pas de boucle de feedback humain (human-in-the-loop) pour corriger les rapports générés
-- Le fine-tuning léger (LoRA) sur un modèle open-source n'est pas couvert par ce squelette — piste d'extension possible en V2
-- Le dataset est synthétique ; les performances ne sont pas transposables telles quelles à un cas réel
+The code, interfaces and documentation are in English. The regulatory corpus (`docs/reglementation/`) and the RAG evaluation questions are in French, because they model French health insurance rules; the multilingual embedding model handles them natively, and the agent queries the regulatory base in French.
+
+## Known limitations / future improvements
+
+- Retrieval now combines dense Qdrant search and BM25 through Reciprocal Rank Fusion; the weighting and a refusal threshold remain to be calibrated
+- No human-in-the-loop feedback to correct the generated reports
+- Light fine-tuning (LoRA) of an open-source model is not covered by this skeleton — a possible V2 extension
+- The dataset is synthetic; performance does not carry over to a real case as is

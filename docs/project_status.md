@@ -1,56 +1,56 @@
-# Statut de livraison
+# Delivery status
 
-## Résumé exécutif
+## Executive summary
 
-**FraudScope AI v1.0 est finalisé comme démonstrateur professionnel d'aide à l'investigation de sinistres santé synthétiques.** Le projet montre une chaîne cohérente de scoring ML, recherche réglementaire, génération de rapport et interface utilisateur, tout en séparant clairement la démonstration offline des composants qui nécessitent des services externes.
+**FraudScope AI v1.0 is completed as a professional demonstrator supporting the investigation of synthetic health insurance claims.** The project shows a coherent chain of ML scoring, regulatory search, report generation and user interface, while clearly separating the offline demo from the components that need external services.
 
-| Élément | Statut |
+| Item | Status |
 |---|---|
-| Périmètre fonctionnel v1.0 | Terminé |
-| Données réelles, personnelles ou confidentielles | Non utilisées |
-| Démo offline sans clé LLM | Disponible |
-| Tests, lint et audit de dépendances | Intégrés à la CI GitHub Actions |
-| Usage opérationnel / production | Hors périmètre |
+| v1.0 functional scope | Done |
+| Real, personal or confidential data | Not used |
+| Offline demo without an LLM key | Available, also online at [fraudscope-ai.streamlit.app](https://fraudscope-ai.streamlit.app/) |
+| Tests, lint and dependency audit | Part of the GitHub Actions CI |
+| Operational / production use | Out of scope |
 
-## Périmètre livré
+## Delivered scope
 
-- Générateur de sinistres synthétiques et pipeline de features.
-- Comparaison Logistic Regression, Random Forest et XGBoost, avec suivi MLflow.
-- Retrieval réglementaire dense + BM25 + RRF, avec fallback lexical local.
-- Agent LangGraph qui peut appeler les outils de scoring, retrieval et reporting quand le LLM est configuré.
-- API FastAPI, démo Streamlit et export de rapport PDF.
-- Mode offline déterministe sans LLM, Qdrant, MLflow ou Langfuse.
-- Évaluation de retrieval et infrastructure d'évaluation LLM-as-judge pour les environnements configurés.
+- Synthetic claim generator and feature pipeline.
+- Comparison of Logistic Regression, Random Forest and XGBoost, with MLflow tracking.
+- Dense + BM25 + RRF regulatory retrieval, with a local lexical fallback.
+- LangGraph agent that can call the scoring, retrieval and reporting tools when an LLM is configured (Claude or a local Ollama model).
+- FastAPI API, Streamlit demo and PDF report export.
+- Deterministic offline mode with no LLM, Qdrant, MLflow or Langfuse.
+- Retrieval evaluation and LLM-as-judge evaluation infrastructure for configured environments.
 
-## Conditions de reproduction
+## Reproduction conditions
 
-### Démo sans dépendance externe
+### Demo without external dependencies
 
-1. Installer `requirements.lock.txt` dans un environnement virtuel Python.
-2. Définir `FRAUDSCOPE_MODE=offline`.
-3. Lancer Streamlit ou FastAPI.
-4. Exécuter `pytest -q` et `ruff check .`.
+1. Install `requirements.lock.txt` in a Python virtual environment.
+2. Set `FRAUDSCOPE_MODE=offline`.
+3. Start Streamlit or FastAPI.
+4. Run `pytest -q` and `ruff check .`.
 
-### Parcours agent complet
+### Full agent path
 
-Le parcours complet requiert les variables d'environnement décrites dans `.env.example`, Docker pour Qdrant/Langfuse et une clé Anthropic. Les secrets restent exclus de Git via `.gitignore`.
+The full path requires the environment variables described in `.env.example`, Docker for Qdrant/Langfuse, and either an Anthropic key or a local Ollama model (`LLM_PROVIDER=ollama`). Secrets stay out of Git through `.gitignore`.
 
-## Validation de livraison
+## Delivery validation
 
-La v1.0 est considérée comme livrée lorsque :
+v1.0 is considered delivered when:
 
-- la démo offline fonctionne sans clé ni service externe ;
-- le dépôt peut être installé avec le lockfile ;
-- les tests, le lint et l'audit de dépendances sont exécutés par la CI ;
-- le README distingue sans ambiguïté résultats synthétiques, démonstration et production ;
-- le système ne conclut jamais automatiquement à une fraude.
+- the offline demo works without any key or external service;
+- the repository can be installed from the lockfile;
+- tests, lint and the dependency audit run in CI;
+- the README unambiguously separates synthetic results, demo and production;
+- the system never automatically concludes that fraud occurred.
 
-## Non inclus dans v1.0
+## Not included in v1.0
 
-- données réelles anonymisées et validation métier ;
-- authentification, gestion des rôles, audit trail et sécurité applicative ;
-- calibration par coûts métier, gouvernance des seuils et contrôle humain formalisé ;
-- corpus réglementaire exhaustif, versionné et validé juridiquement ;
-- SLA, supervision de production ou décision automatisée.
+- anonymised real data and business validation;
+- authentication, role management, audit trail and application security;
+- a business-validated cost matrix, threshold governance and formalised human control (the threshold is calibrated on demo cost assumptions);
+- an exhaustive, versioned and legally validated regulatory corpus;
+- SLA, production monitoring or automated decisions.
 
-Les limites techniques et méthodologiques sont détaillées dans [limitations.md](limitations.md). Les prochaines améliorations sont suivies dans la [roadmap](roadmap.md).
+Technical and methodological limitations are detailed in [limitations.md](limitations.md). Upcoming improvements are tracked in the [roadmap](roadmap.md).

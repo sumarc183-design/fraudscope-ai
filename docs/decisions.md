@@ -1,432 +1,428 @@
-# Decisions techniques (ADR)
+# Technical decisions (ADR)
 
-Ce document trace les choix techniques du projet FraudScope AI et explique
-pourquoi ils ont ete pris. L'objectif est de pouvoir justifier l'architecture
-en soutenance, en entretien technique ou lors d'une revue de code.
+This document records the technical choices of the FraudScope AI project and
+explains why they were made. The goal is to be able to justify the
+architecture in a defence, a technical interview or a code review.
 
-Mis a jour au fil du projet, dans l'ordre logique des briques construites.
-
----
-
-## Bloc 1 - Donnees synthetiques et cadrage metier
-
-### Utiliser des donnees synthetiques plutot que des donnees reelles
-
-**Decision** : generer un dataset synthetique de dossiers de remboursement
-optique avec `data/generate_synthetic_data.py`.
-
-**Pourquoi** : le cas d'usage touche a l'assurance sante et a la fraude, donc
-a des donnees sensibles. Pour un projet portfolio public, il est preferable de
-reproduire une logique metier plausible sans exposer de donnees personnelles,
-contractuelles ou confidentielles.
-
-**Alternative ecartee** : utiliser un extrait anonymise de donnees reelles.
-Meme anonymise, ce choix aurait demande une validation juridique/metier et
-aurait rendu le projet difficile a publier.
-
-### Modeliser des signaux metier interpretables
-
-**Decision** : inclure des variables comprehensibles par un enqueteur :
-prix monture, prix verres, DPEC declaree, RC declare, jour de reclamation,
-delai depuis la derniere reclamation, volume prestataire sur 30 jours et
-validite du telephone.
-
-**Pourquoi** : le but n'est pas seulement de maximiser une metrique ML, mais
-de produire une analyse explicable. Des signaux metier simples permettent
-ensuite de relier le score a des controles humains concrets.
-
-**Alternative ecartee** : generer beaucoup de variables abstraites ou
-fortement encodees. Cela aurait pu ameliorer artificiellement le score, mais
-aurait rendu le projet moins credible pour expliquer une investigation.
+Updated as the project progressed, in the logical order of the building blocks.
 
 ---
 
-## Bloc 2 - Pipeline Machine Learning
+## Block 1 - Synthetic data and business framing
 
-### Comparer plusieurs familles de modeles
+### Use synthetic data rather than real data
 
-**Decision** : comparer Logistic Regression, Random Forest et XGBoost dans
+**Decision**: generate a synthetic dataset of optical reimbursement claims with
+`data/generate_synthetic_data.py`.
+
+**Why**: the use case deals with health insurance and fraud, hence with
+sensitive data. For a public portfolio project, it is better to reproduce a
+plausible business logic without exposing any personal, contractual or
+confidential data.
+
+**Rejected alternative**: use an anonymised extract of real data. Even
+anonymised, this would have required a legal/business review and would have
+made the project hard to publish.
+
+### Model interpretable business signals
+
+**Decision**: include variables an investigator can understand: frame price,
+lens price, declared DPEC, declared RC, claim day, time since the last claim,
+provider volume over 30 days and phone validity.
+
+**Why**: the goal is not only to maximise an ML metric but to produce an
+explainable analysis. Simple business signals make it possible to link the
+score to concrete human checks.
+
+**Rejected alternative**: generate many abstract or heavily encoded variables.
+It might have improved the score artificially, but would have made the project
+less credible for explaining an investigation.
+
+---
+
+## Block 2 - Machine Learning pipeline
+
+### Compare several model families
+
+**Decision**: compare Logistic Regression, Random Forest and XGBoost in
 `src/ml/train_model.py`.
 
-**Pourquoi** : ces trois modeles couvrent plusieurs niveaux de complexite :
-baseline lineaire interpretable, modele ensembliste robuste, et gradient
-boosting performant. La comparaison montre que le choix du modele est fonde
-sur des resultats, pas sur une preference a priori.
+**Why**: these three models cover several levels of complexity: an
+interpretable linear baseline, a robust ensemble model and a strong gradient
+boosting model. The comparison shows that the model choice rests on results,
+not on an a priori preference.
 
-**Alternative ecartee** : entrainer directement XGBoost uniquement. Plus
-rapide a coder, mais moins defendable techniquement car aucune baseline ne
-permettrait de savoir si le modele complexe apporte vraiment quelque chose.
+**Rejected alternative**: train XGBoost directly and only. Faster to code, but
+harder to defend technically, as no baseline would show whether the complex
+model really adds anything.
 
-### Selectionner le modele avec un score robuste penalise
+### Select the model with a penalised robust score
 
-**Decision** : retenir le modele selon un score qui penalise l'ecart entre
-folds et le risque d'overfitting, au lieu de regarder seulement l'AUC test.
+**Decision**: select the model with a score that penalises the spread between
+folds and the risk of overfitting, instead of looking only at the test AUC.
 
-**Pourquoi** : sur un probleme de fraude, un modele tres performant sur un
-split donne peut etre instable. Penaliser la variance et les ecarts permet de
-privilegier un modele plus robuste.
+**Why**: in a fraud problem, a model that performs very well on one split can
+be unstable. Penalising variance and spread favours a more robust model.
 
-**Alternative ecartee** : choisir le meilleur score test brut. Cette approche
-est fragile et peut favoriser un modele qui a simplement eu de la chance sur
-le split de test.
+**Rejected alternative**: pick the best raw test score. This approach is
+fragile and can favour a model that was simply lucky on the test split.
 
-### Utiliser MLflow et un alias `champion`
+### Use MLflow and a `champion` alias
 
-**Decision** : tracker les experiences avec MLflow et charger le modele retenu
-via `models:/fraudscope-scoring@champion`.
+**Decision**: track experiments with MLflow and load the selected model through
+`models:/fraudscope-scoring@champion`.
 
-**Pourquoi** : l'alias evite de coder en dur une version de modele dans
-l'agent ou l'API. Le reste de l'application charge toujours le modele
-operationnel courant.
+**Why**: the alias avoids hard-coding a model version in the agent or the API.
+The rest of the application always loads the current operational model.
 
-Le backend local par defaut est SQLite (`sqlite:///mlflow.db`), car le backend
-fichier historique `./mlruns` ne prend pas en charge le Model Registry utilise
-par l'alias `champion` avec la version MLflow epinglee. Le script charge `.env`
-et accepte toujours une URI de serveur MLflow explicite.
+The default local backend is SQLite (`sqlite:///mlflow.db`), because the legacy
+`./mlruns` file backend does not support the Model Registry used by the
+`champion` alias with the pinned MLflow version. The script loads `.env` and
+still accepts an explicit MLflow server URI.
 
-**Alternative ecartee** : charger un fichier pickle local fixe. Plus simple,
-mais moins propre pour comparer les runs, tracer les metriques et remplacer le
-modele champion.
+**Rejected alternative**: load a fixed local pickle file. Simpler, but less
+clean for comparing runs, tracking metrics and replacing the champion model.
 
-### Choisir le seuil de decision selon les couts (30 novembre 2026)
+### Choose the decision threshold from costs (30 November 2026)
 
-**Decision** : le seuil d'enquete minimise un cout attendu (enquete : 50 EUR,
-hypothese ; fraude non detectee : montant du dossier). Il est choisi sur les
-predictions out-of-fold de la validation croisee de l'entrainement, stocke dans
-le tag `decision_threshold` de la version champion, et evalue une seule fois
-sur le test avec un IC bootstrap (`reports/decision_policy.json`).
+**Decision**: the investigation threshold minimises an expected cost
+(investigation: EUR 50, an assumption; undetected fraud: the claim amount). It
+is selected on the out-of-fold predictions of the training cross-validation,
+stored in the `decision_threshold` tag of the champion version, and evaluated
+once on the test set with a bootstrap CI (`reports/decision_policy.json`).
 
-**Pourquoi** : les seuils fixes (0,5 pour les metriques, 0,4 / 0,7 pour les
-niveaux de risque) ne tenaient compte ni de l'asymetrie des erreurs ni du
-montant en jeu. Sur le test, le seuil 0,13 coute 33,62 EUR par dossier contre
-44,31 EUR au seuil 0,5. Choisir le seuil sur le test aurait surestime ce gain.
+**Why**: the fixed thresholds (0.5 for the metrics, 0.4 / 0.7 for the risk
+levels) ignored both the asymmetry of errors and the amount at stake. On the
+test set, the 0.13 threshold costs EUR 33.62 per claim against EUR 44.31 at
+0.5. Selecting the threshold on the test set would have overestimated this
+gain.
 
-**Limite** : les couts sont des hypotheses de demonstration sur donnees
-synthetiques ; une vraie matrice de couts et une capacite d'enquete doivent
-etre definies avec le metier.
+**Limitation**: the costs are demo assumptions on synthetic data; a real cost
+matrix and an investigation capacity must be defined with the business.
 
-### Expliquer chaque score avec les contributions SHAP natives de XGBoost (30 novembre 2026)
+### Explain each score with XGBoost's native SHAP contributions (30 November 2026)
 
-**Decision** : `score_claim` renvoie les trois facteurs qui pesent le plus sur
-le score du dossier, calcules par `booster.predict(..., pred_contribs=True)`
-(TreeSHAP exact) puis regroupes par variable lisible. L'importance globale est
-mesuree par permutation (perte d'AUC sur le test).
+**Decision**: `score_claim` returns the three factors that weigh most on the
+claim's score, computed with `booster.predict(..., pred_contribs=True)` (exact
+TreeSHAP) and then grouped by readable variable. Global importance is measured
+by permutation (AUC loss on the test set).
 
-**Pourquoi** : la description de l'outil promettait deja ces facteurs sans les
-fournir. Les contributions natives evitent d'ajouter la bibliotheque `shap` ;
-un test verifie leur additivite (somme + biais = marge du modele).
+**Why**: the tool description already promised these factors without
+providing them. Native contributions avoid adding the `shap` library; a test
+checks their additivity (sum + bias = model margin).
 
-**Correction associee** : les seuils de prix au 90e centile etaient recalcules
-dans `transform`, donc sur le lot score. Pour un dossier seul (agent, API), ils
-valaient son propre prix et les indicateurs restaient a 0. Ils sont desormais
-appris dans `fit`.
+**Related fix**: the 90th-percentile price thresholds were recomputed in
+`transform`, hence on the scored batch. For a single claim (agent, API), they
+equalled its own price and the indicators always stayed at 0. They are now
+learned in `fit`.
 
 ---
 
-## Bloc 3 - RAG reglementaire
+## Block 3 - Regulatory RAG
 
-### Ajouter un RAG plutot que laisser le LLM repondre seul
+### Add a RAG rather than letting the LLM answer alone
 
-**Decision** : indexer un corpus de regles metier dans Qdrant et obliger
-l'agent a citer le contexte recupere.
+**Decision**: index a corpus of business rules in Qdrant and require the agent
+to cite the retrieved context.
 
-**Pourquoi** : un LLM seul peut halluciner une regle, un seuil ou une
-justification. Le RAG sert a ancrer la reponse dans des documents identifies.
+**Why**: an LLM alone can hallucinate a rule, a threshold or a justification.
+The RAG anchors the answer in identified documents.
 
-**Alternative ecartee** : mettre toutes les regles directement dans le prompt.
-Cela ne passe pas bien a l'echelle et rend la mise a jour documentaire plus
-difficile.
+**Rejected alternative**: put all the rules directly in the prompt. This does
+not scale well and makes document updates harder.
 
-### Combiner recherche dense et BM25
+### Combine dense search and BM25
 
-**Decision** : utiliser un retrieval hybride : embeddings/Qdrant pour le sens,
-BM25 pour les correspondances lexicales, puis fusion RRF.
+**Decision**: use hybrid retrieval: embeddings/Qdrant for meaning, BM25 for
+lexical matches, then RRF fusion.
 
-**Pourquoi** : le vocabulaire reglementaire contient des termes precis. La
-recherche dense aide sur les reformulations, tandis que BM25 garde une bonne
-sensibilite aux mots exacts.
+**Why**: regulatory vocabulary contains precise terms. Dense search helps with
+rephrasings, while BM25 stays sensitive to exact words.
 
-**Alternative ecartee** : utiliser uniquement la recherche vectorielle. Elle
-est efficace semantiquement, mais peut rater des expressions courtes ou des
-termes metier exacts.
+**Rejected alternative**: use vector search only. It is semantically effective
+but can miss short expressions or exact business terms.
 
-### Prevoir un fallback Qdrant local
+### Provide a local Qdrant fallback
 
-**Decision** : si le serveur Qdrant n'est pas joignable, basculer sur un mode
-local fichier.
+**Decision**: when the Qdrant server is not reachable, switch to a local file
+mode.
 
-**Pourquoi** : le projet doit rester demonstrable sur un poste local sans
-dependre d'une infra Docker deja lancee.
+**Why**: the project must remain demonstrable on a local machine without
+depending on an already running Docker infrastructure.
 
-**Alternative ecartee** : faire planter le retrieval si Qdrant n'est pas
-disponible. Cela aurait rendu la demo plus fragile.
+**Rejected alternative**: let retrieval crash when Qdrant is unavailable. This
+would have made the demo more fragile.
 
----
+### Keep the regulatory corpus in French
 
-## Bloc 4 - Agent GenAI
+**Decision**: the regulatory documents (`docs/reglementation/`) and the RAG
+evaluation questions stay in French, while the code, interfaces and
+documentation are in English (translated on 30 November 2026).
 
-### Utiliser LangGraph pour orchestrer l'agent
-
-**Decision** : construire une boucle agent-outils avec LangGraph dans
-`src/agent/graph.py`.
-
-**Pourquoi** : LangGraph rend explicite le cycle de raisonnement : le LLM
-peut appeler un outil, recevoir le resultat, puis decider s'il doit appeler
-un autre outil ou produire la synthese finale.
-
-**Alternative ecartee** : coder un pipeline fixe `score -> rag -> rapport`.
-Ce serait plus deterministe, mais moins representatif d'un agent outille et
-moins extensible.
-
-### Encadrer fortement le role du LLM
-
-**Decision** : le prompt systeme impose de ne jamais conclure a une fraude
-averee, seulement a un niveau de risque justifiant une verification humaine.
-
-**Pourquoi** : la fraude est un sujet sensible. Le modele doit assister
-l'enqueteur, pas prendre une decision accusatoire.
-
-**Alternative ecartee** : laisser le LLM formuler librement ses conclusions.
-Cela augmente le risque de sur-affirmation ou de formulation juridiquement
-inappropriee.
-
-### Fournir un mode de demonstration offline
-
-**Decision** : proposer un parcours deterministe combinant un score heuristique
-explicable, BM25 sur le corpus local et un rapport structure, sans LLM, MLflow,
-Qdrant ni Langfuse.
-
-**Pourquoi** : un projet portfolio doit pouvoir etre lance immediatement. Le
-rapport distingue clairement ce score de demonstration du modele entraine et
-conserve une conclusion prudente soumise a verification humaine.
-
-**Alternative ecartee** : simuler une reponse LLM statique. Elle serait plus
-simple, mais ne demontrerait ni le scoring explicable ni le retrieval reel.
-
-### Ajouter un LLM local avec Ollama (30 novembre 2026)
-
-**Decision** : la variable `LLM_PROVIDER` choisit le LLM de l'agent : `anthropic`
-(defaut, inchange) ou `ollama`, avec `qwen2.5:7b` par defaut. Le choix du mode
-et du fournisseur vit dans `src/agent/mode.py`, sans dependance lourde, pour
-que la demo en ligne demarre sans LangChain ni MLflow.
-
-**Pourquoi** : le parcours agent complet exigeait une cle payante. Avec Ollama,
-il se rejoue gratuitement et hors ligne, avec le meme graphe LangGraph, les
-memes outils et le meme prompt systeme. Essai du 30 novembre 2026 sur CPU
-(i9-13900H, sans GPU) : les trois outils sont appeles dans l'ordre et la
-synthese reste prudente, en 2 a 3 minutes.
-
-**Limite** : un modele de 7 milliards de parametres suit moins surement les
-consignes que Claude. Sa synthese doit etre relue comme celle de Claude, et
-la qualite des deux fournisseurs n'a pas ete comparee sur un jeu annote.
-
-**Alternative ecartee** : remplacer Claude par Ollama. Claude reste le
-fournisseur par defaut, plus fiable pour le function calling.
+**Why**: the corpus models French health insurance rules, and the multilingual
+embedding model handles it natively. Translating it would have changed the
+data the evaluation measures. The offline demo therefore pairs each English
+signal label with French search terms, and the agent is told to query the
+regulatory base in French.
 
 ---
 
-## Bloc 5 - API, UI et reporting
+## Block 4 - GenAI agent
 
-### Exposer le systeme avec FastAPI et Streamlit
+### Use LangGraph to orchestrate the agent
 
-**Decision** : fournir a la fois une API FastAPI et une interface Streamlit.
+**Decision**: build an agent-tools loop with LangGraph in `src/agent/graph.py`.
 
-**Pourquoi** : FastAPI montre la capacite d'integration applicative, tandis
-que Streamlit permet une demonstration rapide du parcours utilisateur.
+**Why**: LangGraph makes the reasoning cycle explicit: the LLM can call a
+tool, receive the result, then decide whether to call another tool or write
+the final summary.
 
-**Alternative ecartee** : ne fournir qu'un notebook. Un notebook est utile
-pour explorer, mais moins convaincant pour montrer un usage produit.
+**Rejected alternative**: code a fixed `score -> rag -> report` pipeline. It
+would be more deterministic, but less representative of a tool-using agent and
+less extensible.
 
-### Ajouter un export PDF
+### Strictly frame the LLM's role
 
-**Decision** : generer un rapport PDF telechargeable apres investigation.
+**Decision**: the system prompt forbids concluding that fraud is proven; it
+only allows a level of risk justifying a human review.
 
-**Pourquoi** : dans un contexte d'enquete, le livrable final doit pouvoir etre
-relu, partage ou archive. Le PDF transforme la reponse de l'agent en support
-operationnel.
+**Why**: fraud is a sensitive subject. The model must assist the investigator,
+not take an accusatory decision.
 
-**Alternative ecartee** : afficher seulement du texte dans l'interface. C'est
-suffisant pour une demo rapide, mais moins proche d'un vrai workflow metier.
+**Rejected alternative**: let the LLM phrase its conclusions freely. This
+increases the risk of overstatement or legally inappropriate wording.
 
----
+### Provide an offline demo mode
 
-## Bloc 6 - Evaluation et observabilite
+**Decision**: offer a deterministic path combining an explainable heuristic
+score, BM25 on the local corpus and a structured report, with no LLM, MLflow,
+Qdrant or Langfuse.
 
-### Evaluer le RAG avec un LLM-as-judge maison
+**Why**: a portfolio project must be runnable immediately. The report clearly
+distinguishes this demo score from the trained model and keeps a cautious
+conclusion subject to human review.
 
-**Decision** : implementer une evaluation maison dans `src/eval/rag_eval.py`
-sur deux criteres : faithfulness et answer relevancy.
+**Rejected alternative**: simulate a static LLM answer. Simpler, but it would
+demonstrate neither explainable scoring nor real retrieval.
 
-**Pourquoi** : ces deux criteres mesurent si la reponse est fondee sur le
-contexte recupere et si elle repond vraiment a la question. Ils sont plus
-adaptes a un RAG qu'une simple metrique de classification.
+### Add a local LLM with Ollama (30 November 2026)
 
-**Alternative ecartee** : utiliser RAGAS directement. Le projet signale un
-risque de conflit de dependances avec LangChain/LangGraph ; une evaluation
-maison evite de fragiliser l'environnement.
+**Decision**: the `LLM_PROVIDER` variable selects the agent's LLM: `anthropic`
+(default, unchanged) or `ollama`, with `qwen2.5:7b` by default. Mode and
+provider selection lives in `src/agent/mode.py`, with no heavy dependency, so
+that the online demo starts without LangChain or MLflow.
 
-### Brancher Langfuse sans en faire une dependance bloquante
+**Why**: the full agent path required a paid key. With Ollama, it can be
+replayed for free and offline, with the same LangGraph graph, the same tools
+and the same system prompt. Test run on 30 November 2026 on CPU (i9-13900H, no
+GPU): the three tools are called in order and the summary stays cautious, in
+2 to 3 minutes.
 
-**Decision** : utiliser Langfuse si la configuration est disponible, sinon
-lancer l'agent sans tracing.
+**Limitation**: a 7-billion-parameter model follows instructions less reliably
+than Claude. Its summary must be reviewed like Claude's, and the quality of
+the two providers has not been compared on an annotated set.
 
-**Pourquoi** : l'observabilite est importante, mais la demo locale ne doit pas
-echouer uniquement parce que les credentials Langfuse ne sont pas renseignes.
-
-**Alternative ecartee** : rendre Langfuse obligatoire. Cela aurait complique
-le demarrage rapide du projet.
-
----
-
-## Corrections post-revue
-
-### Construire le CallbackHandler Langfuse a la demande, pas au chargement du module
-
-**Decision** : `get_callback_config()` ne construit `CallbackHandler()` que si
-`is_langfuse_configured()` est vrai, au lieu d'instancier un handler global
-des l'import de `langfuse_setup.py`.
-
-**Pourquoi** : l'instanciation au niveau module s'executait des que
-`src/agent/graph.py` etait importe, meme en mode offline sans aucune cle
-Langfuse. Cela declenchait systematiquement un warning d'authentification
-Langfuse ("Client initialized without public_key"), ce qui contredisait la
-decision du Bloc 6 de ne pas faire de Langfuse une dependance bloquante.
-Detecte lors d'une revue de code en testant reellement le mode offline.
-
-**Alternative ecartee** : laisser le warning tel quel en le documentant comme
-"attendu". Cela aurait laisse un signal de bruit permanent dans les logs,
-potentiellement confondu avec une vraie erreur de configuration.
-
-### Assumer un LLM Claude uniquement plutot que promettre un multi-fournisseur non implemente
-
-**Decision** : retirer les mentions GPT/OpenAI/Mistral-Ollama du README, du
-`.env.example` (variables `OPENAI_API_KEY`, `USE_LOCAL_LLM`, `LOCAL_LLM_MODEL`)
-et la dependance `openai` de `requirements.txt`.
-
-**Pourquoi** : le README et `.env.example` annoncaient un choix de LLM
-configurable (Claude/GPT/Mistral local), mais aucune de ces variables n'etait
-lue dans le code : `src/agent/graph.py` et `src/eval/rag_eval.py` sont cables
-en dur sur `ChatAnthropic`. Publier une fonctionnalite documentee mais absente
-est plus risque en entretien (question directe -> ecart constate) que
-d'assumer honnetement un perimetre Claude uniquement.
-
-**Alternative ecartee** : implementer reellement le switch de fournisseur
-(ChatOpenAI + Ollama local). Plus fidele a l'ambition initiale, mais aurait
-ajoute du code non teste sous delai contraint, pour un gain limite sur un
-projet portfolio dont l'agent complet n'est deja teste qu'en mock (cf. tests
-`/investigate` avec agent mocke). A reconsiderer si le projet depasse le
-cadre portfolio.
-
-### Figer les versions des images Docker locales
-
-**Decision** : remplacer `qdrant/qdrant:latest` et `langfuse/langfuse:latest`
-par des tags fixes (`v1.18.3` et `2.95.11`) dans `docker-compose.yml`.
-
-**Pourquoi** : `:latest` rend le build non reproductible dans le temps — un
-`docker compose up` a six mois d'intervalle peut tirer des versions
-differentes sans avertissement. Le tag Langfuse est volontairement reste sur
-la lignee 2.x : Langfuse v3+ (server) ajoute ClickHouse, Redis et un stockage
-S3/blob comme dependances obligatoires au self-hosting, ce que ce
-docker-compose minimal (Postgres uniquement) ne fournit pas. Passer sur v3+
-casserait donc le stack local sans refonte du compose ; pour beneficier des
-dernieres fonctionnalites Langfuse, l'alternative documentee reste
-Langfuse Cloud (`LANGFUSE_HOST=https://cloud.langfuse.com`).
-
-**Alternative ecartee** : pointer directement sur `langfuse/langfuse:latest`
-(= v4 au moment de l'ecriture). Plus a jour, mais aurait necessite d'ajouter
-ClickHouse/Redis/stockage objet au compose pour un service dont l'usage
-reste optionnel dans le projet.
-
-**Revision du 30 novembre 2026 : passage a Langfuse v4 auto-heberge.** Un
-essai a montre que le SDK Python `langfuse` 4.x du lockfile ne fonctionne pas
-avec le serveur 2.95.11 : la verification d'authentification echoue et aucune
-trace n'arrive. Le stack local etait donc casse. `docker-compose.yml` reprend
-desormais le compose officiel de Langfuse, reduit a l'essentiel : web et
-worker `4.89.0`, Postgres 17, ClickHouse, Redis et MinIO, tous lies a
-`127.0.0.1`. Un projet et ses cles de demonstration sont crees au premier
-demarrage (`LANGFUSE_INIT_*`), sans passer par l'interface. Essai du
-30 novembre 2026 avec l'agent sous Ollama : 19 evenements recus (graphe
-LangGraph, 4 appels `ChatOllama`, les 3 outils). Cout : environ 3 Go de RAM.
-Les images viennent de Docker Hub (`docker.io/langfuse/...`) : le miroir
-`docker.langfuse.com` a renvoye des erreurs lors de l'essai.
-
-### Ajouter lint et scan de securite a la CI
-
-**Decision** : ajouter deux etapes a `.github/workflows/tests.yml` : `ruff
-check .` puis `pip-audit -r requirements.lock.txt`, avant l'execution des
-tests.
-
-**Pourquoi** : la CI ne verifiait jusque-la que les tests fonctionnels, sans
-controle de style/qualite ni de vulnerabilites connues dans les dependances
-— un ecart avec l'image de maturite MLOps que le projet revendique par
-ailleurs. `ruff check .` (config par defaut, sans fichier de config dedie) a
-releve 18 erreurs reelles au premier passage (imports non tries, except trop
-larges, `datetime.now()` sans fuseau horaire, variable inutilisee) ; toutes
-ont ete corrigees avant d'activer l'etape en CI, pour ne pas merger un
-pipeline rouge des le depart.
-
-**Alternative ecartee** : choisir un sous-ensemble de regles ruff plus
-restreint (E/F uniquement) pour limiter le bruit. Le jeu de regles par
-defaut de la version installee n'a remonte que 18 erreurs legitimes sur tout
-le projet, ce qui rendait ce compromis inutile.
-
-### Ajouter un lockfile de dependances et aligner la CI dessus
-
-**Decision** : generer `requirements.lock.txt` via `pip-compile
-requirements.txt` (versions exactes, resolues avec Python 3.13) et faire
-installer la CI depuis ce fichier plutot que depuis `requirements.txt`.
-Version Python de la CI relevee de 3.11 a 3.13 pour correspondre a
-l'environnement dans lequel le lockfile a ete genere et teste (l'ensemble de
-la suite de tests a ete rejoue avec succes dans un venv installe uniquement
-depuis le lockfile, sous Python 3.13).
-
-**Pourquoi** : `requirements.txt` n'utilise que des bornes `>=`, donc deux
-installations a des dates differentes peuvent resoudre des versions
-differentes de tout l'arbre de dependances transitives — risque deja
-materialise par les commentaires presents dans le code sur des API
-depreciees rencontrees (MLflow stages, Qdrant `.search()`). Le lockfile fixe
-un etat de dependances connu-fonctionnel ; `requirements.txt` reste la
-source humaine (bornes larges, intentions), a regenerer en lockfile via
-`pip-compile requirements.txt -o requirements.lock.txt` a chaque changement.
-
-**Alternative ecartee** : garder la CI sur `requirements.txt` et publier le
-lockfile comme simple reference. Un lockfile que la CI n'utilise pas ne
-protege contre rien ; c'est le meme probleme que la promesse multi-fournisseur
-non implementee corrigee plus haut dans ce document.
-
-### Corriger le marqueur d'environnement manquant sur pywin32 dans le lockfile
-
-**Decision** : ajouter manuellement `; sys_platform == "win32"` a la ligne
-`pywin32` de `requirements.lock.txt`.
-
-**Pourquoi** : premiere execution de la CI avec le lockfile en echec des
-l'etape d'installation — `pip-compile` (pip-tools 7.6.0, sans option
-`--universal`) a ete lance sous Windows et a fige `pywin32` sans le marqueur
-`sys_platform == "win32"` present dans sa declaration d'origine (dependance
-conditionnelle de `docker`, verifie via les metadonnees PyPI du paquet
-`docker==7.2.0`). `pywin32` n'existe pas sous Linux : l'installation
-echouait donc systematiquement sur le runner `ubuntu-latest` de GitHub
-Actions, alors qu'elle fonctionnait en local. Un `grep` sur tout le fichier
-confirme que `pywin32` est le seul paquet du lockfile a la fois
-Windows-uniquement et sans marqueur d'origine.
-
-**Alternative ecartee** : regenerer le lockfile depuis un environnement
-Linux (WSL/Docker) pour eviter le probleme a la source. Non disponible sur
-ce poste au moment du correctif ; a envisager si le lockfile est regenere
-depuis Windows a l'avenir, sinon verifier a nouveau ce marqueur apres
-regeneration.
+**Rejected alternative**: replace Claude with Ollama. Claude remains the
+default provider, more reliable for function calling.
 
 ---
 
-## Pratiques transverses
+## Block 5 - API, UI and reporting
 
-### Separer les responsabilites par dossier
+### Expose the system with FastAPI and Streamlit
 
-**Decision** : structurer le projet en couches distinctes : `data`, `ml`,
-`rag`, `agent`, `api`, `streamlit_app`, `eval`, `reporting`.
+**Decision**: provide both a FastAPI API and a Streamlit interface.
 
-**Pourquoi** : cette organisation rend le projet plus lisible et plus simple
-a expliquer. Chaque brique a une responsabilite claire.
+**Why**: FastAPI shows application integration skills, while Streamlit gives
+a quick demonstration of the user journey.
 
-**Alternative ecartee** : tout mettre dans un seul script de demonstration.
-Plus rapide au debut, mais difficile a maintenir et a defendre en entretien.
+**Rejected alternative**: only provide a notebook. A notebook is useful for
+exploration but less convincing to show product use.
+
+### Add a PDF export
+
+**Decision**: generate a downloadable PDF report after an investigation.
+
+**Why**: in an investigation context, the final deliverable must be readable,
+shareable and archivable. The PDF turns the agent's answer into an operational
+document.
+
+**Rejected alternative**: only display text in the interface. Enough for a
+quick demo, but further from a real business workflow.
+
+---
+
+## Block 6 - Evaluation and observability
+
+### Evaluate the RAG with an in-house LLM-as-judge
+
+**Decision**: implement an in-house evaluation in `src/eval/rag_eval.py` on two
+criteria: faithfulness and answer relevancy.
+
+**Why**: these two criteria measure whether the answer is grounded in the
+retrieved context and whether it really answers the question. They suit a RAG
+better than a plain classification metric.
+
+**Rejected alternative**: use RAGAS directly. The project flags a risk of
+dependency conflict with LangChain/LangGraph; an in-house evaluation avoids
+weakening the environment.
+
+### Plug in Langfuse without making it a blocking dependency
+
+**Decision**: use Langfuse when its configuration is available, otherwise run
+the agent without tracing.
+
+**Why**: observability matters, but the local demo must not fail just because
+the Langfuse credentials are missing.
+
+**Rejected alternative**: make Langfuse mandatory. This would have complicated
+the project's quick start.
+
+---
+
+## Post-review fixes
+
+### Build the Langfuse CallbackHandler on demand, not at module load
+
+**Decision**: `get_callback_config()` only builds `CallbackHandler()` when
+`is_langfuse_configured()` is true, instead of instantiating a global handler
+as soon as `langfuse_setup.py` is imported.
+
+**Why**: the module-level instantiation ran as soon as `src/agent/graph.py` was
+imported, even in offline mode with no Langfuse key. It always triggered a
+Langfuse authentication warning ("Client initialized without public_key"),
+which contradicted the Block 6 decision not to make Langfuse a blocking
+dependency. Found during a code review by actually testing the offline mode.
+
+**Rejected alternative**: keep the warning and document it as "expected". It
+would have left permanent noise in the logs, possibly mistaken for a real
+configuration error.
+
+### Commit to a Claude-only LLM rather than promise an unimplemented multi-provider setup
+
+**Decision**: remove the GPT/OpenAI/Mistral-Ollama mentions from the README, the
+`.env.example` variables (`OPENAI_API_KEY`, `USE_LOCAL_LLM`, `LOCAL_LLM_MODEL`)
+and the `openai` dependency from `requirements.txt`.
+
+**Why**: the README and `.env.example` advertised a configurable LLM choice
+(Claude/GPT/local Mistral), but none of these variables was read by the code:
+`src/agent/graph.py` and `src/eval/rag_eval.py` were hard-wired to
+`ChatAnthropic`. Publishing a documented but missing feature is riskier in an
+interview (direct question -> visible gap) than honestly committing to a
+Claude-only scope.
+
+**Rejected alternative**: actually implement the provider switch (ChatOpenAI +
+local Ollama). Closer to the initial ambition, but it would have added
+untested code under time pressure, for a limited gain in a portfolio project
+whose full agent was only tested with mocks (see the `/investigate` tests with
+a mocked agent). To be reconsidered if the project grows beyond a portfolio.
+
+**Revision of 30 November 2026**: a real Ollama provider has since been
+implemented and tested end to end (see "Add a local LLM with Ollama" in
+Block 4). OpenAI and Mistral remain unsupported.
+
+### Pin the versions of the local Docker images
+
+**Decision**: replace `qdrant/qdrant:latest` and `langfuse/langfuse:latest`
+with fixed tags (`v1.18.3` and `2.95.11`) in `docker-compose.yml`.
+
+**Why**: `:latest` makes the build non-reproducible over time — a
+`docker compose up` six months apart can pull different versions without
+warning. The Langfuse tag was deliberately kept on the 2.x line: Langfuse v3+
+(server) adds ClickHouse, Redis and S3/blob storage as mandatory self-hosting
+dependencies, which this minimal docker-compose (Postgres only) did not
+provide. Moving to v3+ would therefore have broken the local stack without
+reworking the compose file; for the latest Langfuse features, the documented
+alternative was Langfuse Cloud (`LANGFUSE_HOST=https://cloud.langfuse.com`).
+
+**Rejected alternative**: point directly to `langfuse/langfuse:latest` (= v4 at
+the time of writing). More up to date, but it would have required adding
+ClickHouse/Redis/object storage to the compose file for a service whose use is
+optional in the project.
+
+**Revision of 30 November 2026: move to self-hosted Langfuse v4.** A test
+showed that the `langfuse` 4.x Python SDK in the lockfile does not work with
+the 2.95.11 server: the authentication check fails and no trace arrives. The
+local stack was therefore broken. `docker-compose.yml` now follows the
+official Langfuse compose file, trimmed to the essentials: web and worker
+`4.89.0`, Postgres 17, ClickHouse, Redis and MinIO, all bound to `127.0.0.1`.
+A project and its demo keys are created on first start (`LANGFUSE_INIT_*`),
+without going through the interface. Test run of 30 November 2026 with the
+agent on Ollama: 19 events received (LangGraph graph, 4 `ChatOllama` calls,
+the 3 tools). Cost: about 3 GB of RAM. The images come from Docker Hub
+(`docker.io/langfuse/...`): the `docker.langfuse.com` mirror returned errors
+during the test.
+
+### Add lint and a security scan to CI
+
+**Decision**: add two steps to `.github/workflows/tests.yml`: `ruff check .`
+then `pip-audit -r requirements.lock.txt`, before running the tests.
+
+**Why**: CI used to check only functional tests, with no style/quality check
+and no scan for known vulnerabilities in dependencies — a gap with the MLOps
+maturity the project otherwise claims. `ruff check .` (default configuration,
+no dedicated config file) found 18 real errors on the first pass (unsorted
+imports, overly broad excepts, `datetime.now()` without a time zone, an unused
+variable); all were fixed before enabling the CI step, so as not to merge a
+red pipeline from the start.
+
+**Rejected alternative**: choose a narrower subset of ruff rules (E/F only) to
+limit noise. The default rule set of the installed version only raised 18
+legitimate errors across the project, which made this compromise unnecessary.
+
+### Add a dependency lockfile and align CI with it
+
+**Decision**: generate `requirements.lock.txt` with `pip-compile
+requirements.txt` (exact versions, resolved with Python 3.13) and have CI
+install from this file rather than from `requirements.txt`. The CI Python
+version was raised from 3.11 to 3.13 to match the environment in which the
+lockfile was generated and tested (the full test suite was replayed
+successfully in a venv installed only from the lockfile, under Python 3.13).
+
+**Why**: `requirements.txt` only uses `>=` bounds, so two installations on
+different dates can resolve different versions of the whole transitive
+dependency tree — a risk already visible in the code comments about deprecated
+APIs encountered (MLflow stages, Qdrant `.search()`). The lockfile pins a
+known-good dependency state; `requirements.txt` remains the human source
+(broad bounds, intentions), to be regenerated into the lockfile with
+`pip-compile requirements.txt -o requirements.lock.txt` after each change.
+
+**Rejected alternative**: keep CI on `requirements.txt` and publish the
+lockfile as a mere reference. A lockfile that CI does not use protects against
+nothing; it is the same problem as the unimplemented multi-provider promise
+fixed earlier in this document.
+
+### Fix the missing environment marker on pywin32 in the lockfile
+
+**Decision**: manually add `; sys_platform == "win32"` to the `pywin32` line of
+`requirements.lock.txt`.
+
+**Why**: the first CI run with the lockfile failed at the installation step —
+`pip-compile` (pip-tools 7.6.0, without the `--universal` option) had been run
+on Windows and pinned `pywin32` without the `sys_platform == "win32"` marker of
+its original declaration (a conditional dependency of `docker`, checked
+through the PyPI metadata of `docker==7.2.0`). `pywin32` does not exist on
+Linux: installation therefore always failed on the GitHub Actions
+`ubuntu-latest` runner, while it worked locally. A `grep` over the whole file
+confirms that `pywin32` is the only package in the lockfile that is both
+Windows-only and missing its original marker.
+
+**Rejected alternative**: regenerate the lockfile from a Linux environment
+(WSL/Docker) to avoid the problem at the source. Not available on this machine
+at the time of the fix; to be considered if the lockfile is regenerated from
+Windows in the future, otherwise check this marker again after regeneration.
+
+---
+
+## Cross-cutting practices
+
+### Separate responsibilities by folder
+
+**Decision**: structure the project into distinct layers: `data`, `ml`, `rag`,
+`agent`, `api`, `streamlit_app`, `eval`, `reporting`.
+
+**Why**: this organisation makes the project easier to read and explain. Each
+building block has a clear responsibility.
+
+**Rejected alternative**: put everything in a single demo script. Faster at
+first, but hard to maintain and to defend in an interview.
