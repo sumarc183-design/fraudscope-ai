@@ -56,3 +56,19 @@ def test_build_chat_model_uses_chat_ollama(monkeypatch):
     assert type(chat).__name__ == "ChatOllama"
     assert chat.model == "qwen2.5:7b"
     assert chat.temperature == 0
+
+
+def test_langfuse_mask_hides_the_free_text_summary():
+    import pytest
+
+    pytest.importorskip("langfuse")
+    from src.eval.langfuse_setup import MASK, mask_free_text
+
+    prompt = "Claim C-1\n\nSummary: Mr Dupont, 06 12 34 56 78\n\nStructured claim data: {'age': 35}"
+    masked = mask_free_text(prompt)
+    assert "Dupont" not in masked and MASK in masked and "'age': 35" in masked
+
+    tool_args = {"claim_id": "C-1", "claim_summary": "Mr Dupont", "score": {"fraud_probability": 0.7}}
+    assert mask_free_text(tool_args) == {"claim_id": "C-1", "claim_summary": MASK,
+                                         "score": {"fraud_probability": 0.7}}
+    assert mask_free_text([prompt])[0] == masked

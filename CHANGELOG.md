@@ -6,6 +6,12 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) and 
 
 ## [Unreleased]
 
+### Changed
+
+- Langfuse traces mask the free-text claim summary before sending (`LANGFUSE_KEEP_FREE_TEXT=1`
+  to keep it); the structured claim fields stay visible for debugging.
+- Offline demo screenshots refreshed (heuristic indicator, phone field, rule per signal).
+
 ## [1.1.0] — 2026-12-04
 
 ### Fixed (independent audit of 1 December 2026)

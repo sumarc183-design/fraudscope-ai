@@ -163,7 +163,11 @@ and hit@1 on the expected sources, with bootstrap confidence intervals.
 - the `docs/eval_dataset.jsonl` set must remain representative and was
   annotated by a single person;
 - RAG scores do not replace human review;
-- Langfuse depends on correctly configured environment variables.
+- Langfuse depends on correctly configured environment variables;
+- the traces mask the free-text summary only: the structured claim fields,
+  the LLM's answers and the retrieved passages are sent as they are, so a
+  deployment on real data would also need a retention period and access
+  rights on the Langfuse instance.
 
 **To address before operational use**:
 - extend the evaluation set and add a second annotator;

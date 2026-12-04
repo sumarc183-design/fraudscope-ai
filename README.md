@@ -185,7 +185,7 @@ The LLM agent chooses which tools to call, but it does not write the facts. The 
 | Offline (online demo) | Nothing: heuristic, BM25 and PDF run locally. |
 | Agent, `LLM_PROVIDER=anthropic` | The claim fields and the free-text summary are sent to the Anthropic API. |
 | Agent, `LLM_PROVIDER=ollama` | Nothing leaves the machine; Ollama runs locally. |
-| Langfuse enabled | Prompts, tool inputs and outputs are stored in the configured Langfuse instance (self-hosted in `docker-compose.yml`), with no filtering. |
+| Langfuse enabled | Prompts, tool inputs and outputs are stored in the configured Langfuse instance (self-hosted in `docker-compose.yml`); the free-text summary is masked before sending unless `LANGFUSE_KEEP_FREE_TEXT=1`. |
 
 The data must stay synthetic: the form says so next to the free-text field, and the API caps that field at 2,000 characters.
 
