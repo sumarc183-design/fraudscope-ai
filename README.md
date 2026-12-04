@@ -4,7 +4,7 @@
 
 > Investigation support demo for synthetic health insurance claims: ML scoring, regulatory search, a GenAI agent and a traceable analysis report.
 
-**Status: v1.0 — completed as a reproducible portfolio project.** FraudScope AI helps an investigator review a claim; it makes no decision, never labels a claim as fraud and must not be used as is in production. Scope and validation are detailed in the [delivery status](docs/project_status.md).
+**Status: v1.1 — completed as a reproducible portfolio project, independent audit fixes applied.** FraudScope AI helps an investigator review a claim; it makes no decision, never labels a claim as fraud and must not be used as is in production. Scope and validation are detailed in the [delivery status](docs/project_status.md).
 
 ## The problem
 
@@ -101,6 +101,8 @@ python -m mlflow ui --backend-store-uri sqlite:///mlflow.db
 
 ## Results and evaluation
 
+**All the figures in this section are measured on synthetic data.** The generator injects correlations between the label and the features, so the metrics mostly show that the model recovers them; neither the calibration nor the saving per claim carries over to a real portfolio, where prevalence, costs and investigation capacity differ.
+
 On the synthetic dataset, XGBoost is the model selected by the penalised robust score; this choice remains a prototype trade-off, not evidence of performance on real claims.
 
 | Metric | Logistic Regression | Random Forest | XGBoost (selected) |
@@ -132,7 +134,16 @@ The threshold in "investigate if score ≥ threshold" minimises an expected cost
 | Fixed threshold 0.5 | €44.31 |
 | **Cost-optimal threshold 0.13** | **€33.62** |
 
-With this threshold, 25% of claims go to investigation, 62% of frauds are detected (precision 34%), and the saving compared with "no investigation" is **€29.17 per claim, 95% CI [24.79; 33.68]** (bootstrap, 1,000 draws). These amounts depend entirely on the cost assumptions and on the synthetic data.
+With this threshold, 25% of claims go to investigation, 62% of frauds are detected (precision 34%), and the saving compared with "no investigation" is **€29.17 per claim, 95% CI [24.79; 33.68]** (bootstrap, 1,000 draws). These amounts depend entirely on the cost assumptions and on the synthetic data. The threshold moves a lot with the cost of an investigation (same selection replayed by `python -m src.ml.threshold_sensitivity`, `reports/threshold_sensitivity.json`):
+
+| Cost of an investigation | Threshold | Claims investigated (test) | Frauds detected | Saving per claim |
+|---:|---:|---:|---:|---:|
+| €20 | 0.04 | 88% | 95% | €42.79 |
+| **€50** | **0.13** | **25%** | **62%** | **€29.17** |
+| €100 | 0.25 | 13% | 44% | €18.45 |
+| €200 | 0.43 | 7% | 32% | €8.96 |
+
+A real deployment would set the threshold with the business, from its actual costs and its investigation capacity, not from these figures.
 
 The agent's `score_claim` tool returns the investigation recommendation based on this threshold and the **three factors that weigh most on the claim's score**: exact SHAP contributions computed by XGBoost (`pred_contribs`), with no extra dependency. Global importance is measured by permutation on the test set: the valid phone number and the provider's claim count over 30 days dominate (AUC loss of about 0.065 each).
 
@@ -152,9 +163,31 @@ python -m src.eval.rag_eval --retrieval-only                  # hybrid (Qdrant +
 
 With 6 documents, Recall@5 is 1 and Precision@5 is 0.2 for every question: these two metrics carry no information here, hence hit@1. The two hybrid errors are confusions between neighbouring guides (a claim with no correction history ranked under optical prices, the indicators of a very active optician under DPEC/RC consistency).
 
-**Out-of-scope questions: the retriever never refuses** (0 out of 10); it always returns its best passages, and the agent's prompt must prevent it from drawing a rule from them. The cosine similarity of the best passage separates the two groups fairly well (AUC 0.95), but not perfectly: the closest off-topic question ("waiting period for a hospital stay", 0.589, matched to the hospital guide) scores above the weakest legitimate question (0.476). A refusal threshold would therefore have to be chosen on a set separate from the one used for measurement; it is not implemented yet.
+**Out-of-scope questions: an "insufficient source" status.** The search now returns no passage when the best one is not close enough. The thresholds were chosen on a separate calibration set (`docs/rag_calibration_dataset.jsonl`, 22 answerable and 12 unanswerable questions written for this purpose) and then measured on the evaluation set above (`python -m src.eval.calibrate_abstention`, `reports/rag_abstention.json`):
+
+| Mode | Threshold | Answerable questions answered | Off-topic questions refused |
+|---|---:|---:|---:|
+| Agent (dense cosine similarity) | 0.52 | 32/34 | 7/10 |
+| Offline (BM25 + overlap score) | 10.95 | 26/34 | 10/10 |
+
+The questions and the expected sources were written by the author, not by independent annotators; the sets are small. An investigation also only searches the **optical** guides: the dental and hospital guides stay in the corpus as distractors, and are never cited for an optical claim.
 
 Evaluating the generated answers (faithfulness, relevancy and correctness) requires an LLM key and still needs to be extended before drawing any robust conclusion.
+
+### How the agent report is built
+
+The LLM agent chooses which tools to call, but it does not write the facts. The score, the threshold (read from the same MLflow model version as the model), the score drivers and one regulatory lookup per risk-increasing driver are computed by code and written into the report as they are. The LLM only writes a short summary, checked before it is shown: a percentage that is neither the score nor the threshold, a signal that is not among the score drivers, a source file that was not retrieved, a claim that fraud is proven, or a run that skipped `score_claim` gets the summary withheld, with the reason. If the LLM is down, the report still holds every computed fact.
+
+### Data paths by mode
+
+| Mode | What leaves the process |
+|---|---|
+| Offline (online demo) | Nothing: heuristic, BM25 and PDF run locally. |
+| Agent, `LLM_PROVIDER=anthropic` | The claim fields and the free-text summary are sent to the Anthropic API. |
+| Agent, `LLM_PROVIDER=ollama` | Nothing leaves the machine; Ollama runs locally. |
+| Langfuse enabled | Prompts, tool inputs and outputs are stored in the configured Langfuse instance (self-hosted in `docker-compose.yml`), with no filtering. |
+
+The data must stay synthetic: the form says so next to the free-text field, and the API caps that field at 2,000 characters.
 
 ## Quality and tests
 

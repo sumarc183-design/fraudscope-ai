@@ -414,6 +414,61 @@ Windows in the future, otherwise check this marker again after regeneration.
 
 ---
 
+## Fixes after the independent audit of 1 December 2026
+
+### The facts of the agent report are computed by code
+
+**Finding**: the graph could stop as soon as the LLM stopped calling tools,
+and the API returned the LLM's last message as the report. In a local run,
+Qwen2.5 kept the right score but called a 0.6 dioptre DPEC/RC gap "unusual",
+below the 1.5 threshold of the guide.
+
+**Decision**: the pipeline computes the score, the threshold, the drivers and
+one regulatory lookup per risk-increasing driver, and writes them into the
+report (`src/agent/report.py`). The LLM still chooses its tool calls and
+writes a summary, which is checked against those facts and withheld, with the
+reason, when it adds a figure, a signal or a source, states that fraud is
+proven, or comes from a run that skipped `score_claim`. **Rejected**: asking
+the LLM for a structured output and trusting it — the figures would still be
+the LLM's. **Accepted limitation**: the checks are word-based (see
+limitations.md).
+
+### An "insufficient source" status instead of the least bad passage
+
+**Finding**: on the 10 off-topic evaluation questions, the search always
+returned passages; the corpus also holds a dental and a hospital guide.
+
+**Decision**: thresholds on the best score, chosen on a separate calibration
+set and measured on the evaluation set; optical investigations only search
+the optical guides; each offline signal looks up its rule with its own French
+question, since the thresholds were calibrated on questions.
+
+### The offline score is a heuristic indicator, not a probability
+
+**Finding**: the offline report showed "Indicative probability" for a sum of
+hand-set weights, and the form fixed the phone validity to 1.
+
+**Decision**: "heuristic demo indicator", stated as not a probability and not
+the XGBoost model, in the interface and the PDF; the phone validity is a form
+field; the guides are labelled as demonstration documents.
+
+### Model and threshold from one MLflow version
+
+**Finding**: the model and its threshold were resolved through the alias in
+two separate calls, cached separately, with a silent 0.5 fallback.
+
+**Decision**: the alias is resolved once; the model is loaded by version
+number and the threshold read from that version; the report shows the version
+and where the threshold comes from.
+
+### Ingestion builds a new collection before switching
+
+**Finding**: the ingestion deleted the collection, then rebuilt it; an
+interruption left no index.
+
+**Decision**: a new collection is built and counted, then a Qdrant alias with
+the old name is switched to it, and only then is the previous one deleted.
+
 ## Cross-cutting practices
 
 ### Separate responsibilities by folder

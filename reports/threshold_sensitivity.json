@@ -1,0 +1,35 @@
+{
+  "data": "synthetic (data/generate_synthetic_data.py, fixed seed)",
+  "missed_fraud_cost": "claim amount (frame + lenses)",
+  "prevalence_train": 0.1381,
+  "rows": [
+    {
+      "investigation_cost_eur": 20.0,
+      "threshold": 0.04,
+      "share_investigated_test": 0.8752,
+      "recall_test": 0.9494,
+      "saving_per_claim_vs_no_investigation_eur": 42.79
+    },
+    {
+      "investigation_cost_eur": 50.0,
+      "threshold": 0.13,
+      "share_investigated_test": 0.2507,
+      "recall_test": 0.6203,
+      "saving_per_claim_vs_no_investigation_eur": 29.17
+    },
+    {
+      "investigation_cost_eur": 100.0,
+      "threshold": 0.25,
+      "share_investigated_test": 0.1253,
+      "recall_test": 0.4412,
+      "saving_per_claim_vs_no_investigation_eur": 18.45
+    },
+    {
+      "investigation_cost_eur": 200.0,
+      "threshold": 0.43,
+      "share_investigated_test": 0.0717,
+      "recall_test": 0.3201,
+      "saving_per_claim_vs_no_investigation_eur": 8.96
+    }
+  ]
+}

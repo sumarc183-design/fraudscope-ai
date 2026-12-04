@@ -6,6 +6,30 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) and 
 
 ## [Unreleased]
 
+### Fixed (independent audit of 1 December 2026)
+
+- **Agent report**: score, threshold, drivers and sources computed by code and written
+  into the report; the LLM summary is checked against them and withheld, with the reason,
+  when it adds a figure, a signal or a source, says fraud is proven, or skips
+  `score_claim`. An LLM failure still returns the computed facts.
+- **Regulatory search**: "insufficient source" status, thresholds chosen on
+  `docs/rag_calibration_dataset.jsonl` and measured on the evaluation set
+  (`python -m src.eval.calibrate_abstention`); optical investigations only search the
+  optical guides; one French question per signal.
+- **Offline demo**: "heuristic demo indicator", not a probability; phone validity is a
+  form field; guides labelled as demonstration documents; synthetic-data warning next to
+  the free-text field, capped at 2,000 characters like the API.
+- **Model and threshold** loaded from the same MLflow version, shown in the report; tools
+  validate the claim with the API schema.
+- **API**: dependency failures return 503, other errors 500 without details; `/health`
+  reports the available modes and the version.
+- **Ingestion** builds a new Qdrant collection and switches an alias once it is complete.
+- **Threshold sensitivity** to the cost of an investigation
+  (`python -m src.ml.threshold_sensitivity`): from 0.04 at €20 to 0.43 at €200.
+- **README**: metrics stated as measured on synthetic data, data paths by mode.
+- **CI**: `pip-audit` on the demo manifest, check that every Docker image is pinned,
+  Streamlit smoke test from the form to the PDF; Redis, Postgres and MinIO images pinned.
+
 ### Added
 
 - Live offline demo on Streamlit Community Cloud ([fraudscope-ai.streamlit.app](https://fraudscope-ai.streamlit.app/)), with minimal dependencies in `streamlit_app/requirements.txt`.

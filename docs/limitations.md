@@ -74,9 +74,11 @@ reliability diagram).
   granularity;
 - citations point to a source document, but there is no full regulatory
   versioning system yet;
-- the retriever never refuses: on the 10 out-of-scope evaluation questions, it
-  always returns passages (0 refusals), and the best-passage similarity
-  separates the two groups well (AUC 0.95) but not perfectly.
+- the "insufficient source" thresholds (December 2026) were chosen on 34
+  calibration questions written by the author and measured on the 44
+  evaluation questions: in agent mode 32/34 answerable questions answered and
+  7/10 off-topic ones refused; in offline mode 26/34 and 10/10. Small sets,
+  no independent annotators.
 
 **Robustness measures already in place**:
 - dense search with Qdrant;
@@ -87,8 +89,8 @@ reliability diagram).
 **To do before real use**:
 - extend the annotated question set further (44 questions today, 34 in scope):
   the confidence intervals are still wide;
-- choose a refusal threshold on a set separate from the one used for
-  measurement;
+- have the calibration and evaluation questions written or judged by people
+  other than the author;
 - version the regulatory documents;
 - add tests on business synonyms.
 
@@ -108,10 +110,17 @@ reliability diagram).
 - RAG tool separate from the LLM;
 - explicit instruction never to conclude that fraud is proven.
 
+**Added in December 2026**: the score, threshold, drivers and sources are
+computed by code and written into the report as they are; the LLM summary is
+checked against them (percentages, signals, cited files, "fraud is proven",
+`score_claim` called) and withheld with the reason when it does not match. A
+missing model or search service is an HTTP 503; an LLM failure still yields
+the computed facts. The checks are word-based: a summary that rephrases a
+signal with other words gets through, and one that mentions a signal in
+passing (e.g. "lenses" for contact lenses) is withheld.
+
 **To do before production**:
-- add strict validation of the output format;
-- require source citations per section;
-- block the report if the score or the regulatory context is unavailable;
+- measure how often summaries are withheld, per model, on a set of claims;
 - add a human-in-the-loop step for validation or correction.
 
 ## Block 5 - API, UI and PDF
@@ -124,7 +133,10 @@ reliability diagram).
 
 **Addressed on 30 November 2026**: strict claim schema (Pydantic, 9 required
 and bounded fields, unknown fields rejected), 422 errors naming the faulty
-field, explicit 503 when an external service fails.
+field, explicit 503 when an external service fails. **December 2026**: a
+dependency failure is a 503 and any other error a 500 without details; the
+model and its threshold come from the same MLflow version, both shown in the
+report.
 
 **To do before operational use**:
 - add application logs;

@@ -29,6 +29,15 @@ jobs:
       - name: Security scan (pip-audit)
         run: pip-audit -r requirements.lock.txt
 
+      # The online demo installs from its own manifest (Streamlit Community Cloud)
+      - name: Security scan of the demo manifest (pip-audit)
+        run: pip-audit -r streamlit_app/requirements.txt
+
+      # Every image of docker-compose.yml must name an exact version or a digest
+      - name: Pinned container images
+        run: |
+          ! grep -E '^\s*image:' docker-compose.yml | grep -vE ':v?[0-9]+\.[0-9]+(\.[0-9]+)*$|@sha256:'
+
       - name: Run tests
         env:
           PYTEST_DISABLE_PLUGIN_AUTOLOAD: "1"
