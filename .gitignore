@@ -13,3 +13,6 @@ data/qdrant_local/
 .pytest_cache/
 *.egg-info/
 .DS_Store
+
+# Independent audit reports (kept local)
+docs/AUDIT*.md
