@@ -119,6 +119,14 @@ the computed facts. The checks are word-based: a summary that rephrases a
 signal with other words gets through, and one that mentions a signal in
 passing (e.g. "lenses" for contact lenses) is withheld.
 
+**Measured locally on 4 December 2026** (Qwen2.5 7B through Ollama, the demo
+claim, 6 runs): the facts were right in every run, and no summary passed the
+check. One run ended without a summary; the others added signals that were not
+score drivers — one wrote about "the absence of a declared DPEC/RC" although
+both were declared, and about a high lens price that was not a driver. With
+this model, the checked report holds the facts and the reason the summary was
+withheld; Claude was not re-measured.
+
 **To do before production**:
 - measure how often summaries are withheld, per model, on a set of claims;
 - add a human-in-the-loop step for validation or correction.

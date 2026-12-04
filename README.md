@@ -176,7 +176,7 @@ Evaluating the generated answers (faithfulness, relevancy and correctness) requi
 
 ### How the agent report is built
 
-The LLM agent chooses which tools to call, but it does not write the facts. The score, the threshold (read from the same MLflow model version as the model), the score drivers and one regulatory lookup per risk-increasing driver are computed by code and written into the report as they are. The LLM only writes a short summary, checked before it is shown: a percentage that is neither the score nor the threshold, a signal that is not among the score drivers, a source file that was not retrieved, a claim that fraud is proven, or a run that skipped `score_claim` gets the summary withheld, with the reason. If the LLM is down, the report still holds every computed fact.
+The LLM agent chooses which tools to call, but it does not write the facts. The score, the threshold (read from the same MLflow model version as the model), the score drivers and one regulatory lookup per risk-increasing driver are computed by code and written into the report as they are. The LLM only writes a short summary, checked before it is shown: a percentage that is neither the score nor the threshold, a signal that is not among the score drivers, a source file that was not retrieved, a claim that fraud is proven, or a run that skipped `score_claim` gets the summary withheld, with the reason. If the LLM is down, the report still holds every computed fact. In 6 local runs with Qwen2.5 7B, the facts were right every time and every summary was withheld — one claimed "the absence of a declared DPEC/RC" although both were declared ([details](docs/limitations.md)).
 
 ### Data paths by mode
 
@@ -215,7 +215,7 @@ For the detailed flows and components, see [the architecture](docs/architecture.
 
 ## Documentation
 
-- [Delivery status](docs/project_status.md) — v1.0 scope, validation and reproduction conditions.
+- [Delivery status](docs/project_status.md) — v1.0 scope, validation and reproduction conditions (v1.1 changes in the [changelog](CHANGELOG.md)).
 - [Roadmap](docs/roadmap.md) — what is delivered and the prioritised post-v1.0 improvements.
 - [Project Card](docs/project_card.md) — short portfolio-oriented summary.
 - [Technical decisions](docs/decisions.md) — implementation trade-offs and architecture choices.
