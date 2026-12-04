@@ -35,7 +35,9 @@ def test_health_endpoint_returns_ok():
     response = client.get("/health")
 
     assert response.status_code == 200
-    assert response.json() == {"status": "ok"}
+    body = response.json()
+    assert body["status"] == "ok" and body["offline_mode"] is True
+    assert body["version"] == main.app.version
 
 
 def test_investigate_endpoint_returns_agent_report(monkeypatch):
@@ -64,7 +66,7 @@ def test_investigate_endpoint_runs_offline_without_external_services():
     assert response.status_code == 200
     payload = response.json()
     assert payload["claim_id"] == "CLAIM-42"
-    assert "Offline demo mode" in payload["report"]
+    assert "Offline demo mode, synthetic data" in payload["report"]
     assert ".md`" in payload["report"]
 
 
@@ -118,3 +120,28 @@ def test_backend_failure_returns_explicit_503(monkeypatch):
     assert response.status_code == 503
     assert "ConnectionError" in response.json()["detail"]
     assert "offline=true" in response.json()["detail"]
+
+
+def test_dependency_failure_returns_503(monkeypatch):
+    from src.agent.errors import ServiceUnavailableError
+
+    def broken(**_kwargs):
+        raise ServiceUnavailableError("MLflow champion model unavailable (MlflowException)")
+
+    monkeypatch.setattr(main, "run_investigation", broken)
+    response = TestClient(main.app).post("/investigate", json={**_payload(), "offline": False})
+
+    assert response.status_code == 503
+
+
+def test_programming_error_returns_500_without_details(monkeypatch):
+    def buggy(**_kwargs):
+        raise KeyError("fraud_probability")
+
+    monkeypatch.setattr(main, "run_investigation", buggy)
+    response = TestClient(main.app, raise_server_exceptions=False).post(
+        "/investigate", json={**_payload(), "offline": False}
+    )
+
+    assert response.status_code == 500
+    assert response.json()["detail"] == "Internal error."

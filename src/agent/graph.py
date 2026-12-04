@@ -15,7 +15,7 @@ the model, not hard-coded.
 import os
 from typing import Annotated, TypedDict
 
-from langchain_core.messages import AnyMessage, HumanMessage, SystemMessage
+from langchain_core.messages import AnyMessage, HumanMessage, SystemMessage, ToolMessage
 from langgraph.graph import END, StateGraph
 from langgraph.graph.message import add_messages
 from langgraph.prebuilt import ToolNode, tools_condition
@@ -25,7 +25,8 @@ from src.agent.mode import (  # should_use_offline_mode: re-exported for the API
     llm_provider,
     should_use_offline_mode,
 )
-from src.agent.tools import AGENT_TOOLS
+from src.agent.report import assemble_report, validate_summary
+from src.agent.tools import AGENT_TOOLS, compute_facts
 from src.eval.langfuse_setup import (
     flush_langfuse,
     get_callback_config,
@@ -42,11 +43,15 @@ exceeds 40%, search the regulatory knowledge base (search_regulation tool) for t
 that justify a closer review of this type of claim. The regulatory documents are written \
 in French: always phrase search_regulation queries in French
 3. Produce a clear summary report with the generate_investigation_report tool, then \
-rewrite it in professional English, explicitly citing the main score drivers \
-(top_factors) and the applicable regulatory rules
+end with a short summary in professional English (at most 5 sentences): the level of \
+risk, the main score drivers (top_factors) and the applicable regulatory rules. The \
+pipeline already shows the score, drivers and sources in a structured report: do not \
+repeat it, and do not mention claim fields that are not among the score drivers
 
 Stay factual: never conclude that fraud is proven, only state a level of risk that \
-does or does not call for further human review."""
+does or does not call for further human review. Only mention the score, the threshold, \
+the score drivers and the sources returned by the tools: your summary is checked \
+against them and withheld if it adds a figure, a signal or a source they do not contain."""
 
 
 class AgentState(TypedDict):
@@ -106,6 +111,10 @@ def run_investigation(
 
         return run_offline_investigation(claim_id, claim_data, claim_summary)
 
+    # Facts first, computed by code: a missing model or search service is a 503,
+    # and the report never depends on the LLM for the score or the sources.
+    facts = compute_facts(claim_data)
+
     app = build_graph()
     initial_messages = [
         SystemMessage(content=SYSTEM_PROMPT),
@@ -116,13 +125,29 @@ def run_investigation(
         )),
     ]
 
-    # get_callback_config() returns {} when no Langfuse key is configured,
-    # instead of failing on missing credentials.
-    result = app.invoke({"messages": initial_messages}, config=get_callback_config())
+    try:
+        # get_callback_config() returns {} when no Langfuse key is configured,
+        # instead of failing on missing credentials.
+        result = app.invoke({"messages": initial_messages}, config=get_callback_config())
+    except Exception as exc:  # noqa: BLE001 — LLM down or tool loop failure: report without summary
+        problems = [f"the LLM agent failed ({type(exc).__name__}); the facts above do not depend on it"]
+        return assemble_report(claim_id, claim_summary, facts, None, problems)
+    finally:
+        if is_langfuse_configured():
+            flush_langfuse()
 
-    if is_langfuse_configured():
-        flush_langfuse()
+    messages = result["messages"]
+    facts.tools_called = list(dict.fromkeys(m.name for m in messages if isinstance(m, ToolMessage)))
+    summary = message_text(messages[-1])
+    problems = validate_summary(summary, facts)
+    if "score_claim" not in facts.tools_called:
+        problems.append("the agent never called score_claim")
+    return assemble_report(claim_id, claim_summary, facts, summary, problems)
 
-    # the LLM's last message (after the last tool-calling loop) holds the
-    # final natural-language summary
-    return result["messages"][-1].content
+
+def message_text(message) -> str:
+    """Text of a chat message, whether its content is a string or a list of blocks."""
+    content = message.content
+    if isinstance(content, str):
+        return content
+    return "".join(b.get("text", "") if isinstance(b, dict) else str(b) for b in content)
