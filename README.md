@@ -25,9 +25,9 @@ The regulatory corpus (`docs/reglementation/`) and the RAG evaluation questions 
 
 **Live demo: [fraudscope-ai.streamlit.app](https://fraudscope-ai.streamlit.app/)** (offline mode, synthetic data). The app may take about thirty seconds to wake up after a period of inactivity.
 
-| Risk indicator | Sources and conclusion |
+| Heuristic indicator | Rule for each signal |
 |---|---|
-| ![Risk indicator and detected signals](docs/screenshots/offline-risk-report.png) | ![Regulatory sources and conclusion](docs/screenshots/offline-sources-report.png) |
+| ![Heuristic demo indicator, not a probability, and detected signals](docs/screenshots/offline-risk-report.png) | ![Optical regulatory rule cited for each detected signal](docs/screenshots/offline-sources-report.png) |
 
 <details>
 <summary>See the Streamlit form</summary>
