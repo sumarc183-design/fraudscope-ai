@@ -1,0 +1,578 @@
+{
+  "calibration_set": "docs\\rag_calibration_dataset.jsonl",
+  "evaluation_set": "docs\\eval_dataset.jsonl",
+  "lexical": {
+    "threshold": 10.952,
+    "calibration_balanced_accuracy": 0.799,
+    "calibration": {
+      "answered_in_scope": "15/22",
+      "refused_out_of_scope": "11/12"
+    },
+    "evaluation": {
+      "answered_in_scope": "26/34",
+      "refused_out_of_scope": "10/10"
+    }
+  },
+  "dense": {
+    "threshold": 0.5189,
+    "calibration_balanced_accuracy": 0.958,
+    "calibration": {
+      "answered_in_scope": "22/22",
+      "refused_out_of_scope": "11/12"
+    },
+    "evaluation": {
+      "answered_in_scope": "32/34",
+      "refused_out_of_scope": "7/10"
+    }
+  },
+  "calibration_questions": [
+    {
+      "question": "À partir de quel centile le prix d'une monture doit-il être contrôlé ?",
+      "answerable": true,
+      "top_lexical_score": 14.611,
+      "top_dense_similarity": 0.6277,
+      "top_dense_source": "01_seuils_prix.md"
+    },
+    {
+      "question": "Les verres progressifs avec traitement anti-reflet font-ils l'objet d'une attention particulière ?",
+      "answerable": true,
+      "top_lexical_score": 20.249,
+      "top_dense_similarity": 0.5623,
+      "top_dense_source": "01_seuils_prix.md"
+    },
+    {
+      "question": "Un rapport de prix inhabituel entre la monture et les verres doit-il être signalé ?",
+      "answerable": true,
+      "top_lexical_score": 18.46,
+      "top_dense_similarity": 0.7846,
+      "top_dense_source": "01_seuils_prix.md"
+    },
+    {
+      "question": "Quelles pièces demander quand le prix des lunettes dépasse le seuil ?",
+      "answerable": true,
+      "top_lexical_score": 10.439,
+      "top_dense_similarity": 0.792,
+      "top_dense_source": "01_seuils_prix.md"
+    },
+    {
+      "question": "Que signifie le sigle DPEC dans un dossier optique ?",
+      "answerable": true,
+      "top_lexical_score": 7.383,
+      "top_dense_similarity": 0.5624,
+      "top_dense_source": "02_coherence_dpec_rc.md"
+    },
+    {
+      "question": "Quel justificatif exiger quand la correction déclarée s'éloigne de la correction de référence ?",
+      "answerable": true,
+      "top_lexical_score": 17.801,
+      "top_dense_similarity": 0.5961,
+      "top_dense_source": "02_coherence_dpec_rc.md"
+    },
+    {
+      "question": "Comment vérifier une correction déclarée quand le dossier n'a aucune référence de correction ?",
+      "answerable": true,
+      "top_lexical_score": 20.637,
+      "top_dense_similarity": 0.6321,
+      "top_dense_source": "02_coherence_dpec_rc.md"
+    },
+    {
+      "question": "Un écart de dioptries suffit-il seul à caractériser une fraude ?",
+      "answerable": true,
+      "top_lexical_score": 11.552,
+      "top_dense_similarity": 0.6945,
+      "top_dense_source": "02_coherence_dpec_rc.md"
+    },
+    {
+      "question": "Combien de dossiers en un mois rendent un opticien suspect ?",
+      "answerable": true,
+      "top_lexical_score": 6.945,
+      "top_dense_similarity": 0.5764,
+      "top_dense_source": "02_coherence_dpec_rc.md"
+    },
+    {
+      "question": "Quels autres indicateurs surveiller chez un prestataire très actif ?",
+      "answerable": true,
+      "top_lexical_score": 8.907,
+      "top_dense_similarity": 0.6224,
+      "top_dense_source": "03_reclamations_groupees.md"
+    },
+    {
+      "question": "Que faire des dossiers d'un prestataire qui dépasse le volume autorisé ?",
+      "answerable": true,
+      "top_lexical_score": 11.089,
+      "top_dense_similarity": 0.5386,
+      "top_dense_source": "03_reclamations_groupees.md"
+    },
+    {
+      "question": "Le score individuel tient-il compte de l'historique du prestataire ?",
+      "answerable": true,
+      "top_lexical_score": 14.513,
+      "top_dense_similarity": 0.6856,
+      "top_dense_source": "03_reclamations_groupees.md"
+    },
+    {
+      "question": "Une facture datée d'un jour férié doit-elle être vérifiée ?",
+      "answerable": true,
+      "top_lexical_score": 11.209,
+      "top_dense_similarity": 0.5804,
+      "top_dense_source": "04_jour_reclamation_coherence.md"
+    },
+    {
+      "question": "Un téléphone partagé par plusieurs bénéficiaires est-il un signal ?",
+      "answerable": true,
+      "top_lexical_score": 11.026,
+      "top_dense_similarity": 0.527,
+      "top_dense_source": "04_jour_reclamation_coherence.md"
+    },
+    {
+      "question": "Quand peut-on suspendre temporairement un remboursement ?",
+      "answerable": true,
+      "top_lexical_score": 3.857,
+      "top_dense_similarity": 0.5398,
+      "top_dense_source": "03_reclamations_groupees.md"
+    },
+    {
+      "question": "Les actes du dimanche sont-ils souvent légitimes ?",
+      "answerable": true,
+      "top_lexical_score": 7.028,
+      "top_dense_similarity": 0.5797,
+      "top_dense_source": "04_jour_reclamation_coherence.md"
+    },
+    {
+      "question": "Quel prix de couronne en céramique déclenche un contrôle ?",
+      "answerable": true,
+      "top_lexical_score": 12.617,
+      "top_dense_similarity": 0.719,
+      "top_dense_source": "05_seuils_prix_dentaire.md"
+    },
+    {
+      "question": "Poser trois implants dentaires le même jour est-il suspect ?",
+      "answerable": true,
+      "top_lexical_score": 8.735,
+      "top_dense_similarity": 0.6805,
+      "top_dense_source": "05_seuils_prix_dentaire.md"
+    },
+    {
+      "question": "Quel écart entre devis dentaire et facture faut-il signaler ?",
+      "answerable": true,
+      "top_lexical_score": 11.988,
+      "top_dense_similarity": 0.743,
+      "top_dense_source": "05_seuils_prix_dentaire.md"
+    },
+    {
+      "question": "Un séjour hospitalier plus long que la moyenne doit-il être vérifié ?",
+      "answerable": true,
+      "top_lexical_score": 14.278,
+      "top_dense_similarity": 0.8398,
+      "top_dense_source": "06_hospitalisation_duree_sejour.md"
+    },
+    {
+      "question": "La chambre particulière facturée à chaque séjour est-elle un signal ?",
+      "answerable": true,
+      "top_lexical_score": 18.463,
+      "top_dense_similarity": 0.6502,
+      "top_dense_source": "06_hospitalisation_duree_sejour.md"
+    },
+    {
+      "question": "Quelles pièces contrôler pour une prolongation d'hospitalisation ?",
+      "answerable": true,
+      "top_lexical_score": 14.391,
+      "top_dense_similarity": 0.6819,
+      "top_dense_source": "06_hospitalisation_duree_sejour.md"
+    },
+    {
+      "question": "Quel est le prix moyen d'une paire de lunettes en France ?",
+      "answerable": false,
+      "top_lexical_score": 11.454,
+      "top_dense_similarity": 0.5947,
+      "top_dense_source": "01_seuils_prix.md"
+    },
+    {
+      "question": "Comment choisir une mutuelle pour un étudiant ?",
+      "answerable": false,
+      "top_lexical_score": 4.042,
+      "top_dense_similarity": 0.186,
+      "top_dense_source": "05_seuils_prix_dentaire.md"
+    },
+    {
+      "question": "Quelle est la durée de validité d'une ordonnance de kinésithérapie ?",
+      "answerable": false,
+      "top_lexical_score": 10.878,
+      "top_dense_similarity": 0.5108,
+      "top_dense_source": "06_hospitalisation_duree_sejour.md"
+    },
+    {
+      "question": "Comment obtenir une carte Vitale pour un nouveau-né ?",
+      "answerable": false,
+      "top_lexical_score": 5.233,
+      "top_dense_similarity": 0.2465,
+      "top_dense_source": "05_seuils_prix_dentaire.md"
+    },
+    {
+      "question": "Quel est le remboursement d'un vaccin contre la grippe ?",
+      "answerable": false,
+      "top_lexical_score": 9.816,
+      "top_dense_similarity": 0.2156,
+      "top_dense_source": "05_seuils_prix_dentaire.md"
+    },
+    {
+      "question": "Comment signaler un changement d'adresse à sa caisse ?",
+      "answerable": false,
+      "top_lexical_score": 6.218,
+      "top_dense_similarity": 0.4038,
+      "top_dense_source": "04_jour_reclamation_coherence.md"
+    },
+    {
+      "question": "Quels sont les horaires d'ouverture d'une pharmacie de garde ?",
+      "answerable": false,
+      "top_lexical_score": 8.642,
+      "top_dense_similarity": 0.4055,
+      "top_dense_source": "06_hospitalisation_duree_sejour.md"
+    },
+    {
+      "question": "Combien coûte une séance d'ostéopathie ?",
+      "answerable": false,
+      "top_lexical_score": 5.679,
+      "top_dense_similarity": 0.3095,
+      "top_dense_source": "05_seuils_prix_dentaire.md"
+    },
+    {
+      "question": "Comment se faire rembourser des soins à l'étranger ?",
+      "answerable": false,
+      "top_lexical_score": 7.27,
+      "top_dense_similarity": 0.3323,
+      "top_dense_source": "03_reclamations_groupees.md"
+    },
+    {
+      "question": "Quelle est la franchise médicale sur les boîtes de médicaments ?",
+      "answerable": false,
+      "top_lexical_score": 8.835,
+      "top_dense_similarity": 0.3504,
+      "top_dense_source": "02_coherence_dpec_rc.md"
+    },
+    {
+      "question": "Un employeur doit-il proposer une mutuelle d'entreprise ?",
+      "answerable": false,
+      "top_lexical_score": 7.298,
+      "top_dense_similarity": 0.2848,
+      "top_dense_source": "05_seuils_prix_dentaire.md"
+    },
+    {
+      "question": "Comment fonctionne le tiers payant chez le médecin ?",
+      "answerable": false,
+      "top_lexical_score": 1.791,
+      "top_dense_similarity": 0.4337,
+      "top_dense_source": "05_seuils_prix_dentaire.md"
+    }
+  ],
+  "evaluation_questions": [
+    {
+      "question": "Quel est le seuil de prix qui déclenche une vérification manuelle sur une monture ?",
+      "answerable": true,
+      "top_lexical_score": 13.899,
+      "top_dense_similarity": 0.7551,
+      "top_dense_source": "01_seuils_prix.md"
+    },
+    {
+      "question": "Quel écart entre DPEC et RC justifie une demande de justificatif ?",
+      "answerable": true,
+      "top_lexical_score": 12.194,
+      "top_dense_similarity": 0.7056,
+      "top_dense_source": "02_coherence_dpec_rc.md"
+    },
+    {
+      "question": "Combien de réclamations d'un même prestataire sur 30 jours sont considérées comme suspectes ?",
+      "answerable": true,
+      "top_lexical_score": 14.3,
+      "top_dense_similarity": 0.6799,
+      "top_dense_source": "03_reclamations_groupees.md"
+    },
+    {
+      "question": "Une réclamation faite un dimanche est-elle automatiquement considérée comme frauduleuse ?",
+      "answerable": true,
+      "top_lexical_score": 8.917,
+      "top_dense_similarity": 0.636,
+      "top_dense_source": "04_jour_reclamation_coherence.md"
+    },
+    {
+      "question": "Que faire si le numéro de téléphone du bénéficiaire est invalide ?",
+      "answerable": true,
+      "top_lexical_score": 14.73,
+      "top_dense_similarity": 0.583,
+      "top_dense_source": "04_jour_reclamation_coherence.md"
+    },
+    {
+      "question": "Quel est le seuil de prix qui déclenche une vérification manuelle sur une couronne céramique ?",
+      "answerable": true,
+      "top_lexical_score": 15.97,
+      "top_dense_similarity": 0.8173,
+      "top_dense_source": "05_seuils_prix_dentaire.md"
+    },
+    {
+      "question": "Combien d'implants dentaires posés lors d'une même séance déclenchent un signalement ?",
+      "answerable": true,
+      "top_lexical_score": 17.567,
+      "top_dense_similarity": 0.7914,
+      "top_dense_source": "05_seuils_prix_dentaire.md"
+    },
+    {
+      "question": "Quel écart entre un devis dentaire et la facture finale doit être signalé ?",
+      "answerable": true,
+      "top_lexical_score": 21.391,
+      "top_dense_similarity": 0.8109,
+      "top_dense_source": "05_seuils_prix_dentaire.md"
+    },
+    {
+      "question": "Quand une durée de séjour hospitalier doit-elle être vérifiée ?",
+      "answerable": true,
+      "top_lexical_score": 19.431,
+      "top_dense_similarity": 0.826,
+      "top_dense_source": "06_hospitalisation_duree_sejour.md"
+    },
+    {
+      "question": "Dans quel cas la facturation d'une chambre particulière doit-elle être signalée ?",
+      "answerable": true,
+      "top_lexical_score": 18.146,
+      "top_dense_similarity": 0.6996,
+      "top_dense_source": "06_hospitalisation_duree_sejour.md"
+    },
+    {
+      "question": "Quel prestataire de soins optiques dépassant combien de réclamations sur 30 jours doit être vérifié pour risque de fraude en réseau ?",
+      "answerable": true,
+      "top_lexical_score": 18.703,
+      "top_dense_similarity": 0.7013,
+      "top_dense_source": "03_reclamations_groupees.md"
+    },
+    {
+      "question": "Quels traitements de verres demandent une attention particulière lors du contrôle des prix ?",
+      "answerable": true,
+      "top_lexical_score": 14.831,
+      "top_dense_similarity": 0.7612,
+      "top_dense_source": "01_seuils_prix.md"
+    },
+    {
+      "question": "Le seuil de prix des verres est-il calculé comme celui des montures ?",
+      "answerable": true,
+      "top_lexical_score": 12.428,
+      "top_dense_similarity": 0.773,
+      "top_dense_source": "01_seuils_prix.md"
+    },
+    {
+      "question": "Faut-il signaler un rapport monture / verres atypique si aucun des deux prix ne dépasse son seuil ?",
+      "answerable": true,
+      "top_lexical_score": 17.365,
+      "top_dense_similarity": 0.7494,
+      "top_dense_source": "01_seuils_prix.md"
+    },
+    {
+      "question": "Quels documents contrôler quand une monture est facturée très cher ?",
+      "answerable": true,
+      "top_lexical_score": 7.922,
+      "top_dense_similarity": 0.5437,
+      "top_dense_source": "01_seuils_prix.md"
+    },
+    {
+      "question": "Que signifie le sigle DPEC ?",
+      "answerable": true,
+      "top_lexical_score": 3.321,
+      "top_dense_similarity": 0.541,
+      "top_dense_source": "02_coherence_dpec_rc.md"
+    },
+    {
+      "question": "Quel justificatif peut expliquer un écart important de correction optique ?",
+      "answerable": true,
+      "top_lexical_score": 12.44,
+      "top_dense_similarity": 0.6562,
+      "top_dense_source": "02_coherence_dpec_rc.md"
+    },
+    {
+      "question": "Comment vérifier la correction déclarée quand le bénéficiaire n'a aucun historique ?",
+      "answerable": true,
+      "top_lexical_score": 12.294,
+      "top_dense_similarity": 0.6207,
+      "top_dense_source": "04_jour_reclamation_coherence.md"
+    },
+    {
+      "question": "Un écart de correction suffit-il à lui seul à caractériser une fraude ?",
+      "answerable": true,
+      "top_lexical_score": 14.97,
+      "top_dense_similarity": 0.6591,
+      "top_dense_source": "02_coherence_dpec_rc.md"
+    },
+    {
+      "question": "Quelles causes légitimes peuvent expliquer une différence entre la correction déclarée et la correction de référence ?",
+      "answerable": true,
+      "top_lexical_score": 22.473,
+      "top_dense_similarity": 0.5557,
+      "top_dense_source": "02_coherence_dpec_rc.md"
+    },
+    {
+      "question": "Quels autres indicateurs surveiller chez un opticien très actif ?",
+      "answerable": true,
+      "top_lexical_score": 8.516,
+      "top_dense_similarity": 0.4897,
+      "top_dense_source": "02_coherence_dpec_rc.md"
+    },
+    {
+      "question": "Que faire après avoir repéré un prestataire au-dessus du seuil mensuel de réclamations ?",
+      "answerable": true,
+      "top_lexical_score": 12.238,
+      "top_dense_similarity": 0.6265,
+      "top_dense_source": "03_reclamations_groupees.md"
+    },
+    {
+      "question": "Le contrôle du volume par prestataire remplace-t-il le score du dossier ?",
+      "answerable": true,
+      "top_lexical_score": 13.415,
+      "top_dense_similarity": 0.6072,
+      "top_dense_source": "03_reclamations_groupees.md"
+    },
+    {
+      "question": "Des montants facturés identiques sur plusieurs dossiers sont-ils un signal ?",
+      "answerable": true,
+      "top_lexical_score": 14.336,
+      "top_dense_similarity": 0.5701,
+      "top_dense_source": "01_seuils_prix.md"
+    },
+    {
+      "question": "Une réclamation datée d'un jour férié doit-elle être vérifiée ?",
+      "answerable": true,
+      "top_lexical_score": 13.285,
+      "top_dense_similarity": 0.6938,
+      "top_dense_source": "04_jour_reclamation_coherence.md"
+    },
+    {
+      "question": "Pourquoi le signal du dimanche est-il peu discriminant ?",
+      "answerable": true,
+      "top_lexical_score": 10.602,
+      "top_dense_similarity": 0.6663,
+      "top_dense_source": "04_jour_reclamation_coherence.md"
+    },
+    {
+      "question": "Un même numéro de téléphone utilisé par plusieurs bénéficiaires doit-il être signalé ?",
+      "answerable": true,
+      "top_lexical_score": 15.398,
+      "top_dense_similarity": 0.653,
+      "top_dense_source": "04_jour_reclamation_coherence.md"
+    },
+    {
+      "question": "Quand une suspension temporaire du remboursement est-elle envisageable ?",
+      "answerable": true,
+      "top_lexical_score": 9.59,
+      "top_dense_similarity": 0.4762,
+      "top_dense_source": "03_reclamations_groupees.md"
+    },
+    {
+      "question": "Quelle réponse est proportionnée face à un signal faible isolé ?",
+      "answerable": true,
+      "top_lexical_score": 11.194,
+      "top_dense_similarity": 0.5922,
+      "top_dense_source": "04_jour_reclamation_coherence.md"
+    },
+    {
+      "question": "Que contrôler pour une couronne dentaire facturée très cher ?",
+      "answerable": true,
+      "top_lexical_score": 7.472,
+      "top_dense_similarity": 0.5562,
+      "top_dense_source": "05_seuils_prix_dentaire.md"
+    },
+    {
+      "question": "Quelle exception autorise la pose de trois implants au cours d'une seule intervention ?",
+      "answerable": true,
+      "top_lexical_score": 15.936,
+      "top_dense_similarity": 0.7496,
+      "top_dense_source": "05_seuils_prix_dentaire.md"
+    },
+    {
+      "question": "Que faut-il faire avant de conclure sur un dossier dentaire suspect ?",
+      "answerable": true,
+      "top_lexical_score": 11.953,
+      "top_dense_similarity": 0.5593,
+      "top_dense_source": "05_seuils_prix_dentaire.md"
+    },
+    {
+      "question": "Les règles de contrôle dentaire s'appliquent-elles aux remboursements de lunettes ?",
+      "answerable": true,
+      "top_lexical_score": 9.058,
+      "top_dense_similarity": 0.7011,
+      "top_dense_source": "05_seuils_prix_dentaire.md"
+    },
+    {
+      "question": "Quels éléments du dossier médical examiner pour un séjour hospitalier prolongé ?",
+      "answerable": true,
+      "top_lexical_score": 12.639,
+      "top_dense_similarity": 0.7456,
+      "top_dense_source": "06_hospitalisation_duree_sejour.md"
+    },
+    {
+      "question": "Quel est le plafond de remboursement d'une séance de kinésithérapie ?",
+      "answerable": false,
+      "top_lexical_score": 10.305,
+      "top_dense_similarity": 0.4336,
+      "top_dense_source": "06_hospitalisation_duree_sejour.md"
+    },
+    {
+      "question": "Comment résilier un contrat de complémentaire santé ?",
+      "answerable": false,
+      "top_lexical_score": 5.53,
+      "top_dense_similarity": 0.418,
+      "top_dense_source": "02_coherence_dpec_rc.md"
+    },
+    {
+      "question": "Quel est le délai de carence pour une hospitalisation liée à une maternité ?",
+      "answerable": false,
+      "top_lexical_score": 10.664,
+      "top_dense_similarity": 0.5891,
+      "top_dense_source": "06_hospitalisation_duree_sejour.md"
+    },
+    {
+      "question": "Quels médicaments sont remboursés à 65 % par l'Assurance maladie ?",
+      "answerable": false,
+      "top_lexical_score": 5.846,
+      "top_dense_similarity": 0.3953,
+      "top_dense_source": "06_hospitalisation_duree_sejour.md"
+    },
+    {
+      "question": "Comment déclarer un arrêt de travail ?",
+      "answerable": false,
+      "top_lexical_score": 2.829,
+      "top_dense_similarity": 0.4057,
+      "top_dense_source": "04_jour_reclamation_coherence.md"
+    },
+    {
+      "question": "Quel est le tarif d'une consultation chez un médecin généraliste ?",
+      "answerable": false,
+      "top_lexical_score": 6.605,
+      "top_dense_similarity": 0.4446,
+      "top_dense_source": "03_reclamations_groupees.md"
+    },
+    {
+      "question": "Comment détecter une fraude aux indemnités journalières ?",
+      "answerable": false,
+      "top_lexical_score": 3.374,
+      "top_dense_similarity": 0.5287,
+      "top_dense_source": "01_seuils_prix.md"
+    },
+    {
+      "question": "Quelle est la procédure pour contester une décision de la CPAM ?",
+      "answerable": false,
+      "top_lexical_score": 9.558,
+      "top_dense_similarity": 0.5581,
+      "top_dense_source": "05_seuils_prix_dentaire.md"
+    },
+    {
+      "question": "Comment ajouter un enfant comme ayant droit sur un contrat ?",
+      "answerable": false,
+      "top_lexical_score": 5.266,
+      "top_dense_similarity": 0.293,
+      "top_dense_source": "05_seuils_prix_dentaire.md"
+    },
+    {
+      "question": "Quelles sont les règles de remboursement d'une prothèse auditive ?",
+      "answerable": false,
+      "top_lexical_score": 8.912,
+      "top_dense_similarity": 0.4246,
+      "top_dense_source": "05_seuils_prix_dentaire.md"
+    }
+  ]
+}

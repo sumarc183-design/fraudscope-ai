@@ -8,6 +8,7 @@ document must ever be added to a public repository.
 """
 
 import os
+import time
 import uuid
 from pathlib import Path
 
@@ -54,8 +55,47 @@ def chunk_documents(docs: list[dict]) -> list[dict]:
     return chunks
 
 
+def publish_collection(client, alias: str, size: int, points: list) -> str:
+    """Builds a new collection next to the current one, checks it, then
+    switches the alias that the retriever queries.
+
+    The collection in use is never deleted before the new one is complete: an
+    interrupted ingestion leaves the previous index serving. Returns the name
+    of the new collection.
+    """
+    from qdrant_client.models import (
+        CreateAlias,
+        CreateAliasOperation,
+        DeleteAlias,
+        DeleteAliasOperation,
+        Distance,
+        VectorParams,
+    )
+
+    new_name = f"{alias}_{time.strftime('%Y%m%d%H%M%S')}_{uuid.uuid4().hex[:6]}"
+    client.create_collection(collection_name=new_name,
+                             vectors_config=VectorParams(size=size, distance=Distance.COSINE))
+    client.upsert(collection_name=new_name, points=points)
+    stored = client.count(collection_name=new_name, exact=True).count
+    if stored != len(points):
+        client.delete_collection(new_name)
+        raise RuntimeError(f"{stored} points stored instead of {len(points)}: alias not switched")
+
+    previous = [a.collection_name for a in client.get_aliases().aliases if a.alias_name == alias]
+    operations = [DeleteAliasOperation(delete_alias=DeleteAlias(alias_name=alias))] if previous else []
+    if not previous and client.collection_exists(alias):
+        # One-time migration: a real collection still carries the alias name.
+        client.delete_collection(alias)
+    operations.append(CreateAliasOperation(create_alias=CreateAlias(collection_name=new_name,
+                                                                    alias_name=alias)))
+    client.update_collection_aliases(change_aliases_operations=operations)
+    for name in previous:
+        client.delete_collection(name)
+    return new_name
+
+
 def main():
-    from qdrant_client.models import Distance, PointStruct, VectorParams
+    from qdrant_client.models import PointStruct
     from sentence_transformers import SentenceTransformer
 
     client = get_qdrant_client()
@@ -70,14 +110,6 @@ def main():
     chunks = chunk_documents(docs)
     embeddings = model.encode([c["text"] for c in chunks], show_progress_bar=True)
 
-    # recreate_collection is deprecated since qdrant-client 1.10+
-    if client.collection_exists(COLLECTION_NAME):
-        client.delete_collection(COLLECTION_NAME)
-    client.create_collection(
-        collection_name=COLLECTION_NAME,
-        vectors_config=VectorParams(size=embeddings.shape[1], distance=Distance.COSINE),
-    )
-
     points = [
         PointStruct(
             id=str(uuid.uuid4()),
@@ -86,8 +118,8 @@ def main():
         )
         for chunk, emb in zip(chunks, embeddings)
     ]
-    client.upsert(collection_name=COLLECTION_NAME, points=points)
-    print(f"{len(points)} chunks ingested into the '{COLLECTION_NAME}' collection")
+    new_name = publish_collection(client, COLLECTION_NAME, int(embeddings.shape[1]), points)
+    print(f"{len(points)} chunks ingested into '{new_name}', now served as '{COLLECTION_NAME}'")
 
 
 if __name__ == "__main__":

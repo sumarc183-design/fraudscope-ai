@@ -1,0 +1,34 @@
+{"question": "À partir de quel centile le prix d'une monture doit-il être contrôlé ?", "expected_sources": ["01_seuils_prix.md"]}
+{"question": "Les verres progressifs avec traitement anti-reflet font-ils l'objet d'une attention particulière ?", "expected_sources": ["01_seuils_prix.md"]}
+{"question": "Un rapport de prix inhabituel entre la monture et les verres doit-il être signalé ?", "expected_sources": ["01_seuils_prix.md"]}
+{"question": "Quelles pièces demander quand le prix des lunettes dépasse le seuil ?", "expected_sources": ["01_seuils_prix.md"]}
+{"question": "Que signifie le sigle DPEC dans un dossier optique ?", "expected_sources": ["02_coherence_dpec_rc.md"]}
+{"question": "Quel justificatif exiger quand la correction déclarée s'éloigne de la correction de référence ?", "expected_sources": ["02_coherence_dpec_rc.md"]}
+{"question": "Comment vérifier une correction déclarée quand le dossier n'a aucune référence de correction ?", "expected_sources": ["02_coherence_dpec_rc.md"]}
+{"question": "Un écart de dioptries suffit-il seul à caractériser une fraude ?", "expected_sources": ["02_coherence_dpec_rc.md"]}
+{"question": "Combien de dossiers en un mois rendent un opticien suspect ?", "expected_sources": ["03_reclamations_groupees.md"]}
+{"question": "Quels autres indicateurs surveiller chez un prestataire très actif ?", "expected_sources": ["03_reclamations_groupees.md"]}
+{"question": "Que faire des dossiers d'un prestataire qui dépasse le volume autorisé ?", "expected_sources": ["03_reclamations_groupees.md"]}
+{"question": "Le score individuel tient-il compte de l'historique du prestataire ?", "expected_sources": ["03_reclamations_groupees.md"]}
+{"question": "Une facture datée d'un jour férié doit-elle être vérifiée ?", "expected_sources": ["04_jour_reclamation_coherence.md"]}
+{"question": "Un téléphone partagé par plusieurs bénéficiaires est-il un signal ?", "expected_sources": ["04_jour_reclamation_coherence.md"]}
+{"question": "Quand peut-on suspendre temporairement un remboursement ?", "expected_sources": ["04_jour_reclamation_coherence.md"]}
+{"question": "Les actes du dimanche sont-ils souvent légitimes ?", "expected_sources": ["04_jour_reclamation_coherence.md"]}
+{"question": "Quel prix de couronne en céramique déclenche un contrôle ?", "expected_sources": ["05_seuils_prix_dentaire.md"]}
+{"question": "Poser trois implants dentaires le même jour est-il suspect ?", "expected_sources": ["05_seuils_prix_dentaire.md"]}
+{"question": "Quel écart entre devis dentaire et facture faut-il signaler ?", "expected_sources": ["05_seuils_prix_dentaire.md"]}
+{"question": "Un séjour hospitalier plus long que la moyenne doit-il être vérifié ?", "expected_sources": ["06_hospitalisation_duree_sejour.md"]}
+{"question": "La chambre particulière facturée à chaque séjour est-elle un signal ?", "expected_sources": ["06_hospitalisation_duree_sejour.md"]}
+{"question": "Quelles pièces contrôler pour une prolongation d'hospitalisation ?", "expected_sources": ["06_hospitalisation_duree_sejour.md"]}
+{"question": "Quel est le prix moyen d'une paire de lunettes en France ?", "expected_sources": [], "out_of_scope": true}
+{"question": "Comment choisir une mutuelle pour un étudiant ?", "expected_sources": [], "out_of_scope": true}
+{"question": "Quelle est la durée de validité d'une ordonnance de kinésithérapie ?", "expected_sources": [], "out_of_scope": true}
+{"question": "Comment obtenir une carte Vitale pour un nouveau-né ?", "expected_sources": [], "out_of_scope": true}
+{"question": "Quel est le remboursement d'un vaccin contre la grippe ?", "expected_sources": [], "out_of_scope": true}
+{"question": "Comment signaler un changement d'adresse à sa caisse ?", "expected_sources": [], "out_of_scope": true}
+{"question": "Quels sont les horaires d'ouverture d'une pharmacie de garde ?", "expected_sources": [], "out_of_scope": true}
+{"question": "Combien coûte une séance d'ostéopathie ?", "expected_sources": [], "out_of_scope": true}
+{"question": "Comment se faire rembourser des soins à l'étranger ?", "expected_sources": [], "out_of_scope": true}
+{"question": "Quelle est la franchise médicale sur les boîtes de médicaments ?", "expected_sources": [], "out_of_scope": true}
+{"question": "Un employeur doit-il proposer une mutuelle d'entreprise ?", "expected_sources": [], "out_of_scope": true}
+{"question": "Comment fonctionne le tiers payant chez le médecin ?", "expected_sources": [], "out_of_scope": true}
