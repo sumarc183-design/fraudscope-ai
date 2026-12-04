@@ -28,9 +28,11 @@ st.caption("Health insurance fraud investigation assistant — demo on synthetic
 
 if not AGENT_AVAILABLE:
     st.info(
-        "Online demo in offline mode: demo heuristic score, BM25 regulatory search and "
-        "deterministic report, with no LLM and no external service. The regulatory "
-        "corpus is in French, so its excerpts are quoted in French. The agent mode "
+        "Online demo in offline mode, on synthetic data: a heuristic demo indicator (a sum "
+        "of hand-set weights, not a probability and not the XGBoost model), BM25 search in "
+        "demonstration guides written for this project, and a deterministic report, with no "
+        "LLM and no external service. The guides are in French, so their excerpts are quoted "
+        "in French. The agent mode "
         "(LangGraph, XGBoost scoring, Qdrant) runs locally: see the "
         "[GitHub repository](https://github.com/sumarc183-design/fraudscope-ai)."
     )
@@ -47,6 +49,9 @@ with st.form("claim_form"):
         "Claim summary (free context for the agent)",
         value="Glasses claim submitted on a Sunday, high-end frame, "
               "provider already at 6 claims this month.",
+        max_chars=2_000,  # same bound as the API
+        help="Synthetic data only: never enter real personal or health data. In LLM agent "
+             "mode, this text is sent to the selected LLM and may be traced in Langfuse.",
     )
 
     col1, col2 = st.columns(2)
@@ -64,6 +69,10 @@ with st.form("claim_form"):
         )
         days_since_last_claim = st.number_input("Days since the last claim", 0, 3650, 15)
         provider_claim_count_30d = st.number_input("Provider claims (30 days)", 0, 100, 6)
+        phone_number_valid = st.selectbox(
+            "Phone number", options=[1, 0],
+            format_func=lambda v: "Valid" if v else "Invalid",
+        )
 
     submitted = st.form_submit_button("Run the investigation")
 
@@ -82,7 +91,7 @@ if submitted:
         "claim_day_of_week": claim_day_of_week,
         "days_since_last_claim": days_since_last_claim,
         "provider_claim_count_30d": provider_claim_count_30d,
-        "phone_number_valid": 1,
+        "phone_number_valid": phone_number_valid,
     }
     with st.spinner("Analysing the claim..."):
         if offline:
