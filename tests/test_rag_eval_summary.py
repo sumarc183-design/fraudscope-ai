@@ -70,3 +70,69 @@ def test_ingestion_switches_alias_only_after_a_complete_build():
     assert client.count("corpus", exact=True).count == 2  # the alias serves the new build
     names = {c.name for c in client.get_collections().collections}
     assert second in names and first not in names
+
+
+def _legacy_index(size=300):
+    """An index from before the alias: a real collection named like it."""
+    qdrant = pytest.importorskip("qdrant_client")
+    from qdrant_client.models import Distance, PointStruct, VectorParams
+
+    client = qdrant.QdrantClient(":memory:")
+    client.create_collection("corpus", vectors_config=VectorParams(size=2, distance=Distance.COSINE))
+    client.upsert("corpus", points=[PointStruct(id=i, vector=[1.0, 0.0], payload={"v": "old"})
+                                    for i in range(size)])
+    return client, [PointStruct(id=1, vector=[0.0, 1.0], payload={"v": "new"})]
+
+
+def test_first_migration_replaces_the_old_collection_by_an_alias():
+    from src.rag.ingest import publish_collection
+
+    client, points = _legacy_index()
+    name = publish_collection(client, "corpus", 2, points)
+    assert client.query_points("corpus", query=[0.0, 1.0]).points[0].payload == {"v": "new"}
+    assert {c.name for c in client.get_collections().collections} == {name}  # no copy left behind
+
+
+def test_failed_first_migration_keeps_serving_the_old_index(monkeypatch):
+    from src.rag.ingest import publish_collection
+
+    client, points = _legacy_index()
+    real, calls = client.update_collection_aliases, []
+
+    def fail_once(**kwargs):
+        calls.append(kwargs)
+        if len(calls) == 1:
+            raise ConnectionError("lost")
+        return real(**kwargs)
+
+    monkeypatch.setattr(client, "update_collection_aliases", fail_once)
+    with pytest.raises(RuntimeError, match="old index is served"):
+        publish_collection(client, "corpus", 2, points)
+    assert client.count("corpus", exact=True).count == 300
+    assert client.query_points("corpus", query=[1.0, 0.0]).points[0].payload == {"v": "old"}
+
+
+def test_every_guide_has_a_declared_domain(monkeypatch, tmp_path):
+    from src.rag import ingest
+    from src.rag.retriever import document_domain
+
+    assert {document_domain(d["source"]) for d in ingest.load_documents()} == {
+        "optique", "dentaire", "hospitalisation"}
+    (tmp_path / "99_audioprothese.md").write_text("texte", encoding="utf-8")
+    monkeypatch.setattr(ingest, "CORPUS_DIR", tmp_path)
+    with pytest.raises(ValueError, match="no care domain"):
+        ingest.load_documents()
+
+
+def test_abstention_rates_report_the_source_of_accepted_questions():
+    from src.eval.calibrate_abstention import rates
+
+    def row(score, source, expected):
+        return {"answerable": bool(expected), "expected_sources": expected,
+                "top_dense_similarity": score, "top_dense_source": source}
+
+    rows = [row(0.9, "a.md", ["a.md"]), row(0.8, "b.md", ["a.md"]), row(0.1, "a.md", ["a.md"]),
+            row(0.7, "a.md", []), row(0.2, "a.md", [])]
+    assert rates(rows, "top_dense_similarity", 0.5) == {
+        "answered_in_scope": "2/3", "right_source_when_answered": "1/2",
+        "refused_out_of_scope": "1/2"}

@@ -4,16 +4,19 @@ regulatory corpus, useful for technical/legal vocabulary where dense
 retrieval alone can miss exact term matches.
 """
 
+import json
 import os
 import re
 import unicodedata
 from dataclasses import dataclass
+from functools import lru_cache
 from pathlib import Path
 
 from rank_bm25 import BM25Okapi
 
 COLLECTION_NAME = os.getenv("QDRANT_COLLECTION", "fraud_reglementation")
 EMBEDDING_MODEL = "sentence-transformers/paraphrase-multilingual-MiniLM-L12-v2"  # multilingual (French corpus), lightweight, no GPU
+DOMAINS_PATH = Path(__file__).parent.parent.parent / "docs" / "reglementation" / "domains.json"
 QDRANT_LOCAL_PATH = Path(__file__).parent.parent.parent / "data" / "qdrant_local"
 
 # "Insufficient source" thresholds, chosen on docs/rag_calibration_dataset.jsonl
@@ -27,19 +30,21 @@ SOURCES_FOUND = "sources_found"
 INSUFFICIENT_SOURCE = "insufficient_source"
 
 
-def document_domain(source: str) -> str:
-    """Care domain of a corpus document, from its file name.
+@lru_cache(maxsize=1)
+def _domains() -> dict[str, str]:
+    return json.loads(DOMAINS_PATH.read_text(encoding="utf-8"))
+
+
+def document_domain(source: str) -> str | None:
+    """Care domain declared for a corpus document in domains.json.
 
     The corpus holds optical guides and two guides from other domains
     (dental, hospital stays), kept on purpose as distractors: an optical
-    investigation must only cite optical rules.
+    investigation must only cite optical rules. A document with no declared
+    domain has none: it is refused at load time (see load_documents) and never
+    returned by a search restricted to a domain.
     """
-    name = source.lower()
-    if "dentaire" in name:
-        return "dentaire"
-    if "hospitalisation" in name:
-        return "hospitalisation"
-    return "optique"
+    return _domains().get(source)
 
 
 def get_qdrant_client(url: str | None = None):

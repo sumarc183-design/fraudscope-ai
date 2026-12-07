@@ -14,6 +14,8 @@ from pathlib import Path
 
 from dotenv import load_dotenv
 
+from src.rag.retriever import DOMAINS_PATH, document_domain
+
 load_dotenv()
 
 CORPUS_DIR = Path(__file__).parent.parent.parent / "docs" / "reglementation"
@@ -37,8 +39,11 @@ def get_qdrant_client():
 
 
 def load_documents() -> list[dict]:
+    """Corpus documents; each one must have a care domain in domains.json."""
     docs = []
-    for path in CORPUS_DIR.glob("*.md"):
+    for path in sorted(CORPUS_DIR.glob("*.md")):
+        if document_domain(path.name) is None:
+            raise ValueError(f"{path.name} has no care domain: declare it in {DOMAINS_PATH.name}")
         text = path.read_text(encoding="utf-8")
         docs.append({"source": path.name, "text": text})
     return docs
@@ -62,6 +67,10 @@ def publish_collection(client, alias: str, size: int, points: list) -> str:
     The collection in use is never deleted before the new one is complete: an
     interrupted ingestion leaves the previous index serving. Returns the name
     of the new collection.
+
+    First migration: an old index may be a real collection that carries the
+    alias name. Qdrant cannot rename it, so it is copied first; if the alias
+    cannot be created once it is gone, the alias is pointed at the copy.
     """
     from qdrant_client.models import (
         CreateAlias,
@@ -82,16 +91,61 @@ def publish_collection(client, alias: str, size: int, points: list) -> str:
         raise RuntimeError(f"{stored} points stored instead of {len(points)}: alias not switched")
 
     previous = [a.collection_name for a in client.get_aliases().aliases if a.alias_name == alias]
-    operations = [DeleteAliasOperation(delete_alias=DeleteAlias(alias_name=alias))] if previous else []
-    if not previous and client.collection_exists(alias):
-        # One-time migration: a real collection still carries the alias name.
+    create = CreateAliasOperation(create_alias=CreateAlias(collection_name=new_name, alias_name=alias))
+    if previous:
+        delete = DeleteAliasOperation(delete_alias=DeleteAlias(alias_name=alias))
+        client.update_collection_aliases(change_aliases_operations=[delete, create])
+    elif client.collection_exists(alias):
+        backup = _copy_collection(client, alias, f"{new_name}_backup")
         client.delete_collection(alias)
-    operations.append(CreateAliasOperation(create_alias=CreateAlias(collection_name=new_name,
-                                                                    alias_name=alias)))
-    client.update_collection_aliases(change_aliases_operations=operations)
+        try:
+            client.update_collection_aliases(change_aliases_operations=[create])
+        except Exception as exc:
+            raise _restore_alias(client, alias, backup, new_name) from exc
+        previous = [backup]
+    else:
+        client.update_collection_aliases(change_aliases_operations=[create])
     for name in previous:
         client.delete_collection(name)
     return new_name
+
+
+def _copy_collection(client, source: str, target: str) -> str:
+    """Copies vectors and payloads, and checks the count before returning."""
+    from qdrant_client.models import PointStruct
+
+    client.create_collection(collection_name=target,
+                             vectors_config=client.get_collection(source).config.params.vectors)
+    offset = None
+    while True:
+        records, offset = client.scroll(source, limit=256, offset=offset,
+                                        with_payload=True, with_vectors=True)
+        if records:
+            client.upsert(target, points=[
+                PointStruct(id=r.id, vector=r.vector, payload=r.payload) for r in records])
+        if offset is None:
+            break
+    expected = client.count(source, exact=True).count
+    copied = client.count(target, exact=True).count
+    if copied != expected:
+        client.delete_collection(target)
+        raise RuntimeError(f"{copied} points copied instead of {expected}: old index left as it was")
+    return target
+
+
+def _restore_alias(client, alias: str, backup: str, new_name: str) -> RuntimeError:
+    """Serves the copy of the old index again; returns the error to raise."""
+    from qdrant_client.models import CreateAlias, CreateAliasOperation
+
+    try:
+        client.update_collection_aliases(change_aliases_operations=[
+            CreateAliasOperation(create_alias=CreateAlias(collection_name=backup, alias_name=alias))])
+    except Exception as exc:
+        raise RuntimeError(
+            f"alias '{alias}' could not be created and no index is served: point it at "
+            f"'{new_name}' (new) or '{backup}' (old), both complete, or run the ingestion again"
+        ) from exc
+    return RuntimeError(f"alias not switched to '{new_name}': the old index is served from '{backup}'")
 
 
 def main():

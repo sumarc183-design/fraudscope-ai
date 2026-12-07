@@ -8,8 +8,16 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) and 
 
 ### Changed
 
-- Langfuse traces mask the free-text claim summary before sending (`LANGFUSE_KEEP_FREE_TEXT=1`
-  to keep it); the structured claim fields stay visible for debugging.
+- **Agent report**: the recommendation, score and threshold of the summary are written from
+  the computed fields; LLM sentences with a figure, a risk level, a decision or an uncited
+  rule are left out.
+- **Langfuse**: no free text is sent by default, LLM answers and error messages included
+  (`LANGFUSE_KEEP_FREE_TEXT=1` to keep it); checked on the exported spans.
+- **Champion model**: a running server follows a change of the MLflow alias.
+- **Ingestion**: the first migration to an alias keeps a copy of the old index until the
+  switch succeeds; each guide declares its care domain in `domains.json`.
+- **RAG abstention report**: right guide among accepted questions, and 12 near-scope
+  questions without an answer.
 - Offline demo screenshots refreshed (heuristic indicator, phone field, rule per signal).
 
 ## [1.1.0] — 2026-12-04

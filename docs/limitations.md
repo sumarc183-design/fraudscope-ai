@@ -79,6 +79,9 @@ reliability diagram).
   evaluation questions: in agent mode 32/34 answerable questions answered and
   7/10 off-topic ones refused; in offline mode 26/34 and 10/10. Small sets,
   no independent annotators.
+- these thresholds filter topics, not answers: on 12 questions about the topics
+  of the guides that the guides do not answer, agent mode refuses 3 and offline
+  mode 7 (`docs/rag_near_scope_dataset.jsonl`, measured only).
 
 **Robustness measures already in place**:
 - dense search with Qdrant;
@@ -110,14 +113,17 @@ reliability diagram).
 - RAG tool separate from the LLM;
 - explicit instruction never to conclude that fraud is proven.
 
-**Added in December 2026**: the score, threshold, drivers and sources are
-computed by code and written into the report as they are; the LLM summary is
-checked against them (percentages, signals, cited files, "fraud is proven",
-`score_claim` called) and withheld with the reason when it does not match. A
-missing model or search service is an HTTP 503; an LLM failure still yields
-the computed facts. The checks are word-based: a summary that rephrases a
-signal with other words gets through, and one that mentions a signal in
-passing (e.g. "lenses" for contact lenses) is withheld.
+**Added in December 2026**: the score, threshold, risk level, recommendation,
+drivers and sources are computed by code and written into the report as they
+are. The LLM only comments on the drivers and the rules. Sentences with a
+figure, a risk level or a decision, and rules without a cited guide, are left
+out; a signal that is not a driver, a guide that was not retrieved, "fraud is
+proven" or a run without `score_claim` withholds the whole commentary, with the
+reason. A missing model or search service is an HTTP 503; an LLM failure still
+yields the computed facts. The checks are word-based: a signal or a decision
+phrased with unexpected words gets through, a harmless sentence can be left
+out, and nothing checks that a cited guide really says what the sentence
+claims, nor the direction given to a driver.
 
 **Measured locally on 4 December 2026** (Qwen2.5 7B through Ollama, the demo
 claim, 6 runs): the facts were right in every run, and no summary passed the
@@ -126,6 +132,12 @@ score drivers — one wrote about "the absence of a declared DPEC/RC" although
 both were declared, and about a high lens price that was not a driver. With
 this model, the checked report holds the facts and the reason the summary was
 withheld; Claude was not re-measured.
+
+**Measured again on 7 December 2026** with the current rules (same model, 4
+different synthetic claims): the decision written by the pipeline matched the
+score in every report, and no commentary was shown. Three mentioned signals
+that were not drivers (the DPEC/RC gap each time); the fourth run failed on a
+malformed tool call.
 
 **To do before production**:
 - measure how often summaries are withheld, per model, on a set of claims;
@@ -164,10 +176,11 @@ and hit@1 on the expected sources, with bootstrap confidence intervals.
   annotated by a single person;
 - RAG scores do not replace human review;
 - Langfuse depends on correctly configured environment variables;
-- the traces mask the free-text summary only: the structured claim fields,
-  the LLM's answers and the retrieved passages are sent as they are, so a
-  deployment on real data would also need a retention period and access
-  rights on the Langfuse instance.
+- the traces keep no free text by default (allow-list of keys, numbers and
+  labels, tested on the spans really exported), which makes a wrong answer
+  harder to debug; the numeric claim fields may still be sent, so a deployment
+  on real data would also need a retention period and access rights on the
+  Langfuse instance. `LANGFUSE_KEEP_FREE_TEXT=1` is for synthetic data only.
 
 **To address before operational use**:
 - extend the evaluation set and add a second annotator;

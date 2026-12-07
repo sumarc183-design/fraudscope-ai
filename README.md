@@ -165,10 +165,12 @@ With 6 documents, Recall@5 is 1 and Precision@5 is 0.2 for every question: these
 
 **Out-of-scope questions: an "insufficient source" status.** The search now returns no passage when the best one is not close enough. The thresholds were chosen on a separate calibration set (`docs/rag_calibration_dataset.jsonl`, 22 answerable and 12 unanswerable questions written for this purpose) and then measured on the evaluation set above (`python -m src.eval.calibrate_abstention`, `reports/rag_abstention.json`):
 
-| Mode | Threshold | Answerable questions answered | Off-topic questions refused |
-|---|---:|---:|---:|
-| Agent (dense cosine similarity) | 0.52 | 32/34 | 7/10 |
-| Offline (BM25 + overlap score) | 10.95 | 26/34 | 10/10 |
+| Mode | Threshold | Answerable questions answered | Right guide first, when answered | Off-topic questions refused | Near-scope questions refused |
+|---|---:|---:|---:|---:|---:|
+| Agent (dense cosine similarity) | 0.52 | 32/34 | 30/32 | 7/10 | 3/12 |
+| Offline (BM25 + overlap score) | 10.95 | 26/34 | 23/26 | 10/10 | 7/12 |
+
+The near-scope questions (`docs/rag_near_scope_dataset.jsonl`) are about the topics of the guides but ask for a detail they do not contain, such as the amount in euros of the 90th percentile. They played no part in the choice of the thresholds, and show their limit: a passage on the right topic is not proof that it answers the question. These figures measure the retrieval, not the generated answers.
 
 The questions and the expected sources were written by the author, not by independent annotators; the sets are small. An investigation also only searches the **optical** guides: the dental and hospital guides stay in the corpus as distractors, and are never cited for an optical claim.
 
@@ -176,7 +178,7 @@ Evaluating the generated answers (faithfulness, relevancy and correctness) requi
 
 ### How the agent report is built
 
-The LLM agent chooses which tools to call, but it does not write the facts. The score, the threshold (read from the same MLflow model version as the model), the score drivers and one regulatory lookup per risk-increasing driver are computed by code and written into the report as they are. The LLM only writes a short summary, checked before it is shown: a percentage that is neither the score nor the threshold, a signal that is not among the score drivers, a source file that was not retrieved, a claim that fraud is proven, or a run that skipped `score_claim` gets the summary withheld, with the reason. If the LLM is down, the report still holds every computed fact. In 6 local runs with Qwen2.5 7B, the facts were right every time and every summary was withheld — one claimed "the absence of a declared DPEC/RC" although both were declared ([details](docs/limitations.md)).
+The LLM agent chooses which tools to call, but it does not write the facts. The score, the threshold (read from the same MLflow model version as the model), the score drivers and one regulatory lookup per risk-increasing driver are computed by code and written into the report as they are. So are the risk level and the recommendation. The LLM only comments on the drivers and the rules: a sentence that states a figure, a risk level or a decision is left out, right or wrong, and so is a rule that cites no guide; a signal that is not among the score drivers, a guide that was not retrieved, a claim that fraud is proven, or a run that skipped `score_claim` gets the whole commentary withheld, with the reason. If the LLM is down, the report still holds every computed fact. With Qwen2.5 7B, the computed facts did not depend on the LLM in any local run and no commentary was good enough to be shown: 6 runs out of 6 withheld on 4 December 2026, 4 out of 4 on 7 December with the current rules ([details](docs/limitations.md)).
 
 ### Data paths by mode
 
@@ -185,7 +187,7 @@ The LLM agent chooses which tools to call, but it does not write the facts. The 
 | Offline (online demo) | Nothing: heuristic, BM25 and PDF run locally. |
 | Agent, `LLM_PROVIDER=anthropic` | The claim fields and the free-text summary are sent to the Anthropic API. |
 | Agent, `LLM_PROVIDER=ollama` | Nothing leaves the machine; Ollama runs locally. |
-| Langfuse enabled | Prompts, tool inputs and outputs are stored in the configured Langfuse instance (self-hosted in `docker-compose.yml`); the free-text summary is masked before sending unless `LANGFUSE_KEEP_FREE_TEXT=1`. |
+| Langfuse enabled | Steps, durations, token counts, scores and known numeric fields are stored in the configured Langfuse instance (self-hosted in `docker-compose.yml`). Prompts, LLM answers, retrieved passages and error messages are masked before sending, unless `LANGFUSE_KEEP_FREE_TEXT=1`. |
 
 The data must stay synthetic: the form says so next to the free-text field, and the API caps that field at 2,000 characters.
 

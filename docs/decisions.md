@@ -469,6 +469,50 @@ interruption left no index.
 **Decision**: a new collection is built and counted, then a Qdrant alias with
 the old name is switched to it, and only then is the previous one deleted.
 
+**First migration (7 December 2026)**: an index created before the alias is a
+real collection that carries the alias name, and Qdrant cannot rename it. It is
+now copied before being removed; if the alias cannot be created, it is pointed
+at the copy and the ingestion fails with a message. A short interruption
+remains between the two calls. To roll back by hand, point the alias at the
+collection named in that message.
+
+### The LLM no longer writes figures or decisions
+
+**Finding**: the summary check compared percentages with the set {score,
+threshold}. A summary that swapped the two, or advised against an investigation
+above the threshold, was accepted.
+
+**Decision**: the score, the threshold and the recommendation are written from
+the computed fields; LLM sentences on these topics are left out, whether right
+or wrong. **Rejected**: checking each figure against its field and each advice
+against the decision, which means interpreting free text and its negations.
+
+### Langfuse receives no free text by default
+
+**Finding**: the mask replaced the summary in two known places. The LLM's
+answers, LangChain message objects and error messages were sent as they were; a
+test that exports real spans found a canary value in both paths.
+
+**Decision**: an allow-list (known keys, numbers under them, known labels), and
+errors reduced to their type. The test runs a small agent that repeats the
+canary at every step and searches all the exported spans. **Accepted cost**:
+traces show steps, durations, tokens and scores, not texts.
+
+### A running server follows the champion
+
+**Finding**: the model stayed in memory until the process restarted.
+
+**Decision**: the alias is resolved at each scoring and the model reloaded only
+when the version changes; if the registry stops answering, the last champion
+keeps serving and a warning is logged.
+
+### Declared care domain for each guide
+
+**Finding**: the domain came from the file name, with "optical" by default.
+
+**Decision**: `docs/reglementation/domains.json` declares it; a guide that is
+not listed stops the ingestion.
+
 ## Cross-cutting practices
 
 ### Separate responsibilities by folder
