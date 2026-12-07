@@ -25,7 +25,7 @@ from src.agent.mode import (  # should_use_offline_mode: re-exported for the API
     llm_provider,
     should_use_offline_mode,
 )
-from src.agent.report import assemble_report, validate_summary
+from src.agent.report import SummaryReview, assemble_report, review_summary
 from src.agent.tools import AGENT_TOOLS, compute_facts
 from src.eval.langfuse_setup import (
     flush_langfuse,
@@ -43,15 +43,16 @@ exceeds 40%, search the regulatory knowledge base (search_regulation tool) for t
 that justify a closer review of this type of claim. The regulatory documents are written \
 in French: always phrase search_regulation queries in French
 3. Produce a clear summary report with the generate_investigation_report tool, then \
-end with a short summary in professional English (at most 5 sentences): the level of \
-risk, the main score drivers (top_factors) and the applicable regulatory rules. The \
-pipeline already shows the score, drivers and sources in a structured report: do not \
-repeat it, and do not mention claim fields that are not among the score drivers
+end with a short commentary in professional English (at most 4 sentences): what the \
+main score drivers (top_factors) are and which regulatory rule applies to each, citing the \
+file name of the guide (for example 01_seuils_prix.md)
 
-Stay factual: never conclude that fraud is proven, only state a level of risk that \
-does or does not call for further human review. Only mention the score, the threshold, \
-the score drivers and the sources returned by the tools: your summary is checked \
-against them and withheld if it adds a figure, a signal or a source they do not contain."""
+The pipeline itself writes the score, the threshold, the risk level and the decision. In \
+your commentary, do not write any figure, do not state a level of risk and do not say \
+whether the claim should be investigated, reviewed, paid or refused: such sentences are \
+left out of the report. Never conclude that fraud is proven. Only mention signals that are \
+among the score drivers and guides returned by the tools: otherwise the whole commentary \
+is withheld."""
 
 
 class AgentState(TypedDict):
@@ -131,18 +132,17 @@ def run_investigation(
         result = app.invoke({"messages": initial_messages}, config=get_callback_config())
     except Exception as exc:  # noqa: BLE001 — LLM down or tool loop failure: report without summary
         problems = [f"the LLM agent failed ({type(exc).__name__}); the facts above do not depend on it"]
-        return assemble_report(claim_id, claim_summary, facts, None, problems)
+        return assemble_report(claim_id, claim_summary, facts, SummaryReview("", 0, problems))
     finally:
         if is_langfuse_configured():
             flush_langfuse()
 
     messages = result["messages"]
     facts.tools_called = list(dict.fromkeys(m.name for m in messages if isinstance(m, ToolMessage)))
-    summary = message_text(messages[-1])
-    problems = validate_summary(summary, facts)
+    review = review_summary(message_text(messages[-1]), facts)
     if "score_claim" not in facts.tools_called:
-        problems.append("the agent never called score_claim")
-    return assemble_report(claim_id, claim_summary, facts, summary, problems)
+        review.problems.append("the agent never called score_claim")
+    return assemble_report(claim_id, claim_summary, facts, review)
 
 
 def message_text(message) -> str:

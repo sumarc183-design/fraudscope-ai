@@ -1,13 +1,18 @@
 """
-Agent report: facts computed by code, summary written by the LLM and checked.
+Agent report: facts computed by code, commentary written by the LLM and checked.
 
-The score, the threshold, the score drivers and the regulatory sources are
-computed deterministically and written into the report by this module; the
-LLM only writes a summary. Before it is shown, the summary is checked against
-those facts: a percentage that is neither the score nor the threshold, a
-signal that is not among the score drivers, a source file that was not
-retrieved, or a claim that fraud is proven gets the summary withheld, and the
-report says why.
+The score, the threshold, the risk level, the recommendation, the score
+drivers and the regulatory sources are computed deterministically and written
+into the report by this module. The LLM only comments on the drivers and the
+rules. `review_summary` enforces that split:
+
+- a sentence that states a figure, a risk level or a decision is left out,
+  right or wrong: comparing it with the facts would mean guessing which field
+  it refers to and whether it is negated. So is a sentence about a rule that
+  cites no guide;
+- a signal that is not among the score drivers, a source file that was not
+  retrieved, or a claim that fraud is proven withholds the whole commentary,
+  and the report says why.
 """
 
 from __future__ import annotations
@@ -22,7 +27,20 @@ DEMO_GUIDES_NOTICE = (
     "not official texts; their excerpts are quoted in their original French."
 )
 
-_PERCENT = re.compile(r"(\d+(?:[.,]\d+)?)\s?%")
+_FIGURE = re.compile(r"\d|%|\bper ?cent\b", re.IGNORECASE)
+# Topics that only the pipeline writes about: score, risk level, decision.
+_RESERVED = re.compile(
+    r"\b(scor(e|es|ed|ing)|threshold|probabilit\w*|likelihood|likely|unlikely)\b"
+    r"|\b(no|low|lower|medium|moderate|high|higher|elevated|minimal|limited|significant|strong"
+    r"|little|substantial|serious|severe|negligible)\W+(?:\w+\W+){0,2}risks?\b"
+    r"|\brisks?\W+(?:\w+\W+){0,2}(level|low|medium|moderate|high|elevated|minimal|limited"
+    r"|significant|negligible)\b"
+    r"|\b(investigat\w*|recommend\w*|review\w*|approv\w*|accept\w*|reject\w*|reimburs\w*"
+    r"|refus\w*|paid|pay|payment|dismiss\w*|clos(e|ed|ing)|clear(ed)?|warrant\w*|justif\w*"
+    r"|legitimate|suspicious|fraud\w*|action|follow-?up|further|advis\w*|suggest\w*)\b",
+    re.IGNORECASE,
+)
+_RULE = re.compile(r"\b(rules?|regulat\w*|guides?|guidelines?|polic(y|ies))\b", re.IGNORECASE)
 _SOURCE_FILE = re.compile(r"\b[\w-]+\.md\b")
 _PROVEN = re.compile(
     r"(fraud (is|was|has been) (proven|confirmed|established)|proven fraud|confirmed fraud)",
@@ -58,37 +76,60 @@ class InvestigationFacts:
                 if (s := signal_of_feature(f["feature"])) is not None}
 
 
-def validate_summary(summary: str, facts: InvestigationFacts) -> list[str]:
-    """Problems found in the LLM summary; an empty list means it can be shown."""
+@dataclass
+class SummaryReview:
+    text: str  # what can be shown
+    left_out: int  # sentences on topics written by the pipeline, or without a source
+    problems: list[str]  # non-empty: the whole commentary is withheld
+
+
+def review_summary(summary: str | None, facts: InvestigationFacts) -> SummaryReview:
+    """Keeps the sentences of the LLM that only comment on drivers and rules."""
     if not summary or not summary.strip():
-        return ["the agent returned no summary"]
+        return SummaryReview("", 0, ["the agent returned no summary"])
+
     problems = []
-
-    allowed = [facts.score["fraud_probability"] * 100, facts.score["decision_threshold"] * 100]
-    for match in _PERCENT.finditer(summary):
-        value = float(match.group(1).replace(",", "."))
-        if all(abs(value - a) > 0.15 and abs(value - round(a)) > 0.5 for a in allowed):
-            problems.append(f"the percentage {match.group(0)} is neither the score nor the threshold")
-
-    unsupported = signals_mentioned(summary) - facts.driver_signals
-    for signal in sorted(unsupported):
+    for signal in sorted(signals_mentioned(summary) - facts.driver_signals):
         problems.append(f"it mentions the '{signal}' signal, which is not among the score drivers")
-
     for source in sorted(set(_SOURCE_FILE.findall(summary)) - facts.sources):
         problems.append(f"it cites {source}, which was not retrieved")
 
-    for sentence in re.split(r"(?<=[.!?])\s+", summary):
+    kept, left_out = [], 0
+    for sentence in re.split(r"(?<=[.!?])\s+|\n+", summary.strip()):
+        if not sentence.strip():
+            continue
         if _PROVEN.search(sentence) and not _NEGATION.search(sentence):
             problems.append("it states that fraud is proven")
-    return problems
+        text = _SOURCE_FILE.sub("", sentence)  # file names hold digits and words
+        uncited_rule = _RULE.search(text) and not _SOURCE_FILE.search(sentence)
+        if _FIGURE.search(text) or _RESERVED.search(text) or uncited_rule:
+            left_out += 1
+        else:
+            kept.append(sentence.strip())
+    if not kept and not problems:
+        problems.append("it only restated figures, the risk level or the decision, "
+                        "or rules without their source")
+    return SummaryReview(" ".join(kept), left_out, problems)
+
+
+def computed_conclusion(facts: InvestigationFacts) -> str:
+    """Score, threshold, decision and sources in one paragraph, from the facts only."""
+    score = facts.score
+    recommended = score["investigation_recommended"]
+    sources = ", ".join(f"`{s}`" for s in sorted(facts.sources)) or "none close enough"
+    return (
+        f"The estimated probability ({score['fraud_probability']:.1%}) is "
+        f"{'at or above' if recommended else 'below'} the decision threshold "
+        f"({score['decision_threshold']:.0%}): an investigation is "
+        f"**{'recommended' if recommended else 'not recommended'}**. Guides retrieved: {sources}."
+    )
 
 
 def assemble_report(
     claim_id: str,
     claim_summary: str,
     facts: InvestigationFacts,
-    llm_summary: str | None,
-    problems: list[str],
+    review: SummaryReview,
 ) -> str:
     score = facts.score
     drivers = "".join(
@@ -107,16 +148,22 @@ def assemble_report(
             )
     rules = "\n\n".join(rule_sections) or "No risk-increasing driver to look up."
 
-    if problems:
-        summary_section = (
-            "The summary written by the LLM was withheld because it did not match the "
-            "computed facts:\n\n" + "".join(f"- {p}\n" for p in problems)
+    if review.problems:
+        commentary = (
+            "The commentary written by the LLM was withheld because it did not match the "
+            "computed facts:\n\n" + "".join(f"- {p}\n" for p in review.problems)
         )
     else:
-        summary_section = (llm_summary or "").strip() + (
-            "\n\n*Written by the LLM and checked against the score, the drivers and the "
-            "sources above.*"
+        commentary = review.text + (
+            "\n\n*Commentary written by the LLM; its signals and sources were checked against "
+            "the facts above, not its reasoning."
         )
+        if review.left_out:
+            commentary += (
+                f" {review.left_out} sentence(s) left out: figures, risk level and decision are "
+                "only written by the pipeline, and a rule must cite its guide."
+            )
+        commentary += "*"
 
     tools = ", ".join(facts.tools_called) or "none"
     return (
@@ -132,7 +179,8 @@ def assemble_report(
         f"## Main score drivers\n\n{drivers}\n"
         f"## Claim summary\n\n{claim_summary}\n\n"
         f"## Regulatory rule for each risk-increasing driver\n\n{rules}\n\n"
-        f"## Agent summary\n\n{summary_section}\n\n"
+        f"## Summary\n\n{computed_conclusion(facts)}\n\n"
+        f"### Agent commentary\n\n{commentary}\n\n"
         f"Tools called by the agent: {tools}.\n\n"
         "## Conclusion\n\n"
         "This report states a level of risk for human review; it never concludes that "

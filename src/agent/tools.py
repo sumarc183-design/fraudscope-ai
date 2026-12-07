@@ -3,6 +3,8 @@ Tools exposed to the agent: ML scoring, RAG search, report generation.
 Each tool comes with a clear schema for function calling.
 """
 
+import logging
+
 import mlflow
 import pandas as pd
 from langchain_core.tools import tool
@@ -12,6 +14,8 @@ from src.agent.report import InvestigationFacts, RuleLookup
 from src.agent.rules import SIGNALS, signal_of_feature
 from src.ml.explain import local_contributions
 from src.rag.retriever import HybridRetriever
+
+logger = logging.getLogger(__name__)
 
 MODEL_NAME = "fraudscope-scoring"
 DEFAULT_THRESHOLD = 0.5  # fallback when the registered model has no calibrated threshold
@@ -23,29 +27,39 @@ _retriever = None
 def _load_champion():
     """Model and threshold resolved from ONE model version.
 
-    The "champion" alias is resolved once; the model is loaded by that version
-    number and the threshold read from that version's tags, so a champion
-    change between two calls can never pair a model with another version's
-    threshold. Returns (model, threshold, version, threshold source).
+    The "champion" alias is resolved at every call, so a running server follows
+    a champion change; the model itself is only reloaded when the version
+    changes. It is loaded by version number and the threshold read from that
+    version's tags, so a model is never paired with another version's
+    threshold. If the registry stops answering, the last champion loaded keeps
+    serving. Returns (model, threshold, version, threshold source).
     """
     global _champion
-    if _champion is None:
-        try:
-            version = mlflow.MlflowClient().get_model_version_by_alias(MODEL_NAME, "champion")
-            model = mlflow.sklearn.load_model(f"models:/{MODEL_NAME}/{version.version}")
-        except Exception as exc:  # any registry or artefact failure
-            raise ServiceUnavailableError(
-                f"MLflow champion model unavailable ({type(exc).__name__})"
-            ) from exc
-        tag = version.tags.get("decision_threshold")
-        if tag is None:
-            threshold = DEFAULT_THRESHOLD
-            source = f"default threshold: version {version.version} has no calibrated threshold"
+    current = _champion
+    try:
+        version = mlflow.MlflowClient().get_model_version_by_alias(MODEL_NAME, "champion")
+        if current is not None and current[2] == str(version.version):
+            model = current[0]
         else:
-            threshold = float(tag)
-            source = "cost-calibrated threshold stored with this model version"
-        _champion = (model, threshold, str(version.version), source)
-    return _champion
+            model = mlflow.sklearn.load_model(f"models:/{MODEL_NAME}/{version.version}")
+    except Exception as exc:  # any registry or artefact failure
+        if current is not None:
+            logger.warning("MLflow registry unavailable (%s): still serving champion version %s",
+                           type(exc).__name__, current[2])
+            return current
+        raise ServiceUnavailableError(
+            f"MLflow champion model unavailable ({type(exc).__name__})"
+        ) from exc
+    tag = version.tags.get("decision_threshold")
+    if tag is None:
+        threshold = DEFAULT_THRESHOLD
+        source = f"default threshold: version {version.version} has no calibrated threshold"
+    else:
+        threshold = float(tag)
+        source = "cost-calibrated threshold stored with this model version"
+    champion = (model, threshold, str(version.version), source)
+    _champion = champion
+    return champion
 
 
 def _get_retriever():

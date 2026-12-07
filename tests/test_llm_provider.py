@@ -58,17 +58,15 @@ def test_build_chat_model_uses_chat_ollama(monkeypatch):
     assert chat.temperature == 0
 
 
-def test_langfuse_mask_hides_the_free_text_summary():
+def test_langfuse_mask_is_an_allow_list():
     import pytest
 
     pytest.importorskip("langfuse")
     from src.eval.langfuse_setup import MASK, mask_free_text
 
-    prompt = "Claim C-1\n\nSummary: Mr Dupont, 06 12 34 56 78\n\nStructured claim data: {'age': 35}"
-    masked = mask_free_text(prompt)
-    assert "Dupont" not in masked and MASK in masked and "'age': 35" in masked
-
-    tool_args = {"claim_id": "C-1", "claim_summary": "Mr Dupont", "score": {"fraud_probability": 0.7}}
-    assert mask_free_text(tool_args) == {"claim_id": "C-1", "claim_summary": MASK,
-                                         "score": {"fraud_probability": 0.7}}
-    assert mask_free_text([prompt])[0] == masked
+    assert mask_free_text("Mr Dupont, 06 12 34 56 78") == MASK
+    assert mask_free_text({"claim_summary": "Mr Dupont", "score": {"fraud_probability": 0.7}}) == {
+        "claim_summary": MASK, "score": {"fraud_probability": 0.7}}
+    masked = mask_free_text({"Mr Dupont": 612345678, "name": "Mr Dupont", "risk_level": "high"})
+    assert "Dupont" not in str(masked) and "612345678" not in str(masked)
+    assert masked["risk_level"] == "high"

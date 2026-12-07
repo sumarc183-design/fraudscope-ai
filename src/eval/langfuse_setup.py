@@ -12,37 +12,92 @@ graph, then call `flush_langfuse()` at the end of the script to make sure
 the traces are sent before the process ends (the v4 SDK sends traces in
 background batches).
 
-The free-text claim summary is masked before anything is sent to Langfuse,
-unless LANGFUSE_KEEP_FREE_TEXT=1: it is the one field where a user could type
-real personal data. The structured claim fields stay visible, as they are
-needed to debug the scoring.
+No free text is sent to Langfuse unless LANGFUSE_KEEP_FREE_TEXT=1: the claim
+summary is the one field where a user could type real personal data, and the
+LLM can repeat it anywhere (answer, tool arguments, error message). The mask is
+therefore an allow-list: only known keys, the numbers under them and a few
+known labels (tool names, roles, risk levels) are kept; errors are reduced to
+their type. Steps, durations, token counts, scores and drivers stay visible.
 """
 
+import json
 import os
-import re
 
 from dotenv import load_dotenv
+from langchain_core.messages import ToolMessage
 from langfuse import Langfuse, get_client
 from langfuse.langchain import CallbackHandler
+
+from src.api.schemas import ClaimData
 
 load_dotenv()
 
 MASK = "[free text masked]"
-_SUMMARY_IN_PROMPT = re.compile(r"(Summary: ).*?(\n\nStructured claim data)", re.DOTALL)
+MASKED_KEY = "[key masked]"
+
+_SCORE_KEYS = {
+    "fraud_probability", "risk_level", "decision_threshold", "model_version",
+    "investigation_recommended", "top_factors", "feature", "contribution",
+}
+_MESSAGE_KEYS = {
+    "messages", "role", "type", "name", "content", "tool_calls", "args", "status",
+    "usage_metadata", "input_tokens", "output_tokens", "total_tokens",
+}
+_TOOL_KEYS = {"claim_id", "claim_data", "claim_summary", "score", "regulation_context", "query"}
+_KNOWN_KEYS = _SCORE_KEYS | _MESSAGE_KEYS | _TOOL_KEYS | set(ClaimData.model_fields)
+_KNOWN_LABELS = set(ClaimData.model_fields) | {
+    "score_claim", "search_regulation", "generate_investigation_report",
+    "system", "human", "user", "ai", "assistant", "tool", "tool_call",
+    "success", "error", "low", "medium", "high",
+}
 _client = None
 
 
 def mask_free_text(data=None, **_kwargs):
-    """Langfuse mask: replaces the claim summary wherever it appears (the
-    agent's first message and the `claim_summary` argument of the report
-    tool), recursively in dicts and lists."""
+    """Langfuse mask, as an allow-list: whatever is not a known key, a number
+    under a known key or a known label is replaced, at any depth."""
+    return _mask(data, known_key=False)
+
+
+def _mask(data, known_key: bool):
+    if data is None or isinstance(data, bool):
+        return data
+    if isinstance(data, int | float):
+        return data if known_key else MASK
     if isinstance(data, str):
-        return _SUMMARY_IN_PROMPT.sub(rf"\g<1>{MASK}\g<2>", data)
+        if data in _KNOWN_LABELS:
+            return data
+        if data.startswith("{"):  # tool results travel as JSON text
+            try:
+                return _mask(json.loads(data), known_key=False)
+            except ValueError:
+                pass
+        return MASK
     if isinstance(data, dict):
-        return {k: MASK if k == "claim_summary" else mask_free_text(v) for k, v in data.items()}
+        masked = {}
+        for key, value in data.items():
+            known = isinstance(key, str) and key in _KNOWN_KEYS
+            masked[key if known else f"{MASKED_KEY} {len(masked)}"] = _mask(value, known)
+        return masked
     if isinstance(data, list | tuple):
-        return type(data)(mask_free_text(v) for v in data)
-    return data
+        return [_mask(value, known_key) for value in data]
+    if hasattr(data, "model_dump"):  # LangChain messages and other pydantic objects
+        return _mask(data.model_dump(), known_key=False)
+    return MASK
+
+
+class PrivateCallbackHandler(CallbackHandler):
+    """The SDK mask does not cover error messages, sent as a status: only the
+    type of the error is kept."""
+
+    def _get_error_level_and_status_message(self, error):
+        level, _message = super()._get_error_level_and_status_message(error)
+        return level, type(error).__name__
+
+    def on_tool_end(self, output, **kwargs):
+        if isinstance(output, ToolMessage) and output.status == "error":
+            output = output.model_copy(update={"content": MASK})
+        return super().on_tool_end(output, **kwargs)
 
 
 def get_callback_config() -> dict:
@@ -53,10 +108,11 @@ def get_callback_config() -> dict:
     # Built here (not at module level) so that the Langfuse client is never
     # initialised before checking that the credentials exist. The first client
     # created becomes the one the CallbackHandler uses.
+    keep = os.getenv("LANGFUSE_KEEP_FREE_TEXT") == "1"
     if _client is None:
-        keep = os.getenv("LANGFUSE_KEEP_FREE_TEXT") == "1"
         _client = Langfuse(mask=None if keep else mask_free_text)
-    return {"callbacks": [CallbackHandler()]}
+    handler = CallbackHandler if keep else PrivateCallbackHandler
+    return {"callbacks": [handler(public_key=os.environ["LANGFUSE_PUBLIC_KEY"])]}
 
 
 def flush_langfuse() -> None:
