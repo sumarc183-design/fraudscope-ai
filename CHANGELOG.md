@@ -6,6 +6,12 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) and 
 
 ## [Unreleased]
 
+### Added
+
+- **Public benchmark** (`python -m src.ml.public_benchmark`): the same candidates and
+  selection rule on 15,420 public car insurance claims, trained on 1994-1995 and tested on
+  1996. The selected model does no better there than a two-field rule.
+
 ### Changed
 
 - **Agent report**: the recommendation, score and threshold of the summary are written from

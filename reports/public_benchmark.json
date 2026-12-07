@@ -1,0 +1,362 @@
+{
+  "data": {
+    "page": "https://www.kaggle.com/datasets/shivamb/vehicle-claim-fraud-detection",
+    "licence": "CC0 (as published on Kaggle)",
+    "sha256": "8b6aa59764ef4f8b058598d3e8f325ef3623f52f4b1cd4ef946baebb5ccfa9a6",
+    "claims": 15420,
+    "excluded_features": [
+      "PolicyNumber",
+      "RepNumber",
+      "Year",
+      "Sex",
+      "MaritalStatus"
+    ]
+  },
+  "selection_rule": "highest robust score (5-fold cross-validated AUC, penalised), training set only",
+  "temporal_split": {
+    "train": {
+      "claims": 11337,
+      "fraud_rate": 0.0626
+    },
+    "test": {
+      "claims": 4083,
+      "frauds": 213,
+      "fraud_rate": 0.0522
+    },
+    "selected": "random_forest",
+    "selected_minus_baseline_auc": {
+      "value": 0.0001,
+      "ci95_low": -0.0128,
+      "ci95_high": 0.0128
+    },
+    "models": {
+      "logistic_regression": {
+        "cv_auc_mean": 0.8216,
+        "robust_score": 0.6757,
+        "test_ci95": {
+          "roc_auc": {
+            "value": 0.7371,
+            "ci95_low": 0.7149,
+            "ci95_high": 0.7593,
+            "n_boot": 1000
+          },
+          "brier": {
+            "value": 0.1824,
+            "ci95_low": 0.1757,
+            "ci95_high": 0.1901,
+            "n_boot": 1000
+          }
+        },
+        "test_ece": 0.2646,
+        "test_capture": [
+          {
+            "capacity": 0.05,
+            "claims_investigated": 204,
+            "share_of_frauds_found": 0.0657,
+            "precision": 0.0686
+          },
+          {
+            "capacity": 0.1,
+            "claims_investigated": 408,
+            "share_of_frauds_found": 0.1315,
+            "precision": 0.0686
+          },
+          {
+            "capacity": 0.2,
+            "claims_investigated": 816,
+            "share_of_frauds_found": 0.3286,
+            "precision": 0.0858
+          }
+        ]
+      },
+      "random_forest": {
+        "cv_auc_mean": 0.8221,
+        "robust_score": 0.7394,
+        "test_ci95": {
+          "roc_auc": {
+            "value": 0.7484,
+            "ci95_low": 0.7232,
+            "ci95_high": 0.7749,
+            "n_boot": 1000
+          },
+          "brier": {
+            "value": 0.1754,
+            "ci95_low": 0.1701,
+            "ci95_high": 0.1806,
+            "n_boot": 1000
+          }
+        },
+        "test_ece": 0.3077,
+        "test_capture": [
+          {
+            "capacity": 0.05,
+            "claims_investigated": 204,
+            "share_of_frauds_found": 0.108,
+            "precision": 0.1127
+          },
+          {
+            "capacity": 0.1,
+            "claims_investigated": 408,
+            "share_of_frauds_found": 0.2066,
+            "precision": 0.1078
+          },
+          {
+            "capacity": 0.2,
+            "claims_investigated": 816,
+            "share_of_frauds_found": 0.3897,
+            "precision": 0.1017
+          }
+        ]
+      },
+      "xgboost": {
+        "cv_auc_mean": 0.8355,
+        "robust_score": 0.6939,
+        "test_ci95": {
+          "roc_auc": {
+            "value": 0.7672,
+            "ci95_low": 0.7465,
+            "ci95_high": 0.7897,
+            "n_boot": 1000
+          },
+          "brier": {
+            "value": 0.0493,
+            "ci95_low": 0.0444,
+            "ci95_high": 0.0545,
+            "n_boot": 1000
+          }
+        },
+        "test_ece": 0.0337,
+        "test_capture": [
+          {
+            "capacity": 0.05,
+            "claims_investigated": 204,
+            "share_of_frauds_found": 0.1127,
+            "precision": 0.1176
+          },
+          {
+            "capacity": 0.1,
+            "claims_investigated": 408,
+            "share_of_frauds_found": 0.1972,
+            "precision": 0.1029
+          },
+          {
+            "capacity": 0.2,
+            "claims_investigated": 816,
+            "share_of_frauds_found": 0.3897,
+            "precision": 0.1017
+          }
+        ]
+      },
+      "baseline": {
+        "test_ci95": {
+          "roc_auc": {
+            "value": 0.7484,
+            "ci95_low": 0.7238,
+            "ci95_high": 0.7725,
+            "n_boot": 1000
+          },
+          "brier": {
+            "value": 0.0478,
+            "ci95_low": 0.0432,
+            "ci95_high": 0.053,
+            "n_boot": 1000
+          }
+        },
+        "test_ece": 0.0192,
+        "test_capture": [
+          {
+            "capacity": 0.05,
+            "claims_investigated": 204,
+            "share_of_frauds_found": 0.0992,
+            "precision": 0.1036
+          },
+          {
+            "capacity": 0.1,
+            "claims_investigated": 408,
+            "share_of_frauds_found": 0.1984,
+            "precision": 0.1036
+          },
+          {
+            "capacity": 0.2,
+            "claims_investigated": 816,
+            "share_of_frauds_found": 0.4011,
+            "precision": 0.1047
+          }
+        ]
+      }
+    }
+  },
+  "random_split": {
+    "train": {
+      "claims": 11337,
+      "fraud_rate": 0.0599
+    },
+    "test": {
+      "claims": 4083,
+      "frauds": 244,
+      "fraud_rate": 0.0598
+    },
+    "selected": "xgboost",
+    "selected_minus_baseline_auc": {
+      "value": 0.0521,
+      "ci95_low": 0.0306,
+      "ci95_high": 0.0744
+    },
+    "models": {
+      "logistic_regression": {
+        "cv_auc_mean": 0.7964,
+        "robust_score": 0.5442,
+        "test_ci95": {
+          "roc_auc": {
+            "value": 0.7962,
+            "ci95_low": 0.7738,
+            "ci95_high": 0.8162,
+            "n_boot": 1000
+          },
+          "brier": {
+            "value": 0.1905,
+            "ci95_low": 0.1833,
+            "ci95_high": 0.1976,
+            "n_boot": 1000
+          }
+        },
+        "test_ece": 0.2809,
+        "test_capture": [
+          {
+            "capacity": 0.05,
+            "claims_investigated": 204,
+            "share_of_frauds_found": 0.1393,
+            "precision": 0.1667
+          },
+          {
+            "capacity": 0.1,
+            "claims_investigated": 408,
+            "share_of_frauds_found": 0.2705,
+            "precision": 0.1618
+          },
+          {
+            "capacity": 0.2,
+            "claims_investigated": 816,
+            "share_of_frauds_found": 0.5123,
+            "precision": 0.1532
+          }
+        ]
+      },
+      "random_forest": {
+        "cv_auc_mean": 0.8039,
+        "robust_score": 0.5896,
+        "test_ci95": {
+          "roc_auc": {
+            "value": 0.8062,
+            "ci95_low": 0.7841,
+            "ci95_high": 0.8289,
+            "n_boot": 1000
+          },
+          "brier": {
+            "value": 0.1818,
+            "ci95_low": 0.1763,
+            "ci95_high": 0.1873,
+            "n_boot": 1000
+          }
+        },
+        "test_ece": 0.3133,
+        "test_capture": [
+          {
+            "capacity": 0.05,
+            "claims_investigated": 204,
+            "share_of_frauds_found": 0.1803,
+            "precision": 0.2157
+          },
+          {
+            "capacity": 0.1,
+            "claims_investigated": 408,
+            "share_of_frauds_found": 0.3279,
+            "precision": 0.1961
+          },
+          {
+            "capacity": 0.2,
+            "claims_investigated": 816,
+            "share_of_frauds_found": 0.5451,
+            "precision": 0.163
+          }
+        ]
+      },
+      "xgboost": {
+        "cv_auc_mean": 0.8154,
+        "robust_score": 0.6042,
+        "test_ci95": {
+          "roc_auc": {
+            "value": 0.8261,
+            "ci95_low": 0.8046,
+            "ci95_high": 0.8446,
+            "n_boot": 1000
+          },
+          "brier": {
+            "value": 0.0504,
+            "ci95_low": 0.0452,
+            "ci95_high": 0.0559,
+            "n_boot": 1000
+          }
+        },
+        "test_ece": 0.0155,
+        "test_capture": [
+          {
+            "capacity": 0.05,
+            "claims_investigated": 204,
+            "share_of_frauds_found": 0.2049,
+            "precision": 0.2451
+          },
+          {
+            "capacity": 0.1,
+            "claims_investigated": 408,
+            "share_of_frauds_found": 0.3197,
+            "precision": 0.1912
+          },
+          {
+            "capacity": 0.2,
+            "claims_investigated": 816,
+            "share_of_frauds_found": 0.623,
+            "precision": 0.1863
+          }
+        ]
+      },
+      "baseline": {
+        "test_ci95": {
+          "roc_auc": {
+            "value": 0.774,
+            "ci95_low": 0.7526,
+            "ci95_high": 0.7953,
+            "n_boot": 1000
+          },
+          "brier": {
+            "value": 0.0528,
+            "ci95_low": 0.0474,
+            "ci95_high": 0.0584,
+            "n_boot": 1000
+          }
+        },
+        "test_ece": 0.006,
+        "test_capture": [
+          {
+            "capacity": 0.05,
+            "claims_investigated": 204,
+            "share_of_frauds_found": 0.1228,
+            "precision": 0.1469
+          },
+          {
+            "capacity": 0.1,
+            "claims_investigated": 408,
+            "share_of_frauds_found": 0.2456,
+            "precision": 0.1469
+          },
+          {
+            "capacity": 0.2,
+            "claims_investigated": 816,
+            "share_of_frauds_found": 0.4844,
+            "precision": 0.1448
+          }
+        ]
+      }
+    }
+  }
+}

@@ -101,7 +101,7 @@ python -m mlflow ui --backend-store-uri sqlite:///mlflow.db
 
 ## Results and evaluation
 
-**All the figures in this section are measured on synthetic data.** The generator injects correlations between the label and the features, so the metrics mostly show that the model recovers them; neither the calibration nor the saving per claim carries over to a real portfolio, where prevalence, costs and investigation capacity differ.
+**Except for the public benchmark below, all the figures in this section are measured on synthetic data.** The generator injects correlations between the label and the features, so the metrics mostly show that the model recovers them; neither the calibration nor the saving per claim carries over to a real portfolio, where prevalence, costs and investigation capacity differ.
 
 On the synthetic dataset, XGBoost is the model selected by the penalised robust score; this choice remains a prototype trade-off, not evidence of performance on real claims.
 
@@ -146,6 +146,21 @@ With this threshold, 25% of claims go to investigation, 62% of frauds are detect
 A real deployment would set the threshold with the business, from its actual costs and its investigation capacity, not from these figures.
 
 The agent's `score_claim` tool returns the investigation recommendation based on this threshold and the **three factors that weigh most on the claim's score**: exact SHAP contributions computed by XGBoost (`pred_contribs`), with no extra dependency. Global importance is measured by permutation on the test set: the valid phone number and the provider's claim count over 30 days dominate (AUC loss of about 0.065 each).
+
+### Same method on public claims
+
+To test the method on claims the project did not generate, `src/ml/public_benchmark.py` trains the same three candidates, with the same selection rule, on a [public dataset of 15,420 car insurance claims](https://www.kaggle.com/datasets/shivamb/vehicle-claim-fraud-detection) (1994-1996, 6% labelled as fraud, CC0 on Kaggle). Training and selection use 1994-1995; 1996 is the test. The baseline is a rule with two fields: the past fraud rate for the party at fault and the type of cover.
+
+| Test on 1996 (4,083 claims, 213 frauds) | AUC [95% CI] | Frauds found by investigating 10% of claims |
+|---|---|---:|
+| Two-field rule (baseline) | 0.748 [0.724; 0.773] | 20% |
+| Logistic Regression | 0.737 [0.715; 0.759] | 13% |
+| **Random Forest (selected)** | 0.748 [0.723; 0.775] | 21% |
+| XGBoost | 0.767 [0.747; 0.790] | 20% |
+
+**On the following year, the selected model does no better than the two-field rule**: AUC gain 0.000, 95% CI [-0.013; +0.013]. With a random split of the same size, which mixes the years, the selected model (XGBoost there) reaches 0.826 and seems to beat the rule by 0.052 [0.031; 0.074]. A random split would therefore have given too favourable a picture, and the synthetic figures above, which have no dates, cannot rule out the same effect. No setting was changed after seeing these results.
+
+This tests the method, not the optical model, which cannot score car claims. The data is old, its origin is poorly documented and its fraud labels cannot be checked. The commands are at the top of the script; the report is `reports/public_benchmark.json`.
 
 ### RAG evaluation
 

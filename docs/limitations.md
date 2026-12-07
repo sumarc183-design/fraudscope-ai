@@ -47,7 +47,9 @@ in real conditions.
   recommendation, on the other hand, uses the cost-calibrated threshold);
 - the cost assumptions (EUR 50 per investigation, claim amount per missed fraud)
   are demo values, not a business cost matrix;
-- temporal validation is impossible: the synthetic data has no dates.
+- temporal validation is impossible: the synthetic data has no dates;
+- on public car claims (`src/ml/public_benchmark.py`), the same method, tested on
+  the following year, does no better than a two-field rule (AUC 0.748 for both).
 
 **Addressed on 30 November 2026**: SHAP contributions explain each prediction
 (three main factors per claim), global importance is measured by permutation,
