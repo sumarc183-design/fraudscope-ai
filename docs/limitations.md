@@ -49,7 +49,10 @@ in real conditions.
   are demo values, not a business cost matrix;
 - temporal validation is impossible: the synthetic data has no dates;
 - on public car claims (`src/ml/public_benchmark.py`), the same method, tested on
-  the following year, does no better than a two-field rule (AUC 0.748 for both).
+  the following year, does no better than a two-field rule (AUC 0.748 for both);
+- on real Medicare data (`src/ml/medicare_benchmark.py`), XGBoost beats the best simple
+  rule (AUC 0.800 against 0.696 on 2023), but the label is a later exclusion, not fraud
+  itself, and only about 1 in 1,000 practitioners of the top 1% is later excluded.
 
 **Addressed on 30 November 2026**: SHAP contributions explain each prediction
 (three main factors per claim), global importance is measured by permutation,

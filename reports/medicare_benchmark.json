@@ -1,0 +1,234 @@
+{
+  "horizon_years": 3,
+  "development": {
+    "years": [
+      2018,
+      2019,
+      2020
+    ],
+    "positives_by_year": {
+      "2018": 101,
+      "2019": 120,
+      "2020": 121
+    },
+    "results": {
+      "xgboost/both": {
+        "auc_by_year": [
+          0.7857,
+          0.7838,
+          0.8181
+        ],
+        "auc_mean": 0.7959
+      },
+      "xgboost_small/both": {
+        "auc_by_year": [
+          0.7951,
+          0.7799,
+          0.8039
+        ],
+        "auc_mean": 0.793
+      },
+      "random_forest/both": {
+        "auc_by_year": [
+          0.7725,
+          0.7758,
+          0.8118
+        ],
+        "auc_mean": 0.7867
+      },
+      "xgboost/amounts": {
+        "auc_by_year": [
+          0.7739,
+          0.7712,
+          0.8029
+        ],
+        "auc_mean": 0.7827
+      },
+      "xgboost/ranks": {
+        "auc_by_year": [
+          0.7635,
+          0.7918,
+          0.7913
+        ],
+        "auc_mean": 0.7822
+      },
+      "xgboost_small/amounts": {
+        "auc_by_year": [
+          0.7772,
+          0.7627,
+          0.7964
+        ],
+        "auc_mean": 0.7788
+      },
+      "logistic_regression/amounts": {
+        "auc_by_year": [
+          0.7506,
+          0.7924,
+          0.7862
+        ],
+        "auc_mean": 0.7764
+      },
+      "xgboost_small/ranks": {
+        "auc_by_year": [
+          0.7689,
+          0.7634,
+          0.7865
+        ],
+        "auc_mean": 0.7729
+      },
+      "logistic_regression/both": {
+        "auc_by_year": [
+          0.7469,
+          0.7743,
+          0.7969
+        ],
+        "auc_mean": 0.7727
+      },
+      "logistic_regression/ranks": {
+        "auc_by_year": [
+          0.7453,
+          0.7793,
+          0.7844
+        ],
+        "auc_mean": 0.7697
+      },
+      "random_forest/amounts": {
+        "auc_by_year": [
+          0.7518,
+          0.7627,
+          0.7874
+        ],
+        "auc_mean": 0.7673
+      },
+      "random_forest/ranks": {
+        "auc_by_year": [
+          0.7515,
+          0.7726,
+          0.7774
+        ],
+        "auc_mean": 0.7672
+      },
+      "baseline_specialty_and_amount": {
+        "auc_by_year": [
+          0.6325,
+          0.6804,
+          0.7074
+        ],
+        "auc_mean": 0.6734
+      },
+      "baseline_amount_paid": {
+        "auc_by_year": [
+          0.5592,
+          0.5796,
+          0.5941
+        ],
+        "auc_mean": 0.5776
+      }
+    },
+    "selected": "xgboost/both",
+    "best_baseline": "baseline_specialty_and_amount"
+  },
+  "final_test": {
+    "year": 2023,
+    "trained_on": [
+      2013,
+      2014,
+      2015,
+      2016,
+      2017,
+      2018,
+      2019,
+      2020
+    ],
+    "practitioners": 1196526,
+    "positives": 93,
+    "results": {
+      "baseline_amount_paid": {
+        "auc": {
+          "value": 0.5745,
+          "ci95_low": 0.5117,
+          "ci95_high": 0.638
+        },
+        "capture": [
+          {
+            "capacity": 0.01,
+            "claims_investigated": 11965,
+            "share_of_frauds_found": 0.043,
+            "precision": 0.0003
+          },
+          {
+            "capacity": 0.05,
+            "claims_investigated": 59826,
+            "share_of_frauds_found": 0.1398,
+            "precision": 0.0002
+          },
+          {
+            "capacity": 0.1,
+            "claims_investigated": 119652,
+            "share_of_frauds_found": 0.2043,
+            "precision": 0.0002
+          }
+        ]
+      },
+      "baseline_specialty_and_amount": {
+        "auc": {
+          "value": 0.6958,
+          "ci95_low": 0.6407,
+          "ci95_high": 0.7492
+        },
+        "capture": [
+          {
+            "capacity": 0.01,
+            "claims_investigated": 11965,
+            "share_of_frauds_found": 0.0753,
+            "precision": 0.0006
+          },
+          {
+            "capacity": 0.05,
+            "claims_investigated": 59826,
+            "share_of_frauds_found": 0.1915,
+            "precision": 0.0003
+          },
+          {
+            "capacity": 0.1,
+            "claims_investigated": 119652,
+            "share_of_frauds_found": 0.2903,
+            "precision": 0.0002
+          }
+        ]
+      },
+      "xgboost/both": {
+        "auc": {
+          "value": 0.8003,
+          "ci95_low": 0.7531,
+          "ci95_high": 0.8435
+        },
+        "capture": [
+          {
+            "capacity": 0.01,
+            "claims_investigated": 11965,
+            "share_of_frauds_found": 0.1398,
+            "precision": 0.0011
+          },
+          {
+            "capacity": 0.05,
+            "claims_investigated": 59826,
+            "share_of_frauds_found": 0.3226,
+            "precision": 0.0005
+          },
+          {
+            "capacity": 0.1,
+            "claims_investigated": 119652,
+            "share_of_frauds_found": 0.4624,
+            "precision": 0.0004
+          }
+        ]
+      }
+    },
+    "auc_gain_over_best_baseline": {
+      "value": 0.1045,
+      "ci95_low": 0.0577,
+      "ci95_high": 0.1551
+    }
+  }
+}

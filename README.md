@@ -101,7 +101,7 @@ python -m mlflow ui --backend-store-uri sqlite:///mlflow.db
 
 ## Results and evaluation
 
-**Except for the public benchmark below, all the figures in this section are measured on synthetic data.** The generator injects correlations between the label and the features, so the metrics mostly show that the model recovers them; neither the calibration nor the saving per claim carries over to a real portfolio, where prevalence, costs and investigation capacity differ.
+**Except for the two public benchmarks below, all the figures in this section are measured on synthetic data.** The generator injects correlations between the label and the features, so the metrics mostly show that the model recovers them; neither the calibration nor the saving per claim carries over to a real portfolio, where prevalence, costs and investigation capacity differ.
 
 On the synthetic dataset, XGBoost is the model selected by the penalised robust score; this choice remains a prototype trade-off, not evidence of performance on real claims.
 
@@ -147,7 +147,30 @@ A real deployment would set the threshold with the business, from its actual cos
 
 The agent's `score_claim` tool returns the investigation recommendation based on this threshold and the **three factors that weigh most on the claim's score**: exact SHAP contributions computed by XGBoost (`pred_contribs`), with no extra dependency. Global importance is measured by permutation on the test set: the valid phone number and the provider's claim count over 30 days dominate (AUC loss of about 0.065 each).
 
-### Same method on public claims
+### Real health insurance data: Medicare
+
+`src/ml/medicare_benchmark.py` applies the approach to real, recent health insurance data: the [yearly Medicare activity of US practitioners](https://data.cms.gov/provider-summary-by-type-of-service/medicare-physician-other-practitioners/medicare-physician-other-practitioners-by-provider) (CMS) and the [official list of excluded practitioners](https://oig.hhs.gov/exclusions/) (HHS-OIG). From one year of activity, the model ranks practitioners by their risk of being **excluded for a fraud-related reason in the next three years**.
+
+The model was chosen on 2018-2020, each year scored by a model trained only on labels already known at the time. It was then trained on 2013-2020 and tested once on the 2023 activity: 1,196,526 practitioners, 93 of them excluded for fraud between 2024 and November 2026.
+
+| Test on 2023 | AUC [95% CI] | Positives in the top 1% | In the top 10% |
+|---|---|---:|---:|
+| Amount paid by Medicare | 0.575 [0.512; 0.638] | 4% | 20% |
+| Past rate per specialty and amount band | 0.696 [0.641; 0.749] | 8% | 29% |
+| **XGBoost (selected)** | **0.800 [0.753; 0.844]** | **14%** | **46%** |
+
+The gain over the best simple rule is **+0.105 AUC, 95% CI [0.058; 0.155]**, in line with the development years (0.796 against 0.673 on average).
+
+What this does not show:
+
+- **It cannot be used to accuse anyone.** Exclusions are so rare that only about 1 in 1,000 practitioners of the top 1% is later excluded: the score can order a review, nothing more.
+- An exclusion is not the same thing as fraud. It comes years after the facts, most fraud never leads to one, and most rows of the list have no practitioner number, so some positives are missed.
+- The 2023 activity file was published in 2025: some of the 2024-2025 exclusions were already known by then. The third year of the window is not quite complete.
+- It scores practitioners, not claims, in the US system. The optical model of the demo is still trained on synthetic data, and the app does not use this model.
+
+Names, addresses, states and patient race, sex and income are never read, and the report holds no individual result. To reproduce (about 5 GB to download, 1 GB kept): `python -m src.ml.medicare_data`, then `python -m src.ml.medicare_benchmark --final`. The list of exclusions is updated every month, so a later download can change the labels slightly (last exclusion in the file used: 19 November 2026). Report: `reports/medicare_benchmark.json`.
+
+### Same method on public car claims
 
 To test the method on claims the project did not generate, `src/ml/public_benchmark.py` trains the same three candidates, with the same selection rule, on a [public dataset of 15,420 car insurance claims](https://www.kaggle.com/datasets/shivamb/vehicle-claim-fraud-detection) (1994-1996, 6% labelled as fraud, CC0 on Kaggle). Training and selection use 1994-1995; 1996 is the test. The baseline is a rule with two fields: the past fraud rate for the party at fault and the type of cover.
 
