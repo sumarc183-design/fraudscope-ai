@@ -11,6 +11,7 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) and 
 - **Medicare benchmark** (`python -m src.ml.medicare_benchmark`): real activity of about a
   million US practitioners a year and later exclusions for fraud, trained on 2013-2020 and
   tested once on 2023. AUC 0.800, against 0.696 for the best simple rule.
+- **Demo**: a second page shows the aggregated Medicare results, read from the report.
 - **Public car claims benchmark** (`python -m src.ml.public_benchmark`): the same candidates and
   selection rule on 15,420 public car insurance claims, trained on 1994-1995 and tested on
   1996. The selected model does no better there than a two-field rule.

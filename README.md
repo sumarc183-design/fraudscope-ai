@@ -23,11 +23,15 @@ The regulatory corpus (`docs/reglementation/`) and the RAG evaluation questions 
 
 ## Offline demo preview
 
-**Live demo: [fraudscope-ai.streamlit.app](https://fraudscope-ai.streamlit.app/)** (offline mode, synthetic data). The app may take about thirty seconds to wake up after a period of inactivity.
+**Live demo: [fraudscope-ai.streamlit.app](https://fraudscope-ai.streamlit.app/)** (claim investigation in offline mode on synthetic data, and results on real Medicare data). The app may take about thirty seconds to wake up after a period of inactivity.
 
 | Heuristic indicator | Rule for each signal |
 |---|---|
 | ![Heuristic demo indicator, not a probability, and detected signals](docs/screenshots/offline-risk-report.png) | ![Optical regulatory rule cited for each detected signal](docs/screenshots/offline-sources-report.png) |
+
+The second page of the demo shows the aggregated results of the [Medicare benchmark](#real-health-insurance-data-medicare), on real public data:
+
+![Medicare results page: share of later exclusions found by the model and by two simple rules](docs/screenshots/medicare-results.png)
 
 <details>
 <summary>See the Streamlit form</summary>
@@ -159,14 +163,14 @@ The model was chosen on 2018-2020, each year scored by a model trained only on l
 | Past rate per specialty and amount band | 0.696 [0.641; 0.749] | 8% | 29% |
 | **XGBoost (selected)** | **0.800 [0.753; 0.844]** | **14%** | **46%** |
 
-The gain over the best simple rule is **+0.105 AUC, 95% CI [0.058; 0.155]**, in line with the development years (0.796 against 0.673 on average).
+The gain over the best simple rule is **+0.104 AUC, 95% CI [0.058; 0.155]**, in line with the development years (0.796 against 0.673 on average).
 
 What this does not show:
 
 - **It cannot be used to accuse anyone.** Exclusions are so rare that only about 1 in 1,000 practitioners of the top 1% is later excluded: the score can order a review, nothing more.
 - An exclusion is not the same thing as fraud. It comes years after the facts, most fraud never leads to one, and most rows of the list have no practitioner number, so some positives are missed.
 - The 2023 activity file was published in 2025: some of the 2024-2025 exclusions were already known by then. The third year of the window is not quite complete.
-- It scores practitioners, not claims, in the US system. The optical model of the demo is still trained on synthetic data, and the app does not use this model.
+- It scores practitioners, not claims, in the US system. The optical model of the demo is still trained on synthetic data, and the claim investigation does not use this model: the app only shows its aggregated results.
 
 Names, addresses, states and patient race, sex and income are never read, and the report holds no individual result. To reproduce (about 5 GB to download, 1 GB kept): `python -m src.ml.medicare_data`, then `python -m src.ml.medicare_benchmark --final`. The list of exclusions is updated every month, so a later download can change the labels slightly (last exclusion in the file used: 19 November 2026). Report: `reports/medicare_benchmark.json`.
 
