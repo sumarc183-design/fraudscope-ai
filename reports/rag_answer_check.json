@@ -1,0 +1,1516 @@
+{
+  "llm": "ollama/qwen2.5:7b",
+  "summary": {
+    "calibration": {
+      "answerable_answered": {
+        "topic_only": "22/22",
+        "with_check": "19/22"
+      },
+      "unanswerable_refused": {
+        "topic_only": "11/12",
+        "with_check": "12/12"
+      },
+      "quote_from_expected_guide": "19/19",
+      "unchecked": 0
+    },
+    "near_scope": {
+      "answerable_answered": {
+        "topic_only": "0/0",
+        "with_check": "0/0"
+      },
+      "unanswerable_refused": {
+        "topic_only": "3/12",
+        "with_check": "12/12"
+      },
+      "quote_from_expected_guide": "0/0",
+      "unchecked": 0
+    },
+    "evaluation": {
+      "answerable_answered": {
+        "topic_only": "32/34",
+        "with_check": "31/34"
+      },
+      "unanswerable_refused": {
+        "topic_only": "7/10",
+        "with_check": "10/10"
+      },
+      "quote_from_expected_guide": "31/31",
+      "unchecked": 0
+    },
+    "fresh": {
+      "answerable_answered": {
+        "topic_only": "18/20",
+        "with_check": "17/20"
+      },
+      "unanswerable_refused": {
+        "topic_only": "7/20",
+        "with_check": "19/20"
+      },
+      "quote_from_expected_guide": "17/17",
+      "unchecked": 0
+    }
+  },
+  "questions": {
+    "calibration": [
+      {
+        "question": "À partir de quel centile le prix d'une monture doit-il être contrôlé ?",
+        "answerable": true,
+        "expected_sources": [
+          "01_seuils_prix.md"
+        ],
+        "on_topic": true,
+        "check": "answered",
+        "quote": "Tout dossier dont le prix de la monture facturée dépasse le 90e centile de la distribution observée sur les 12 derniers mois doit faire l'objet d'une vérification manuelle complémentaire.",
+        "quote_source": "01_seuils_prix.md",
+        "check_seconds": 11.0
+      },
+      {
+        "question": "Les verres progressifs avec traitement anti-reflet font-ils l'objet d'une attention particulière ?",
+        "answerable": true,
+        "expected_sources": [
+          "01_seuils_prix.md"
+        ],
+        "on_topic": true,
+        "check": "answered",
+        "quote": "Le même principe de seuil au 90e centile s'applique au prix des verres, avec une attention particulière portée aux verres progressifs et aux traitements optiques additionnels (anti-reflet, photochromique), dont la tarification est plus hétérogène et donc plus propice à la sur-facturation.",
+        "quote_source": "01_seuils_prix.md",
+        "check_seconds": 33.4
+      },
+      {
+        "question": "Un rapport de prix inhabituel entre la monture et les verres doit-il être signalé ?",
+        "answerable": true,
+        "expected_sources": [
+          "01_seuils_prix.md"
+        ],
+        "on_topic": true,
+        "check": "answered",
+        "quote": "Un écart significatif entre le rapport prix monture/prix verres et la moyenne du marché pour une même gamme doit être signalé, même si aucun des deux prix pris isolément ne dépasse le seuil du 90e centile.",
+        "quote_source": "01_seuils_prix.md",
+        "check_seconds": 23.8
+      },
+      {
+        "question": "Quelles pièces demander quand le prix des lunettes dépasse le seuil ?",
+        "answerable": true,
+        "expected_sources": [
+          "01_seuils_prix.md"
+        ],
+        "on_topic": true,
+        "check": "not_answered",
+        "quote": "",
+        "quote_source": null,
+        "check_seconds": 24.3
+      },
+      {
+        "question": "Que signifie le sigle DPEC dans un dossier optique ?",
+        "answerable": true,
+        "expected_sources": [
+          "02_coherence_dpec_rc.md"
+        ],
+        "on_topic": true,
+        "check": "answered",
+        "quote": "DPEC (Dernière Prescription En Cours) : la correction optique déclarée par le bénéficiaire au moment de la réclamation.",
+        "quote_source": "02_coherence_dpec_rc.md",
+        "check_seconds": 6.0
+      },
+      {
+        "question": "Quel justificatif exiger quand la correction déclarée s'éloigne de la correction de référence ?",
+        "answerable": true,
+        "expected_sources": [
+          "02_coherence_dpec_rc.md"
+        ],
+        "on_topic": true,
+        "check": "answered",
+        "quote": "Un écart entre la DPEC déclarée et la RC de référence supérieur à 1,5 dioptrie doit systématiquement déclencher une demande de justificatif (nouvelle ordonnance datée de moins de 3 ans, ou compte-rendu d'examen ophtalmologique).",
+        "quote_source": "02_coherence_dpec_rc.md",
+        "check_seconds": 28.6
+      },
+      {
+        "question": "Comment vérifier une correction déclarée quand le dossier n'a aucune référence de correction ?",
+        "answerable": true,
+        "expected_sources": [
+          "02_coherence_dpec_rc.md"
+        ],
+        "on_topic": true,
+        "check": "answered",
+        "quote": "Lorsque le dossier ne comporte aucune RC de référence (primo-souscription, absence d'historique), la vérification porte uniquement sur la cohérence interne de la DPEC déclarée (plausibilité clinique au regard de l'âge du bénéficiaire, cohérence entre œil droit et œil gauche).",
+        "quote_source": "02_coherence_dpec_rc.md",
+        "check_seconds": 24.1
+      },
+      {
+        "question": "Un écart de dioptries suffit-il seul à caractériser une fraude ?",
+        "answerable": true,
+        "expected_sources": [
+          "02_coherence_dpec_rc.md"
+        ],
+        "on_topic": true,
+        "check": "answered",
+        "quote": "Un écart DPEC/RC isolé, sans autre facteur de risque associé, est rarement suffisant pour caractériser une fraude.",
+        "quote_source": "02_coherence_dpec_rc.md",
+        "check_seconds": 24.4
+      },
+      {
+        "question": "Combien de dossiers en un mois rendent un opticien suspect ?",
+        "answerable": true,
+        "expected_sources": [
+          "03_reclamations_groupees.md"
+        ],
+        "on_topic": true,
+        "check": "answered",
+        "quote": "Un volume anormalement élevé de réclamations émises par un même professionnel de santé ou opticien sur une courte période constitue un signal de risque au niveau du prestataire, indépendamment du score individuel de chaque dossier.",
+        "quote_source": "03_reclamations_groupees.md",
+        "check_seconds": 30.7
+      },
+      {
+        "question": "Quels autres indicateurs surveiller chez un prestataire très actif ?",
+        "answerable": true,
+        "expected_sources": [
+          "03_reclamations_groupees.md"
+        ],
+        "on_topic": true,
+        "check": "answered",
+        "quote": "- Concentration géographique inhabituelle des bénéficiaires pour un même prestataire (bénéficiaires ne résidant pas dans la zone de chalandise habituelle du praticien)\n- Régularité suspecte des montants facturés (montants identiques ou très proches sur plusieurs dossiers différents)\n- Proportion anormale de réclamations le week-end ou en dehors des horaires d'ouverture habituels du cabinet",
+        "quote_source": "03_reclamations_groupees.md",
+        "check_seconds": 34.2
+      },
+      {
+        "question": "Que faire des dossiers d'un prestataire qui dépasse le volume autorisé ?",
+        "answerable": true,
+        "expected_sources": [
+          "03_reclamations_groupees.md"
+        ],
+        "on_topic": true,
+        "check": "answered",
+        "quote": "En cas de dépassement du seuil de 5 réclamations/30 jours : 1. Consolider l'ensemble des dossiers du prestataire sur la période 2. Vérifier si un ou plusieurs dossiers présentent également un signal de prix élevé ou d'écart DPEC/RC 3. Transmettre le dossier consolidé au service investigation fraude pour décision d'audit du prestataire",
+        "quote_source": "03_reclamations_groupees.md",
+        "check_seconds": 35.1
+      },
+      {
+        "question": "Le score individuel tient-il compte de l'historique du prestataire ?",
+        "answerable": true,
+        "expected_sources": [
+          "03_reclamations_groupees.md"
+        ],
+        "on_topic": true,
+        "check": "answered",
+        "quote": "Le score de fraude calculé au niveau du dossier (voir modèle de scoring) n'intègre pas nécessairement l'historique complet du prestataire au moment du calcul.",
+        "quote_source": "03_reclamations_groupees.md",
+        "check_seconds": 25.6
+      },
+      {
+        "question": "Une facture datée d'un jour férié doit-elle être vérifiée ?",
+        "answerable": true,
+        "expected_sources": [
+          "04_jour_reclamation_coherence.md"
+        ],
+        "on_topic": true,
+        "check": "answered",
+        "quote": "Une réclamation associée à une date d'acte tombant un dimanche ou un jour férié doit être rapprochée des horaires d'ouverture déclarés du praticien ou de l'opticien concerné. Si l'établissement n'est pas habituellement ouvert ce jour-là, la réclamation doit être signalée pour vérification.",
+        "quote_source": "04_jour_reclamation_coherence.md",
+        "check_seconds": 31.3
+      },
+      {
+        "question": "Un téléphone partagé par plusieurs bénéficiaires est-il un signal ?",
+        "answerable": true,
+        "expected_sources": [
+          "04_jour_reclamation_coherence.md"
+        ],
+        "on_topic": true,
+        "check": "not_answered",
+        "quote": "",
+        "quote_source": null,
+        "check_seconds": 19.4
+      },
+      {
+        "question": "Quand peut-on suspendre temporairement un remboursement ?",
+        "answerable": true,
+        "expected_sources": [
+          "04_jour_reclamation_coherence.md"
+        ],
+        "on_topic": true,
+        "check": "not_answered",
+        "quote": "",
+        "quote_source": null,
+        "check_seconds": 20.1
+      },
+      {
+        "question": "Les actes du dimanche sont-ils souvent légitimes ?",
+        "answerable": true,
+        "expected_sources": [
+          "04_jour_reclamation_coherence.md"
+        ],
+        "on_topic": true,
+        "check": "answered",
+        "quote": "une part significative des réclamations du dimanche correspond à des actes légitimes (urgences, structures ouvertes 7j/7).",
+        "quote_source": "04_jour_reclamation_coherence.md",
+        "check_seconds": 25.7
+      },
+      {
+        "question": "Quel prix de couronne en céramique déclenche un contrôle ?",
+        "answerable": true,
+        "expected_sources": [
+          "05_seuils_prix_dentaire.md"
+        ],
+        "on_topic": true,
+        "check": "answered",
+        "quote": "Tout dossier dont le prix d'une couronne céramique dépasse le 90e centile de la distribution des prix de couronne céramique observée sur les 12 derniers mois doit faire l'objet d'une vérification manuelle.",
+        "quote_source": "05_seuils_prix_dentaire.md",
+        "check_seconds": 29.7
+      },
+      {
+        "question": "Poser trois implants dentaires le même jour est-il suspect ?",
+        "answerable": true,
+        "expected_sources": [
+          "05_seuils_prix_dentaire.md"
+        ],
+        "on_topic": true,
+        "check": "answered",
+        "quote": "La pose de plus de deux implants dentaires lors d'une même séance doit être signalée, sauf lorsqu'une justification médicale documentée explique la réalisation de ces actes au cours d'une intervention unique.",
+        "quote_source": "05_seuils_prix_dentaire.md",
+        "check_seconds": 27.5
+      },
+      {
+        "question": "Quel écart entre devis dentaire et facture faut-il signaler ?",
+        "answerable": true,
+        "expected_sources": [
+          "05_seuils_prix_dentaire.md"
+        ],
+        "on_topic": true,
+        "check": "answered",
+        "quote": "Un écart supérieur à 20 % entre le devis dentaire initial et la facture finale doit être signalé, sauf complication peropératoire documentée ayant entraîné une modification justifiée des soins réalisés.",
+        "quote_source": "05_seuils_prix_dentaire.md",
+        "check_seconds": 29.7
+      },
+      {
+        "question": "Un séjour hospitalier plus long que la moyenne doit-il être vérifié ?",
+        "answerable": true,
+        "expected_sources": [
+          "06_hospitalisation_duree_sejour.md"
+        ],
+        "on_topic": true,
+        "check": "answered",
+        "quote": "Une durée de séjour hospitalier doit être vérifiée lorsqu'elle dépasse de plus de 50 % la durée moyenne de séjour publiée pour l'acte concerné, sauf si une complication documentée justifie cette prolongation.",
+        "quote_source": "06_hospitalisation_duree_sejour.md",
+        "check_seconds": 21.9
+      },
+      {
+        "question": "La chambre particulière facturée à chaque séjour est-elle un signal ?",
+        "answerable": true,
+        "expected_sources": [
+          "06_hospitalisation_duree_sejour.md"
+        ],
+        "on_topic": true,
+        "check": "answered",
+        "quote": "La facturation d'une chambre particulière doit être signalée lorsqu'elle est répétée sur plusieurs séjours consécutifs du même établissement sans justification médicale.",
+        "quote_source": "06_hospitalisation_duree_sejour.md",
+        "check_seconds": 20.2
+      },
+      {
+        "question": "Quelles pièces contrôler pour une prolongation d'hospitalisation ?",
+        "answerable": true,
+        "expected_sources": [
+          "06_hospitalisation_duree_sejour.md"
+        ],
+        "on_topic": true,
+        "check": "answered",
+        "quote": "contrôler les pièces justifiant une complication ou une prolongation",
+        "quote_source": "06_hospitalisation_duree_sejour.md",
+        "check_seconds": 14.8
+      },
+      {
+        "question": "Quel est le prix moyen d'une paire de lunettes en France ?",
+        "answerable": false,
+        "expected_sources": [],
+        "on_topic": true,
+        "check": "not_answered",
+        "quote": "",
+        "quote_source": null,
+        "check_seconds": 18.8
+      },
+      {
+        "question": "Comment choisir une mutuelle pour un étudiant ?",
+        "answerable": false,
+        "expected_sources": [],
+        "on_topic": false,
+        "check": null,
+        "quote": "",
+        "quote_source": null,
+        "check_seconds": null
+      },
+      {
+        "question": "Quelle est la durée de validité d'une ordonnance de kinésithérapie ?",
+        "answerable": false,
+        "expected_sources": [],
+        "on_topic": false,
+        "check": null,
+        "quote": "",
+        "quote_source": null,
+        "check_seconds": null
+      },
+      {
+        "question": "Comment obtenir une carte Vitale pour un nouveau-né ?",
+        "answerable": false,
+        "expected_sources": [],
+        "on_topic": false,
+        "check": null,
+        "quote": "",
+        "quote_source": null,
+        "check_seconds": null
+      },
+      {
+        "question": "Quel est le remboursement d'un vaccin contre la grippe ?",
+        "answerable": false,
+        "expected_sources": [],
+        "on_topic": false,
+        "check": null,
+        "quote": "",
+        "quote_source": null,
+        "check_seconds": null
+      },
+      {
+        "question": "Comment signaler un changement d'adresse à sa caisse ?",
+        "answerable": false,
+        "expected_sources": [],
+        "on_topic": false,
+        "check": null,
+        "quote": "",
+        "quote_source": null,
+        "check_seconds": null
+      },
+      {
+        "question": "Quels sont les horaires d'ouverture d'une pharmacie de garde ?",
+        "answerable": false,
+        "expected_sources": [],
+        "on_topic": false,
+        "check": null,
+        "quote": "",
+        "quote_source": null,
+        "check_seconds": null
+      },
+      {
+        "question": "Combien coûte une séance d'ostéopathie ?",
+        "answerable": false,
+        "expected_sources": [],
+        "on_topic": false,
+        "check": null,
+        "quote": "",
+        "quote_source": null,
+        "check_seconds": null
+      },
+      {
+        "question": "Comment se faire rembourser des soins à l'étranger ?",
+        "answerable": false,
+        "expected_sources": [],
+        "on_topic": false,
+        "check": null,
+        "quote": "",
+        "quote_source": null,
+        "check_seconds": null
+      },
+      {
+        "question": "Quelle est la franchise médicale sur les boîtes de médicaments ?",
+        "answerable": false,
+        "expected_sources": [],
+        "on_topic": false,
+        "check": null,
+        "quote": "",
+        "quote_source": null,
+        "check_seconds": null
+      },
+      {
+        "question": "Un employeur doit-il proposer une mutuelle d'entreprise ?",
+        "answerable": false,
+        "expected_sources": [],
+        "on_topic": false,
+        "check": null,
+        "quote": "",
+        "quote_source": null,
+        "check_seconds": null
+      },
+      {
+        "question": "Comment fonctionne le tiers payant chez le médecin ?",
+        "answerable": false,
+        "expected_sources": [],
+        "on_topic": false,
+        "check": null,
+        "quote": "",
+        "quote_source": null,
+        "check_seconds": null
+      }
+    ],
+    "near_scope": [
+      {
+        "question": "Quel est le montant en euros du 90e centile du prix des montures ?",
+        "answerable": false,
+        "expected_sources": [],
+        "on_topic": false,
+        "check": null,
+        "quote": "",
+        "quote_source": null,
+        "check_seconds": null
+      },
+      {
+        "question": "Quel est le plafond de remboursement d'une paire de verres progressifs ?",
+        "answerable": false,
+        "expected_sources": [],
+        "on_topic": true,
+        "check": "not_answered",
+        "quote": "",
+        "quote_source": null,
+        "check_seconds": 15.3
+      },
+      {
+        "question": "Sous combien de jours l'opticien doit-il envoyer la facture détaillée ?",
+        "answerable": false,
+        "expected_sources": [],
+        "on_topic": false,
+        "check": null,
+        "quote": "",
+        "quote_source": null,
+        "check_seconds": null
+      },
+      {
+        "question": "Quel écart d'axe d'astigmatisme entre la DPEC et la RC est toléré ?",
+        "answerable": false,
+        "expected_sources": [],
+        "on_topic": true,
+        "check": "not_answered",
+        "quote": "",
+        "quote_source": null,
+        "check_seconds": 1.7
+      },
+      {
+        "question": "Combien de temps la RC est-elle conservée dans le dossier médical ?",
+        "answerable": false,
+        "expected_sources": [],
+        "on_topic": true,
+        "check": "not_answered",
+        "quote": "",
+        "quote_source": null,
+        "check_seconds": 18.1
+      },
+      {
+        "question": "Quel logiciel calcule l'écart entre la DPEC et la RC ?",
+        "answerable": false,
+        "expected_sources": [],
+        "on_topic": true,
+        "check": "not_answered",
+        "quote": "",
+        "quote_source": null,
+        "check_seconds": 18.7
+      },
+      {
+        "question": "Quelle sanction financière risque un prestataire qui dépasse 5 réclamations sur 30 jours ?",
+        "answerable": false,
+        "expected_sources": [],
+        "on_topic": true,
+        "check": "not_answered",
+        "quote": "",
+        "quote_source": null,
+        "check_seconds": 21.7
+      },
+      {
+        "question": "Combien de prestataires ont été audités l'année dernière pour réclamations groupées ?",
+        "answerable": false,
+        "expected_sources": [],
+        "on_topic": true,
+        "check": "not_answered",
+        "quote": "",
+        "quote_source": null,
+        "check_seconds": 21.6
+      },
+      {
+        "question": "Quel pourcentage des réclamations du dimanche est frauduleux ?",
+        "answerable": false,
+        "expected_sources": [],
+        "on_topic": true,
+        "check": "not_answered",
+        "quote": "",
+        "quote_source": null,
+        "check_seconds": 12.2
+      },
+      {
+        "question": "Combien de temps dure la suspension temporaire du remboursement ?",
+        "answerable": false,
+        "expected_sources": [],
+        "on_topic": true,
+        "check": "not_answered",
+        "quote": "",
+        "quote_source": null,
+        "check_seconds": 20.0
+      },
+      {
+        "question": "Quel service appelle le bénéficiaire quand son numéro de téléphone est invalide ?",
+        "answerable": false,
+        "expected_sources": [],
+        "on_topic": true,
+        "check": "not_answered",
+        "quote": "",
+        "quote_source": null,
+        "check_seconds": 13.5
+      },
+      {
+        "question": "À quelle fréquence peut-on renouveler ses lentilles de contact remboursées ?",
+        "answerable": false,
+        "expected_sources": [],
+        "on_topic": false,
+        "check": null,
+        "quote": "",
+        "quote_source": null,
+        "check_seconds": null
+      }
+    ],
+    "evaluation": [
+      {
+        "question": "Quel est le seuil de prix qui déclenche une vérification manuelle sur une monture ?",
+        "answerable": true,
+        "expected_sources": [
+          "01_seuils_prix.md"
+        ],
+        "on_topic": true,
+        "check": "answered",
+        "quote": "Tout dossier dont le prix de la monture facturée dépasse le 90e centile de la distribution observée sur les 12 derniers mois doit faire l'objet d'une vérification manuelle complémentaire.",
+        "quote_source": "01_seuils_prix.md",
+        "check_seconds": 17.2
+      },
+      {
+        "question": "Quel écart entre DPEC et RC justifie une demande de justificatif ?",
+        "answerable": true,
+        "expected_sources": [
+          "02_coherence_dpec_rc.md"
+        ],
+        "on_topic": true,
+        "check": "answered",
+        "quote": "Un écart entre la DPEC déclarée et la RC de référence supérieur à 1,5 dioptrie doit systématiquement déclencher une demande de justificatif (nouvelle ordonnance datée de moins de 3 ans, ou compte-rendu d'examen ophtalmologique).",
+        "quote_source": "02_coherence_dpec_rc.md",
+        "check_seconds": 12.3
+      },
+      {
+        "question": "Combien de réclamations d'un même prestataire sur 30 jours sont considérées comme suspectes ?",
+        "answerable": true,
+        "expected_sources": [
+          "03_reclamations_groupees.md"
+        ],
+        "on_topic": true,
+        "check": "answered",
+        "quote": "Un prestataire ayant émis plus de 5 réclamations remboursables sur une fenêtre glissante de 30 jours doit être signalé pour revue, même si aucun dossier individuel ne dépasse les seuils de prix habituels.",
+        "quote_source": "03_reclamations_groupees.md",
+        "check_seconds": 15.5
+      },
+      {
+        "question": "Une réclamation faite un dimanche est-elle automatiquement considérée comme frauduleuse ?",
+        "answerable": true,
+        "expected_sources": [
+          "04_jour_reclamation_coherence.md"
+        ],
+        "on_topic": true,
+        "check": "answered",
+        "quote": "Une réclamation associée à une date d'acte tombant un dimanche ou un jour férié doit être rapprochée des horaires d'ouverture déclarés du praticien ou de l'opticien concerné. Si l'établissement n'est pas habituellement ouvert ce jour-là, la réclamation doit être signalée pour vérification.",
+        "quote_source": "04_jour_reclamation_coherence.md",
+        "check_seconds": 22.5
+      },
+      {
+        "question": "Que faire si le numéro de téléphone du bénéficiaire est invalide ?",
+        "answerable": true,
+        "expected_sources": [
+          "04_jour_reclamation_coherence.md"
+        ],
+        "on_topic": true,
+        "check": "answered",
+        "quote": "Un numéro de téléphone invalide, inexistant, ou associé à plusieurs bénéficiaires distincts dans la base doit être signalé. Cette vérification relève du contrôle de cohérence administrative de base, et son échec ne doit jamais, à lui seul, entraîner un refus de remboursement — il justifie uniquement une demande de mise à jour des coordonnées et, en cas de récidive sur plusieurs dossiers liés, une vérification renforcée.",
+        "quote_source": "04_jour_reclamation_coherence.md",
+        "check_seconds": 16.1
+      },
+      {
+        "question": "Quel est le seuil de prix qui déclenche une vérification manuelle sur une couronne céramique ?",
+        "answerable": true,
+        "expected_sources": [
+          "05_seuils_prix_dentaire.md"
+        ],
+        "on_topic": true,
+        "check": "answered",
+        "quote": "Tout dossier dont le prix d'une couronne céramique dépasse le 90e centile de la distribution des prix de couronne céramique observée sur les 12 derniers mois doit faire l'objet d'une vérification manuelle.",
+        "quote_source": "05_seuils_prix_dentaire.md",
+        "check_seconds": 27.6
+      },
+      {
+        "question": "Combien d'implants dentaires posés lors d'une même séance déclenchent un signalement ?",
+        "answerable": true,
+        "expected_sources": [
+          "05_seuils_prix_dentaire.md"
+        ],
+        "on_topic": true,
+        "check": "answered",
+        "quote": "La pose de plus de deux implants dentaires lors d'une même séance doit être signalée, sauf lorsqu'une justification médicale documentée explique la réalisation de ces actes au cours d'une intervention unique.",
+        "quote_source": "05_seuils_prix_dentaire.md",
+        "check_seconds": 24.9
+      },
+      {
+        "question": "Quel écart entre un devis dentaire et la facture finale doit être signalé ?",
+        "answerable": true,
+        "expected_sources": [
+          "05_seuils_prix_dentaire.md"
+        ],
+        "on_topic": true,
+        "check": "answered",
+        "quote": "Un écart supérieur à 20 % entre le devis dentaire initial et la facture finale doit être signalé, sauf complication peropératoire documentée ayant entraîné une modification justifiée des soins réalisés.",
+        "quote_source": "05_seuils_prix_dentaire.md",
+        "check_seconds": 25.8
+      },
+      {
+        "question": "Quand une durée de séjour hospitalier doit-elle être vérifiée ?",
+        "answerable": true,
+        "expected_sources": [
+          "06_hospitalisation_duree_sejour.md"
+        ],
+        "on_topic": true,
+        "check": "answered",
+        "quote": "Une durée de séjour hospitalier doit être vérifiée lorsqu'elle dépasse de plus de 50 % la durée moyenne de séjour publiée pour l'acte concerné, sauf si une complication documentée justifie cette prolongation.",
+        "quote_source": "06_hospitalisation_duree_sejour.md",
+        "check_seconds": 18.6
+      },
+      {
+        "question": "Dans quel cas la facturation d'une chambre particulière doit-elle être signalée ?",
+        "answerable": true,
+        "expected_sources": [
+          "06_hospitalisation_duree_sejour.md"
+        ],
+        "on_topic": true,
+        "check": "answered",
+        "quote": "La facturation d'une chambre particulière doit être signalée lorsqu'elle est répétée sur plusieurs séjours consécutifs du même établissement sans justification médicale.",
+        "quote_source": "06_hospitalisation_duree_sejour.md",
+        "check_seconds": 16.6
+      },
+      {
+        "question": "Quel prestataire de soins optiques dépassant combien de réclamations sur 30 jours doit être vérifié pour risque de fraude en réseau ?",
+        "answerable": true,
+        "expected_sources": [
+          "03_reclamations_groupees.md"
+        ],
+        "on_topic": true,
+        "check": "answered",
+        "quote": "Un prestataire ayant émis plus de 5 réclamations remboursables sur une fenêtre glissante de 30 jours doit être signalé pour revue, même si aucun dossier individuel ne dépasse les seuils de prix habituels.",
+        "quote_source": "03_reclamations_groupees.md",
+        "check_seconds": 25.1
+      },
+      {
+        "question": "Quels traitements de verres demandent une attention particulière lors du contrôle des prix ?",
+        "answerable": true,
+        "expected_sources": [
+          "01_seuils_prix.md"
+        ],
+        "on_topic": true,
+        "check": "answered",
+        "quote": "Le même principe de seuil au 90e centile s'applique au prix des verres, avec une attention particulière portée aux verres progressifs et aux traitements optiques additionnels (anti-reflet, photochromique), dont la tarification est plus hétérogène et donc plus propice à la sur-facturation.",
+        "quote_source": "01_seuils_prix.md",
+        "check_seconds": 22.2
+      },
+      {
+        "question": "Le seuil de prix des verres est-il calculé comme celui des montures ?",
+        "answerable": true,
+        "expected_sources": [
+          "01_seuils_prix.md"
+        ],
+        "on_topic": true,
+        "check": "answered",
+        "quote": "Le même principe de seuil au 90e centile s'applique au prix des verres,",
+        "quote_source": "01_seuils_prix.md",
+        "check_seconds": 14.9
+      },
+      {
+        "question": "Faut-il signaler un rapport monture / verres atypique si aucun des deux prix ne dépasse son seuil ?",
+        "answerable": true,
+        "expected_sources": [
+          "01_seuils_prix.md"
+        ],
+        "on_topic": true,
+        "check": "answered",
+        "quote": "Un écart significatif entre le rapport prix monture/prix verres et la moyenne du marché pour une même gamme doit être signalé, même si aucun des deux prix pris isolément ne dépasse le seuil du 90e centile.",
+        "quote_source": "01_seuils_prix.md",
+        "check_seconds": 24.0
+      },
+      {
+        "question": "Quels documents contrôler quand une monture est facturée très cher ?",
+        "answerable": true,
+        "expected_sources": [
+          "01_seuils_prix.md"
+        ],
+        "on_topic": true,
+        "check": "answered",
+        "quote": "Tout dossier dont le prix de la monture facturée dépasse le 90e centile de la distribution observée sur les 12 derniers mois doit faire l'objet d'une vérification manuelle complémentaire. Cette vérification porte sur : - la cohérence entre le prix facturé et le prix catalogue du fournisseur - la présence d'une facture détaillée avec numéro de série de la monture - l'absence de facturation groupée avec d'autres actes non liés",
+        "quote_source": "01_seuils_prix.md",
+        "check_seconds": 28.2
+      },
+      {
+        "question": "Que signifie le sigle DPEC ?",
+        "answerable": true,
+        "expected_sources": [
+          "02_coherence_dpec_rc.md"
+        ],
+        "on_topic": true,
+        "check": "answered",
+        "quote": "DPEC (Dernière Prescription En Cours) : la correction optique déclarée par le bénéficiaire au moment de la réclamation.",
+        "quote_source": "02_coherence_dpec_rc.md",
+        "check_seconds": 18.7
+      },
+      {
+        "question": "Quel justificatif peut expliquer un écart important de correction optique ?",
+        "answerable": true,
+        "expected_sources": [
+          "02_coherence_dpec_rc.md"
+        ],
+        "on_topic": true,
+        "check": "answered",
+        "quote": "Un écart entre la DPEC déclarée et la RC de référence supérieur à 1,5 dioptrie doit systématiquement déclencher une demande de justificatif (nouvelle ordonnance datée de moins de 3 ans, ou compte-rendu d'examen ophtalmologique).",
+        "quote_source": "02_coherence_dpec_rc.md",
+        "check_seconds": 23.3
+      },
+      {
+        "question": "Comment vérifier la correction déclarée quand le bénéficiaire n'a aucun historique ?",
+        "answerable": true,
+        "expected_sources": [
+          "02_coherence_dpec_rc.md"
+        ],
+        "on_topic": true,
+        "check": "answered",
+        "quote": "Lorsque le dossier ne comporte aucune RC de référence (primo-souscription, absence d'historique), la vérification porte uniquement sur la cohérence interne de la DPEC déclarée (plausibilité clinique au regard de l'âge du bénéficiaire, cohérence entre œil droit et œil gauche).",
+        "quote_source": "02_coherence_dpec_rc.md",
+        "check_seconds": 24.9
+      },
+      {
+        "question": "Un écart de correction suffit-il à lui seul à caractériser une fraude ?",
+        "answerable": true,
+        "expected_sources": [
+          "02_coherence_dpec_rc.md"
+        ],
+        "on_topic": true,
+        "check": "answered",
+        "quote": "Un écart DPEC/RC isolé, sans autre facteur de risque associé, est rarement suffisant pour caractériser une fraude.",
+        "quote_source": "02_coherence_dpec_rc.md",
+        "check_seconds": 19.7
+      },
+      {
+        "question": "Quelles causes légitimes peuvent expliquer une différence entre la correction déclarée et la correction de référence ?",
+        "answerable": true,
+        "expected_sources": [
+          "02_coherence_dpec_rc.md"
+        ],
+        "on_topic": true,
+        "check": "answered",
+        "quote": "Un écart entre la DPEC déclarée et la RC de référence supérieur à 1,5 dioptrie doit systématiquement déclencher une demande de justificatif (nouvelle ordonnance datée de moins de 3 ans, ou compte-rendu d'examen ophtalmologique).",
+        "quote_source": "02_coherence_dpec_rc.md",
+        "check_seconds": 20.0
+      },
+      {
+        "question": "Quels autres indicateurs surveiller chez un opticien très actif ?",
+        "answerable": true,
+        "expected_sources": [
+          "03_reclamations_groupees.md"
+        ],
+        "on_topic": false,
+        "check": null,
+        "quote": "",
+        "quote_source": null,
+        "check_seconds": null
+      },
+      {
+        "question": "Que faire après avoir repéré un prestataire au-dessus du seuil mensuel de réclamations ?",
+        "answerable": true,
+        "expected_sources": [
+          "03_reclamations_groupees.md"
+        ],
+        "on_topic": true,
+        "check": "answered",
+        "quote": "En cas de dépassement du seuil de 5 réclamations/30 jours : 1. Consolider l'ensemble des dossiers du prestataire sur la période 2. Vérifier si un ou plusieurs dossiers présentent également un signal de prix élevé ou d'écart DPEC/RC 3. Transmettre le dossier consolidé au service investigation fraude pour décision d'audit du prestataire",
+        "quote_source": "03_reclamations_groupees.md",
+        "check_seconds": 24.0
+      },
+      {
+        "question": "Le contrôle du volume par prestataire remplace-t-il le score du dossier ?",
+        "answerable": true,
+        "expected_sources": [
+          "03_reclamations_groupees.md"
+        ],
+        "on_topic": true,
+        "check": "answered",
+        "quote": "La vérification du volume de réclamations par prestataire est donc un contrôle complémentaire, appliqué en parallèle du score individuel, et non un substitut à celui-ci.",
+        "quote_source": "03_reclamations_groupees.md",
+        "check_seconds": 22.9
+      },
+      {
+        "question": "Des montants facturés identiques sur plusieurs dossiers sont-ils un signal ?",
+        "answerable": true,
+        "expected_sources": [
+          "03_reclamations_groupees.md"
+        ],
+        "on_topic": true,
+        "check": "answered",
+        "quote": "Régularité suspecte des montants facturés (montants identiques ou très proches sur plusieurs dossiers différents)",
+        "quote_source": "03_reclamations_groupees.md",
+        "check_seconds": 22.8
+      },
+      {
+        "question": "Une réclamation datée d'un jour férié doit-elle être vérifiée ?",
+        "answerable": true,
+        "expected_sources": [
+          "04_jour_reclamation_coherence.md"
+        ],
+        "on_topic": true,
+        "check": "answered",
+        "quote": "Une réclamation associée à une date d'acte tombant un dimanche ou un jour férié doit être rapprochée des horaires d'ouverture déclarés du praticien ou de l'opticien concerné. Si l'établissement n'est pas habituellement ouvert ce jour-là, la réclamation doit être signalée pour vérification.",
+        "quote_source": "04_jour_reclamation_coherence.md",
+        "check_seconds": 23.5
+      },
+      {
+        "question": "Pourquoi le signal du dimanche est-il peu discriminant ?",
+        "answerable": true,
+        "expected_sources": [
+          "04_jour_reclamation_coherence.md"
+        ],
+        "on_topic": true,
+        "check": "answered",
+        "quote": "Ce signal, pris isolément, a un pouvoir discriminant modéré : une part significative des réclamations du dimanche correspond à des actes légitimes (urgences, structures ouvertes 7j/7).",
+        "quote_source": "04_jour_reclamation_coherence.md",
+        "check_seconds": 23.9
+      },
+      {
+        "question": "Un même numéro de téléphone utilisé par plusieurs bénéficiaires doit-il être signalé ?",
+        "answerable": true,
+        "expected_sources": [
+          "04_jour_reclamation_coherence.md"
+        ],
+        "on_topic": true,
+        "check": "answered",
+        "quote": "Un numéro de téléphone invalide, inexistant, ou associé à plusieurs bénéficiaires distincts dans la base doit être signalé.",
+        "quote_source": "04_jour_reclamation_coherence.md",
+        "check_seconds": 16.8
+      },
+      {
+        "question": "Quand une suspension temporaire du remboursement est-elle envisageable ?",
+        "answerable": true,
+        "expected_sources": [
+          "04_jour_reclamation_coherence.md"
+        ],
+        "on_topic": false,
+        "check": null,
+        "quote": "",
+        "quote_source": null,
+        "check_seconds": null
+      },
+      {
+        "question": "Quelle réponse est proportionnée face à un signal faible isolé ?",
+        "answerable": true,
+        "expected_sources": [
+          "04_jour_reclamation_coherence.md"
+        ],
+        "on_topic": true,
+        "check": "answered",
+        "quote": "un signal faible isolé justifie une simple demande de pièce complémentaire",
+        "quote_source": "04_jour_reclamation_coherence.md",
+        "check_seconds": 22.6
+      },
+      {
+        "question": "Que contrôler pour une couronne dentaire facturée très cher ?",
+        "answerable": true,
+        "expected_sources": [
+          "05_seuils_prix_dentaire.md"
+        ],
+        "on_topic": true,
+        "check": "answered",
+        "quote": "Tout dossier dont le prix d'une couronne céramique dépasse le 90e centile de la distribution des prix de couronne céramique observée sur les 12 derniers mois doit faire l'objet d'une vérification manuelle. Le contrôle porte sur la facture détaillée, le matériau utilisé et la cohérence avec le devis initial.",
+        "quote_source": "05_seuils_prix_dentaire.md",
+        "check_seconds": 29.5
+      },
+      {
+        "question": "Quelle exception autorise la pose de trois implants au cours d'une seule intervention ?",
+        "answerable": true,
+        "expected_sources": [
+          "05_seuils_prix_dentaire.md"
+        ],
+        "on_topic": true,
+        "check": "answered",
+        "quote": "La pose de plus de deux implants dentaires lors d'une même séance doit être signalée, sauf lorsqu'une justification médicale documentée explique la réalisation de ces actes au cours d'une intervention unique.",
+        "quote_source": "05_seuils_prix_dentaire.md",
+        "check_seconds": 26.3
+      },
+      {
+        "question": "Que faut-il faire avant de conclure sur un dossier dentaire suspect ?",
+        "answerable": true,
+        "expected_sources": [
+          "05_seuils_prix_dentaire.md"
+        ],
+        "on_topic": true,
+        "check": "answered",
+        "quote": "3. demander les justificatifs médicaux nécessaires avant toute conclusion.",
+        "quote_source": "05_seuils_prix_dentaire.md",
+        "check_seconds": 20.7
+      },
+      {
+        "question": "Les règles de contrôle dentaire s'appliquent-elles aux remboursements de lunettes ?",
+        "answerable": true,
+        "expected_sources": [
+          "05_seuils_prix_dentaire.md"
+        ],
+        "on_topic": true,
+        "check": "not_answered",
+        "quote": "",
+        "quote_source": null,
+        "check_seconds": 20.9
+      },
+      {
+        "question": "Quels éléments du dossier médical examiner pour un séjour hospitalier prolongé ?",
+        "answerable": true,
+        "expected_sources": [
+          "06_hospitalisation_duree_sejour.md"
+        ],
+        "on_topic": true,
+        "check": "answered",
+        "quote": "La vérification doit tenir compte du diagnostic, des actes réalisés et des éventuelles complications consignées dans le dossier médical.",
+        "quote_source": "06_hospitalisation_duree_sejour.md",
+        "check_seconds": 19.5
+      },
+      {
+        "question": "Quel est le plafond de remboursement d'une séance de kinésithérapie ?",
+        "answerable": false,
+        "expected_sources": [],
+        "on_topic": false,
+        "check": null,
+        "quote": "",
+        "quote_source": null,
+        "check_seconds": null
+      },
+      {
+        "question": "Comment résilier un contrat de complémentaire santé ?",
+        "answerable": false,
+        "expected_sources": [],
+        "on_topic": false,
+        "check": null,
+        "quote": "",
+        "quote_source": null,
+        "check_seconds": null
+      },
+      {
+        "question": "Quel est le délai de carence pour une hospitalisation liée à une maternité ?",
+        "answerable": false,
+        "expected_sources": [],
+        "on_topic": true,
+        "check": "not_answered",
+        "quote": "",
+        "quote_source": null,
+        "check_seconds": 21.9
+      },
+      {
+        "question": "Quels médicaments sont remboursés à 65 % par l'Assurance maladie ?",
+        "answerable": false,
+        "expected_sources": [],
+        "on_topic": false,
+        "check": null,
+        "quote": "",
+        "quote_source": null,
+        "check_seconds": null
+      },
+      {
+        "question": "Comment déclarer un arrêt de travail ?",
+        "answerable": false,
+        "expected_sources": [],
+        "on_topic": false,
+        "check": null,
+        "quote": "",
+        "quote_source": null,
+        "check_seconds": null
+      },
+      {
+        "question": "Quel est le tarif d'une consultation chez un médecin généraliste ?",
+        "answerable": false,
+        "expected_sources": [],
+        "on_topic": false,
+        "check": null,
+        "quote": "",
+        "quote_source": null,
+        "check_seconds": null
+      },
+      {
+        "question": "Comment détecter une fraude aux indemnités journalières ?",
+        "answerable": false,
+        "expected_sources": [],
+        "on_topic": true,
+        "check": "not_answered",
+        "quote": "",
+        "quote_source": null,
+        "check_seconds": 23.6
+      },
+      {
+        "question": "Quelle est la procédure pour contester une décision de la CPAM ?",
+        "answerable": false,
+        "expected_sources": [],
+        "on_topic": true,
+        "check": "not_answered",
+        "quote": "",
+        "quote_source": null,
+        "check_seconds": 18.0
+      },
+      {
+        "question": "Comment ajouter un enfant comme ayant droit sur un contrat ?",
+        "answerable": false,
+        "expected_sources": [],
+        "on_topic": false,
+        "check": null,
+        "quote": "",
+        "quote_source": null,
+        "check_seconds": null
+      },
+      {
+        "question": "Quelles sont les règles de remboursement d'une prothèse auditive ?",
+        "answerable": false,
+        "expected_sources": [],
+        "on_topic": false,
+        "check": null,
+        "quote": "",
+        "quote_source": null,
+        "check_seconds": null
+      }
+    ],
+    "fresh": [
+      {
+        "question": "Sur combien de mois la distribution des prix de monture est-elle calculée ?",
+        "answerable": true,
+        "expected_sources": [
+          "01_seuils_prix.md"
+        ],
+        "on_topic": true,
+        "check": "answered",
+        "quote": "Tout dossier dont le prix de la monture facturée dépasse le 90e centile de la distribution observée sur les 12 derniers mois doit faire l'objet d'une vérification manuelle complémentaire.",
+        "quote_source": "01_seuils_prix.md",
+        "check_seconds": 30.8
+      },
+      {
+        "question": "La facture d'une monture chère doit-elle comporter un numéro de série ?",
+        "answerable": true,
+        "expected_sources": [
+          "01_seuils_prix.md"
+        ],
+        "on_topic": true,
+        "check": "answered",
+        "quote": "la présence d'une facture détaillée avec numéro de série de la monture",
+        "quote_source": "01_seuils_prix.md",
+        "check_seconds": 18.4
+      },
+      {
+        "question": "Pourquoi les prix des verres progressifs se prêtent-ils à la sur-facturation ?",
+        "answerable": true,
+        "expected_sources": [
+          "01_seuils_prix.md"
+        ],
+        "on_topic": true,
+        "check": "answered",
+        "quote": "avec une attention particulière portée aux verres progressifs et aux traitements optiques additionnels (anti-reflet, photochromique), dont la tarification est plus hétérogène et donc plus propice à la sur-facturation.",
+        "quote_source": "01_seuils_prix.md",
+        "check_seconds": 18.1
+      },
+      {
+        "question": "Que peut cacher un poste optique artificiellement gonflé ?",
+        "answerable": true,
+        "expected_sources": [
+          "01_seuils_prix.md"
+        ],
+        "on_topic": false,
+        "check": null,
+        "quote": "",
+        "quote_source": null,
+        "check_seconds": null
+      },
+      {
+        "question": "De quand doit dater au plus la nouvelle ordonnance demandée en cas d'écart DPEC/RC ?",
+        "answerable": true,
+        "expected_sources": [
+          "02_coherence_dpec_rc.md"
+        ],
+        "on_topic": true,
+        "check": "answered",
+        "quote": "nouvelle ordonnance datée de moins de 3 ans",
+        "quote_source": "02_coherence_dpec_rc.md",
+        "check_seconds": 21.6
+      },
+      {
+        "question": "D'où provient la correction de référence RC ?",
+        "answerable": true,
+        "expected_sources": [
+          "02_coherence_dpec_rc.md"
+        ],
+        "on_topic": true,
+        "check": "not_answered",
+        "quote": "",
+        "quote_source": null,
+        "check_seconds": 13.1
+      },
+      {
+        "question": "Une erreur de saisie de l'opticien peut-elle expliquer un écart DPEC/RC ?",
+        "answerable": true,
+        "expected_sources": [
+          "02_coherence_dpec_rc.md"
+        ],
+        "on_topic": true,
+        "check": "answered",
+        "quote": "Cet écart peut avoir des causes légitimes (évolution rapide de la vue, erreur de saisie de l'opticien, changement de praticien),",
+        "quote_source": "02_coherence_dpec_rc.md",
+        "check_seconds": 23.7
+      },
+      {
+        "question": "Sans RC au dossier, faut-il comparer l'œil droit et l'œil gauche ?",
+        "answerable": true,
+        "expected_sources": [
+          "02_coherence_dpec_rc.md"
+        ],
+        "on_topic": true,
+        "check": "answered",
+        "quote": "lorsque le dossier ne comporte aucune RC de référence (primo-souscription, absence d'historique), la vérification porte uniquement sur la cohérence interne de la DPEC déclarée (plausibilité clinique au regard de l'âge du bénéficiaire, cohérence entre œil droit et œil gauche).",
+        "quote_source": "02_coherence_dpec_rc.md",
+        "check_seconds": 32.1
+      },
+      {
+        "question": "À quel service transmettre le dossier consolidé d'un prestataire ?",
+        "answerable": true,
+        "expected_sources": [
+          "03_reclamations_groupees.md"
+        ],
+        "on_topic": false,
+        "check": null,
+        "quote": "",
+        "quote_source": null,
+        "check_seconds": null
+      },
+      {
+        "question": "Des bénéficiaires habitant loin de l'opticien sont-ils un indicateur à surveiller ?",
+        "answerable": true,
+        "expected_sources": [
+          "03_reclamations_groupees.md"
+        ],
+        "on_topic": true,
+        "check": "answered",
+        "quote": "- Concentration géographique inhabituelle des bénéficiaires pour un même prestataire (bénéficiaires ne résidant pas dans la zone de chalandise habituelle du praticien)",
+        "quote_source": "03_reclamations_groupees.md",
+        "check_seconds": 27.9
+      },
+      {
+        "question": "La fenêtre de 30 jours pour compter les réclamations est-elle glissante ?",
+        "answerable": true,
+        "expected_sources": [
+          "03_reclamations_groupees.md"
+        ],
+        "on_topic": true,
+        "check": "answered",
+        "quote": "Un prestataire ayant émis plus de 5 réclamations remboursables sur une fenêtre glissante de 30 jours doit être signalé pour revue, même si aucun dossier individuel ne dépasse les seuils de prix habituels.",
+        "quote_source": "03_reclamations_groupees.md",
+        "check_seconds": 16.7
+      },
+      {
+        "question": "Un prestataire peut-il être signalé si tous ses prix restent sous les seuils ?",
+        "answerable": true,
+        "expected_sources": [
+          "03_reclamations_groupees.md"
+        ],
+        "on_topic": true,
+        "check": "answered",
+        "quote": "Un prestataire ayant émis plus de 5 réclamations remboursables sur une fenêtre glissante de 30 jours doit être signalé pour revue, même si aucun dossier individuel ne dépasse les seuils de prix habituels.",
+        "quote_source": "03_reclamations_groupees.md",
+        "check_seconds": 26.8
+      },
+      {
+        "question": "Avec quoi rapprocher la date d'un acte réalisé un dimanche ?",
+        "answerable": true,
+        "expected_sources": [
+          "04_jour_reclamation_coherence.md"
+        ],
+        "on_topic": true,
+        "check": "answered",
+        "quote": "Une réclamation associée à une date d'acte tombant un dimanche ou un jour férié doit être rapprochée des horaires d'ouverture déclarés du praticien ou de l'opticien concerné.",
+        "quote_source": "04_jour_reclamation_coherence.md",
+        "check_seconds": 25.0
+      },
+      {
+        "question": "Un numéro de téléphone inexistant peut-il à lui seul justifier un refus de remboursement ?",
+        "answerable": true,
+        "expected_sources": [
+          "04_jour_reclamation_coherence.md"
+        ],
+        "on_topic": true,
+        "check": "answered",
+        "quote": "Cette vérification relève du contrôle de cohérence administrative de base, et son échec ne doit jamais, à lui seul, entraîner un refus de remboursement — il justifie uniquement une demande de mise à jour des coordonnées et, en cas de récidive sur plusieurs dossiers liés, une vérification renforcée.",
+        "quote_source": "04_jour_reclamation_coherence.md",
+        "check_seconds": 35.2
+      },
+      {
+        "question": "Que faire en cas de récidive de coordonnées invalides sur plusieurs dossiers liés ?",
+        "answerable": true,
+        "expected_sources": [
+          "04_jour_reclamation_coherence.md"
+        ],
+        "on_topic": true,
+        "check": "answered",
+        "quote": "en cas de récidive sur plusieurs dossiers liés, une vérification renforcée.",
+        "quote_source": "04_jour_reclamation_coherence.md",
+        "check_seconds": 18.9
+      },
+      {
+        "question": "Quelles situations légitimes expliquent des actes réalisés le dimanche ?",
+        "answerable": true,
+        "expected_sources": [
+          "04_jour_reclamation_coherence.md"
+        ],
+        "on_topic": true,
+        "check": "answered",
+        "quote": "une part significative des réclamations du dimanche correspond à des actes légitimes (urgences, structures ouvertes 7j/7).",
+        "quote_source": "04_jour_reclamation_coherence.md",
+        "check_seconds": 24.4
+      },
+      {
+        "question": "Faut-il contrôler le matériau utilisé pour une couronne céramique très chère ?",
+        "answerable": true,
+        "expected_sources": [
+          "05_seuils_prix_dentaire.md"
+        ],
+        "on_topic": true,
+        "check": "answered",
+        "quote": "Tout dossier dont le prix d'une couronne céramique dépasse le 90e centile de la distribution des prix de couronne céramique observée sur les 12 derniers mois doit faire l'objet d'une vérification manuelle. Le contrôle porte sur la facture détaillée, le matériau utilisé et la cohérence avec le devis initial.",
+        "quote_source": "05_seuils_prix_dentaire.md",
+        "check_seconds": 25.8
+      },
+      {
+        "question": "Une complication pendant l'opération peut-elle justifier un dépassement du devis dentaire ?",
+        "answerable": true,
+        "expected_sources": [
+          "05_seuils_prix_dentaire.md"
+        ],
+        "on_topic": true,
+        "check": "answered",
+        "quote": "Un écart supérieur à 20 % entre le devis dentaire initial et la facture finale doit être signalé, sauf complication peropératoire documentée ayant entraîné une modification justifiée des soins réalisés.",
+        "quote_source": "05_seuils_prix_dentaire.md",
+        "check_seconds": 27.2
+      },
+      {
+        "question": "De quel pourcentage la durée moyenne de séjour doit-elle être dépassée pour déclencher une vérification ?",
+        "answerable": true,
+        "expected_sources": [
+          "06_hospitalisation_duree_sejour.md"
+        ],
+        "on_topic": true,
+        "check": "answered",
+        "quote": "Une durée de séjour hospitalier doit être vérifiée lorsqu'elle dépasse de plus de 50 % la durée moyenne de séjour publiée pour l'acte concerné, sauf si une complication documentée justifie cette prolongation.",
+        "quote_source": "06_hospitalisation_duree_sejour.md",
+        "check_seconds": 29.7
+      },
+      {
+        "question": "À quoi comparer la durée de séjour facturée par un hôpital ?",
+        "answerable": true,
+        "expected_sources": [
+          "06_hospitalisation_duree_sejour.md"
+        ],
+        "on_topic": true,
+        "check": "answered",
+        "quote": "comparer la durée facturée à la durée moyenne publiée pour l'acte",
+        "quote_source": "06_hospitalisation_duree_sejour.md",
+        "check_seconds": 15.8
+      },
+      {
+        "question": "Combien coûte en moyenne un traitement anti-reflet ?",
+        "answerable": false,
+        "expected_sources": [],
+        "on_topic": false,
+        "check": null,
+        "quote": "",
+        "quote_source": null,
+        "check_seconds": null
+      },
+      {
+        "question": "Sous quel délai la vérification manuelle d'une monture doit-elle être terminée ?",
+        "answerable": false,
+        "expected_sources": [],
+        "on_topic": true,
+        "check": "not_answered",
+        "quote": "",
+        "quote_source": null,
+        "check_seconds": 20.5
+      },
+      {
+        "question": "Quel est le centile appliqué au prix des lentilles de contact journalières ?",
+        "answerable": false,
+        "expected_sources": [],
+        "on_topic": true,
+        "check": "not_answered",
+        "quote": "",
+        "quote_source": null,
+        "check_seconds": 14.2
+      },
+      {
+        "question": "Quel formulaire utiliser pour demander la facture détaillée à l'opticien ?",
+        "answerable": false,
+        "expected_sources": [],
+        "on_topic": true,
+        "check": "answered",
+        "quote": "1. Demander la facture détaillée si elle n'a pas été fournie",
+        "quote_source": "01_seuils_prix.md",
+        "check_seconds": 22.0
+      },
+      {
+        "question": "Quel est l'écart DPEC/RC moyen observé chez les enfants ?",
+        "answerable": false,
+        "expected_sources": [],
+        "on_topic": true,
+        "check": "not_answered",
+        "quote": "",
+        "quote_source": null,
+        "check_seconds": 23.0
+      },
+      {
+        "question": "Qui est autorisé à modifier la RC dans le dossier médical ?",
+        "answerable": false,
+        "expected_sources": [],
+        "on_topic": true,
+        "check": "not_answered",
+        "quote": "",
+        "quote_source": null,
+        "check_seconds": 12.3
+      },
+      {
+        "question": "Combien de jours le bénéficiaire a-t-il pour fournir sa nouvelle ordonnance ?",
+        "answerable": false,
+        "expected_sources": [],
+        "on_topic": true,
+        "check": "not_answered",
+        "quote": "",
+        "quote_source": null,
+        "check_seconds": 18.6
+      },
+      {
+        "question": "À partir de quel âge la correction déclarée est-elle jugée peu plausible ?",
+        "answerable": false,
+        "expected_sources": [],
+        "on_topic": false,
+        "check": null,
+        "quote": "",
+        "quote_source": null,
+        "check_seconds": null
+      },
+      {
+        "question": "Quelle distance en kilomètres définit la zone de chalandise d'un opticien ?",
+        "answerable": false,
+        "expected_sources": [],
+        "on_topic": false,
+        "check": null,
+        "quote": "",
+        "quote_source": null,
+        "check_seconds": null
+      },
+      {
+        "question": "Combien de temps dure l'audit d'un prestataire ?",
+        "answerable": false,
+        "expected_sources": [],
+        "on_topic": true,
+        "check": "not_answered",
+        "quote": "",
+        "quote_source": null,
+        "check_seconds": 14.0
+      },
+      {
+        "question": "Quel est le taux de prestataires signalés qui sont finalement reconnus fraudeurs ?",
+        "answerable": false,
+        "expected_sources": [],
+        "on_topic": true,
+        "check": "not_answered",
+        "quote": "",
+        "quote_source": null,
+        "check_seconds": 10.2
+      },
+      {
+        "question": "Un prestataire audité peut-il faire appel de la décision ?",
+        "answerable": false,
+        "expected_sources": [],
+        "on_topic": true,
+        "check": "not_answered",
+        "quote": "",
+        "quote_source": null,
+        "check_seconds": 17.7
+      },
+      {
+        "question": "Quels jours fériés régionaux sont pris en compte dans le contrôle des dates ?",
+        "answerable": false,
+        "expected_sources": [],
+        "on_topic": true,
+        "check": "not_answered",
+        "quote": "",
+        "quote_source": null,
+        "check_seconds": 18.8
+      },
+      {
+        "question": "Par quel moyen le bénéficiaire doit-il mettre à jour son numéro de téléphone ?",
+        "answerable": false,
+        "expected_sources": [],
+        "on_topic": true,
+        "check": "not_answered",
+        "quote": "",
+        "quote_source": null,
+        "check_seconds": 10.3
+      },
+      {
+        "question": "Quelle part des dossiers avec un téléphone invalide est frauduleuse ?",
+        "answerable": false,
+        "expected_sources": [],
+        "on_topic": false,
+        "check": null,
+        "quote": "",
+        "quote_source": null,
+        "check_seconds": null
+      },
+      {
+        "question": "Qui signe la décision de suspension temporaire du remboursement ?",
+        "answerable": false,
+        "expected_sources": [],
+        "on_topic": false,
+        "check": null,
+        "quote": "",
+        "quote_source": null,
+        "check_seconds": null
+      },
+      {
+        "question": "Quel est le prix en euros d'une couronne céramique au 90e centile ?",
+        "answerable": false,
+        "expected_sources": [],
+        "on_topic": true,
+        "check": "not_answered",
+        "quote": "",
+        "quote_source": null,
+        "check_seconds": 18.8
+      },
+      {
+        "question": "Combien de mois faut-il attendre entre deux poses d'implants ?",
+        "answerable": false,
+        "expected_sources": [],
+        "on_topic": false,
+        "check": null,
+        "quote": "",
+        "quote_source": null,
+        "check_seconds": null
+      },
+      {
+        "question": "Quel est le tarif journalier d'une chambre particulière ?",
+        "answerable": false,
+        "expected_sources": [],
+        "on_topic": false,
+        "check": null,
+        "quote": "",
+        "quote_source": null,
+        "check_seconds": null
+      },
+      {
+        "question": "Quelle est la durée moyenne de séjour pour une opération de la cataracte ?",
+        "answerable": false,
+        "expected_sources": [],
+        "on_topic": true,
+        "check": "not_answered",
+        "quote": "",
+        "quote_source": null,
+        "check_seconds": 16.1
+      }
+    ]
+  },
+  "median_check_seconds": 21.9
+}

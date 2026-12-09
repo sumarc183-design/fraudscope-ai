@@ -76,6 +76,14 @@ def build_chat_model():
     return ChatAnthropic(model=llm_model(provider), temperature=0)
 
 
+def build_answer_checker():
+    """Same LLM as the agent, held to the JSON format of the answer check."""
+    from src.rag.answer_check import SCHEMA
+
+    llm = build_chat_model()
+    return llm.bind(format=SCHEMA) if llm_provider() == "ollama" else llm
+
+
 def build_llm():
     return build_chat_model().bind_tools(AGENT_TOOLS)
 

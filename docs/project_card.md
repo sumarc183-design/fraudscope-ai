@@ -32,7 +32,8 @@ The project adds a GenAI investigation layer on top of a classical ML scoring pi
 
 - Selected model (XGBoost) on the synthetic test set: AUC 0.756 [0.729; 0.781], first-decile lift 3.91, ECE 0.017.
 - Cost-optimal threshold 0.13: €33.62 per claim against €44.31 at a fixed 0.5 threshold (demo cost assumptions).
-- Hybrid retrieval ranks the right source first for 94% of the 34 in-scope questions; the retriever never refuses the 10 out-of-scope ones (documented limitation).
+- Hybrid retrieval ranks the right source first for 94% of the 34 in-scope questions.
+- The agent's search refuses 19 of 20 new questions that the guides do not answer and answers 17 of 20 that they do (Qwen2.5 7B, quote checked by code).
 
 Offline retrieval metrics can be reproduced without an LLM key using:
 
@@ -45,11 +46,11 @@ python -m src.eval.rag_eval --retrieval-only --lexical-only
 - The dataset is synthetic and cannot prove production performance.
 - The regulatory corpus is intentionally small and educational.
 - Cost assumptions are demo values and must be replaced by a business cost matrix.
-- The retriever has no refusal threshold yet.
+- The refusal sets are small and written by the author; the offline mode only filters topics.
 - The current UI is a demo, not a production case-management tool.
 
 ## Next improvements
 
-- Choose a refusal threshold on a separate question set and add a second annotator.
+- Add a second annotator for the RAG question sets.
 - Evaluate the generated answers (faithfulness, correctness), not only retrieval.
 - Add authentication and an investigation history to the API.

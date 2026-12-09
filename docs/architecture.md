@@ -29,7 +29,7 @@ The code, interfaces and documentation are in English. The regulatory corpus (`d
 
 ## Known limitations / future improvements
 
-- Retrieval now combines dense Qdrant search and BM25 through Reciprocal Rank Fusion; the weighting and a refusal threshold remain to be calibrated
+- Retrieval now combines dense Qdrant search and BM25 through Reciprocal Rank Fusion; the weighting remains to be calibrated
 - No human-in-the-loop feedback to correct the generated reports
 - Light fine-tuning (LoRA) of an open-source model is not covered by this skeleton — a possible V2 extension
 - The dataset is synthetic; performance does not carry over to a real case as is

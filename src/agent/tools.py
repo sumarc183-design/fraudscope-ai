@@ -13,6 +13,7 @@ from src.agent.errors import ServiceUnavailableError
 from src.agent.report import InvestigationFacts, RuleLookup
 from src.agent.rules import SIGNALS, signal_of_feature
 from src.ml.explain import local_contributions
+from src.rag.answer_check import NOT_ANSWERED, UNCHECKED, AnswerCheck, check_answer
 from src.rag.retriever import HybridRetriever
 
 logger = logging.getLogger(__name__)
@@ -137,9 +138,12 @@ def score_claim(claim_data: dict) -> dict:
 def search_regulation(query: str) -> str:
     """
     Search the optical regulatory guides for passages that justify or put a
-    fraud decision in context. The documents are in French: phrase the query
-    in French. Answers INSUFFICIENT SOURCE when no passage is close enough.
+    fraud decision in context. The documents are in French: ask one precise
+    question, in French. Answers INSUFFICIENT SOURCE when no passage is close
+    enough, or when the closest ones do not answer the question.
     """
+    from src.agent.graph import build_answer_checker  # graph imports this module
+
     retriever = _get_retriever()
     outcome = retriever.search(query, domain="optique")
     if not outcome.chunks:
@@ -147,7 +151,20 @@ def search_regulation(query: str) -> str:
             f"INSUFFICIENT SOURCE: no guide passage is close enough to this query "
             f"(best similarity {outcome.best_score:.2f}, threshold {outcome.threshold:.2f})."
         )
-    return retriever.format_context(outcome.chunks)
+    try:
+        check = check_answer(query, outcome.chunks, build_answer_checker())
+    except Exception:  # noqa: BLE001 — LLM client that cannot be built: same as an LLM down
+        check = AnswerCheck(UNCHECKED)
+    if check.status == NOT_ANSWERED:
+        return (
+            "INSUFFICIENT SOURCE: the closest guide passages are on this topic but do not "
+            "answer this question."
+        )
+    context = retriever.format_context(outcome.chunks)
+    if check.status == UNCHECKED:
+        return ("NOT CHECKED: these passages are on the topic, but nothing confirmed that they "
+                f"answer the question.\n\n{context}")
+    return f"Sentence that answers, from {check.source}: \"{check.quote}\"\n\n{context}"
 
 
 @tool

@@ -214,6 +214,17 @@ With 6 documents, Recall@5 is 1 and Precision@5 is 0.2 for every question: these
 
 The near-scope questions (`docs/rag_near_scope_dataset.jsonl`) are about the topics of the guides but ask for a detail they do not contain, such as the amount in euros of the 90th percentile. They played no part in the choice of the thresholds, and show their limit: a passage on the right topic is not proof that it answers the question. These figures measure the retrieval, not the generated answers.
 
+**Does the passage answer the question?** In agent mode, the agent's own searches go through one more check (`src/rag/answer_check.py`): the LLM must copy the sentence that answers, and the code looks for that sentence in the retrieved passages. Without a real quote, the search says "insufficient source"; if the LLM is down, the passages are returned as not checked. Qwen2.5 7B and the prompt were chosen on the calibration and near-scope questions. The check was then measured once on 40 new questions written before any trial, 20 answered by the guides and 20 on the same topics that are not (`python -m src.eval.answer_check_eval --final`, `reports/rag_answer_check.json`):
+
+| Agent mode, Qwen2.5 7B | Topic threshold only | With the answer check |
+|---|---:|---:|
+| New questions without an answer, refused | 7/20 | **19/20** |
+| New questions with an answer, answered | 18/20 | 17/20 |
+| Evaluation set, off-topic questions refused | 7/10 | 10/10 |
+| Evaluation set, answerable questions answered | 32/34 | 31/34 |
+
+It adds about 22 seconds per search on a CPU. The fixed question behind each score driver does not go through it, and neither does the offline mode.
+
 The questions and the expected sources were written by the author, not by independent annotators; the sets are small. An investigation also only searches the **optical** guides: the dental and hospital guides stay in the corpus as distractors, and are never cited for an optical claim.
 
 Evaluating the generated answers (faithfulness, relevancy and correctness) requires an LLM key and still needs to be extended before drawing any robust conclusion.

@@ -443,6 +443,19 @@ set and measured on the evaluation set; optical investigations only search
 the optical guides; each offline signal looks up its rule with its own French
 question, since the thresholds were calibrated on questions.
 
+### A quote checked by code, to know that a passage answers
+
+**Finding**: the thresholds filter topics. On 12 questions about the topics of
+the guides that they do not answer, the agent mode refused 3.
+
+**Decision**: for its own searches, the agent's LLM must copy the sentence that
+answers, and the code looks for it in the passages. **Rejected**, on the 46
+development questions (22 with an answer, 12 off topic, 12 near scope): a
+reranker or an extractive QA model with a threshold. They refused 7 to 9 of the
+12 near-scope questions and answered 17 to 21 of the 22 answerable ones; Qwen2.5
+3B without the quote check refused 9 and answered 20; Qwen2.5 7B refused 12 and
+answered 19. **Accepted limitation**: about 22 seconds more per search on a CPU.
+
 ### The offline score is a heuristic indicator, not a probability
 
 **Finding**: the offline report showed "Indicative probability" for a sum of

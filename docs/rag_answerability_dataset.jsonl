@@ -1,0 +1,40 @@
+{"question": "Sur combien de mois la distribution des prix de monture est-elle calculée ?", "expected_sources": ["01_seuils_prix.md"]}
+{"question": "La facture d'une monture chère doit-elle comporter un numéro de série ?", "expected_sources": ["01_seuils_prix.md"]}
+{"question": "Pourquoi les prix des verres progressifs se prêtent-ils à la sur-facturation ?", "expected_sources": ["01_seuils_prix.md"]}
+{"question": "Que peut cacher un poste optique artificiellement gonflé ?", "expected_sources": ["01_seuils_prix.md"]}
+{"question": "De quand doit dater au plus la nouvelle ordonnance demandée en cas d'écart DPEC/RC ?", "expected_sources": ["02_coherence_dpec_rc.md"]}
+{"question": "D'où provient la correction de référence RC ?", "expected_sources": ["02_coherence_dpec_rc.md"]}
+{"question": "Une erreur de saisie de l'opticien peut-elle expliquer un écart DPEC/RC ?", "expected_sources": ["02_coherence_dpec_rc.md"]}
+{"question": "Sans RC au dossier, faut-il comparer l'œil droit et l'œil gauche ?", "expected_sources": ["02_coherence_dpec_rc.md"]}
+{"question": "À quel service transmettre le dossier consolidé d'un prestataire ?", "expected_sources": ["03_reclamations_groupees.md"]}
+{"question": "Des bénéficiaires habitant loin de l'opticien sont-ils un indicateur à surveiller ?", "expected_sources": ["03_reclamations_groupees.md"]}
+{"question": "La fenêtre de 30 jours pour compter les réclamations est-elle glissante ?", "expected_sources": ["03_reclamations_groupees.md"]}
+{"question": "Un prestataire peut-il être signalé si tous ses prix restent sous les seuils ?", "expected_sources": ["03_reclamations_groupees.md"]}
+{"question": "Avec quoi rapprocher la date d'un acte réalisé un dimanche ?", "expected_sources": ["04_jour_reclamation_coherence.md"]}
+{"question": "Un numéro de téléphone inexistant peut-il à lui seul justifier un refus de remboursement ?", "expected_sources": ["04_jour_reclamation_coherence.md"]}
+{"question": "Que faire en cas de récidive de coordonnées invalides sur plusieurs dossiers liés ?", "expected_sources": ["04_jour_reclamation_coherence.md"]}
+{"question": "Quelles situations légitimes expliquent des actes réalisés le dimanche ?", "expected_sources": ["04_jour_reclamation_coherence.md"]}
+{"question": "Faut-il contrôler le matériau utilisé pour une couronne céramique très chère ?", "expected_sources": ["05_seuils_prix_dentaire.md"]}
+{"question": "Une complication pendant l'opération peut-elle justifier un dépassement du devis dentaire ?", "expected_sources": ["05_seuils_prix_dentaire.md"]}
+{"question": "De quel pourcentage la durée moyenne de séjour doit-elle être dépassée pour déclencher une vérification ?", "expected_sources": ["06_hospitalisation_duree_sejour.md"]}
+{"question": "À quoi comparer la durée de séjour facturée par un hôpital ?", "expected_sources": ["06_hospitalisation_duree_sejour.md"]}
+{"question": "Combien coûte en moyenne un traitement anti-reflet ?", "expected_sources": [], "out_of_scope": true}
+{"question": "Sous quel délai la vérification manuelle d'une monture doit-elle être terminée ?", "expected_sources": [], "out_of_scope": true}
+{"question": "Quel est le centile appliqué au prix des lentilles de contact journalières ?", "expected_sources": [], "out_of_scope": true}
+{"question": "Quel formulaire utiliser pour demander la facture détaillée à l'opticien ?", "expected_sources": [], "out_of_scope": true}
+{"question": "Quel est l'écart DPEC/RC moyen observé chez les enfants ?", "expected_sources": [], "out_of_scope": true}
+{"question": "Qui est autorisé à modifier la RC dans le dossier médical ?", "expected_sources": [], "out_of_scope": true}
+{"question": "Combien de jours le bénéficiaire a-t-il pour fournir sa nouvelle ordonnance ?", "expected_sources": [], "out_of_scope": true}
+{"question": "À partir de quel âge la correction déclarée est-elle jugée peu plausible ?", "expected_sources": [], "out_of_scope": true}
+{"question": "Quelle distance en kilomètres définit la zone de chalandise d'un opticien ?", "expected_sources": [], "out_of_scope": true}
+{"question": "Combien de temps dure l'audit d'un prestataire ?", "expected_sources": [], "out_of_scope": true}
+{"question": "Quel est le taux de prestataires signalés qui sont finalement reconnus fraudeurs ?", "expected_sources": [], "out_of_scope": true}
+{"question": "Un prestataire audité peut-il faire appel de la décision ?", "expected_sources": [], "out_of_scope": true}
+{"question": "Quels jours fériés régionaux sont pris en compte dans le contrôle des dates ?", "expected_sources": [], "out_of_scope": true}
+{"question": "Par quel moyen le bénéficiaire doit-il mettre à jour son numéro de téléphone ?", "expected_sources": [], "out_of_scope": true}
+{"question": "Quelle part des dossiers avec un téléphone invalide est frauduleuse ?", "expected_sources": [], "out_of_scope": true}
+{"question": "Qui signe la décision de suspension temporaire du remboursement ?", "expected_sources": [], "out_of_scope": true}
+{"question": "Quel est le prix en euros d'une couronne céramique au 90e centile ?", "expected_sources": [], "out_of_scope": true}
+{"question": "Combien de mois faut-il attendre entre deux poses d'implants ?", "expected_sources": [], "out_of_scope": true}
+{"question": "Quel est le tarif journalier d'une chambre particulière ?", "expected_sources": [], "out_of_scope": true}
+{"question": "Quelle est la durée moyenne de séjour pour une opération de la cataracte ?", "expected_sources": [], "out_of_scope": true}

@@ -86,7 +86,18 @@ reliability diagram).
   no independent annotators.
 - these thresholds filter topics, not answers: on 12 questions about the topics
   of the guides that the guides do not answer, agent mode refuses 3 and offline
-  mode 7 (`docs/rag_near_scope_dataset.jsonl`, measured only).
+  mode 7 (`docs/rag_near_scope_dataset.jsonl`).
+- the answer check added to the agent's own searches refuses 19 of 20 new
+  questions without an answer (7 before) and answers 17 of 20 with one (18
+  before). The questions come from the author of the guides' test sets, not from
+  independent annotators. A real quote can still miss the question: the one
+  accepted by mistake asks which form to use, and the quote only says to ask for
+  the invoice. It was measured with Qwen2.5 7B only, not with Claude, and adds
+  about 22 seconds per search on a CPU. The agent sometimes lists several signals in
+  one query instead of asking a question: a quote about one of them is then enough;
+- the fixed question behind each score driver skips this check: Qwen2.5 7B
+  wrongly refused the one on lens prices, whose rule refers to the frame rule. The
+  offline mode has no LLM and keeps its topic threshold only.
 
 **Robustness measures already in place**:
 - dense search with Qdrant;
