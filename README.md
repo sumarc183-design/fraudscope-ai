@@ -23,13 +23,15 @@ The regulatory corpus (`docs/reglementation/`) and the RAG evaluation questions 
 
 ## Offline demo preview
 
-**Live demo: [fraudscope-ai.streamlit.app](https://fraudscope-ai.streamlit.app/)** (claim investigation in offline mode on synthetic data, and results on real Medicare data). The app may take about thirty seconds to wake up after a period of inactivity.
+**Live demo: [fraudscope-ai.streamlit.app](https://fraudscope-ai.streamlit.app/)** (claim investigation in offline mode on synthetic data, a review queue, and results on real Medicare data). The app may take about thirty seconds to wake up after a period of inactivity.
 
 | Heuristic indicator | Rule for each signal |
 |---|---|
 | ![Heuristic demo indicator, not a probability, and detected signals](docs/screenshots/offline-risk-report.png) | ![Optical regulatory rule cited for each detected signal](docs/screenshots/offline-sources-report.png) |
 
-The second page of the demo shows the aggregated results of the [Medicare benchmark](#real-health-insurance-data-medicare), on real public data:
+A **review queue** page ranks 200 synthetic claims by the heuristic indicator. The investigator sets how many claims the team can review today, opens a claim to read its signals and the rule found for each, records a decision with a note, and downloads the decisions as CSV. On this batch, reviewing the first 20 claims finds 6.8 of the 24 that the generator marked as fraudulent, against 2.4 for a random order: the indicator is written by hand for the demo, and the labels are synthetic.
+
+The last page of the demo shows the aggregated results of the [Medicare benchmark](#real-health-insurance-data-medicare), on real public data:
 
 ![Medicare results page: share of later exclusions found by the model and by two simple rules](docs/screenshots/medicare-results.png)
 

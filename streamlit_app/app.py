@@ -1,5 +1,5 @@
 """
-Streamlit demo, entry point: the claim investigation and the Medicare results.
+Streamlit demo, entry point: the claim investigation, the review queue and the Medicare results.
 """
 
 import sys
@@ -16,6 +16,7 @@ st.set_page_config(page_title="FraudScope AI", page_icon="🔍", layout="centere
 st.navigation(
     [
         st.Page("investigation.py", title="Claim investigation", icon="🔍", default=True),
+        st.Page("review.py", title="Review queue", icon="📋"),
         st.Page("medicare.py", title="Results on real Medicare data", icon="📊"),
     ],
     position="top",

@@ -8,6 +8,8 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) and 
 
 ### Added
 
+- **Review queue** in the demo: 200 synthetic claims ranked by the heuristic indicator, a daily
+  capacity, and a decision with a note for each claim, downloadable as CSV.
 - **Answer check** in the agent's regulatory search: the LLM must quote the sentence that
   answers, and the code checks the quote. On 40 new questions, 19/20 without an answer are
   refused (7/20 before) and 17/20 with one are answered (18/20 before).

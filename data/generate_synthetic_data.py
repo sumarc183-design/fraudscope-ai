@@ -7,24 +7,32 @@ in health insurance (frame price indicators, DPEC/RC delta, clinical flags,
 etc.), but entirely replayed on synthetic values — no real data is used.
 """
 
+import uuid
 from pathlib import Path
 
 import numpy as np
 import pandas as pd
-from faker import Faker
-
-fake = Faker("fr_FR")
-rng = np.random.default_rng(42)
 
 N_ROWS = 20_000
 OUTPUT_PATH = Path(__file__).parent / "synthetic_claims.csv"
 
 
-def generate_claims(n: int = N_ROWS) -> pd.DataFrame:
+def generate_claims(n: int = N_ROWS, rng: np.random.Generator | None = None,
+                    with_text: bool = True) -> pd.DataFrame:
+    """`with_text=False` skips the free-text note and Faker (not installed in the
+    online demo); the numeric columns are drawn the same way."""
+    rng = np.random.default_rng(42) if rng is None else rng
+    if with_text:
+        from faker import Faker
+
+        fake = Faker("fr_FR")
+        claim_ids = [fake.uuid4() for _ in range(n)]
+    else:
+        claim_ids = [str(uuid.UUID(bytes=rng.bytes(16), version=4)) for _ in range(n)]
     is_fraud = rng.binomial(1, 0.12, size=n)  # ~12% fraud rate, realistic
 
     df = pd.DataFrame({
-        "claim_id": [fake.uuid4() for _ in range(n)],
+        "claim_id": claim_ids,
         "age": rng.integers(5, 95, size=n),
         "frame_price": rng.normal(180, 60, size=n).clip(20, 800),
         "lens_price": rng.normal(220, 90, size=n).clip(20, 900),
@@ -34,9 +42,10 @@ def generate_claims(n: int = N_ROWS) -> pd.DataFrame:
         "days_since_last_claim": rng.exponential(180, size=n).astype(int),
         "provider_claim_count_30d": rng.poisson(3, size=n),
         "phone_number_valid": rng.binomial(1, 0.95, size=n),
-        "free_text_note": [fake.sentence(nb_words=12) for _ in range(n)],
         "is_fraud": is_fraud,
     })
+    if with_text:
+        df.insert(10, "free_text_note", [fake.sentence(nb_words=12) for _ in range(n)])
 
     # Deliberately weak and noisy signal: fraudsters do not stand out clearly
     # from the normal population, otherwise detection would be trivial.
